@@ -48,15 +48,12 @@ class FrontController extends BaseController
         $nav_items = $this->fetchNavItems($pdo, $lang);
         $latestPosts = $this->fetchLatestPosts($pdo, $lang, $blocks);
 
-        $structuredData = array();
-        $hasReviewsBlock = false;
-        foreach ($blocks as $b) {
-            if (isset($b['type']) && $b['type'] === 'reviews') { $hasReviewsBlock = true; break; }
-        }
-        if ($hasReviewsBlock) {
-            $businessData = $this->buildReviewsStructuredData($settings, $reviews, $site_name, $this->baseUrl() . '/');
-            if ($businessData) $structuredData[] = $businessData;
-        }
+        $structuredData = $this->structuredGraph($settings, $reviews, $blocks, $this->baseUrl() . '/', array(
+            'title'       => 'Nettoyage de canapés, matelas & voitures à domicile | ' . $site_name,
+            'description' => 'Keepnew — Service de nettoyage professionnel à domicile en Belgique. Canapés, matelas, voitures, terrasses. Zone Liège, Namur, Bruxelles, Luxembourg. Devis gratuit.',
+            'image'       => isset($settings['og_image_default']) ? $settings['og_image_default'] : '',
+            'is_home'     => true,
+        ));
 
         $this->view->render('home', [
             'title'       => 'Nettoyage à domicile — Canapés, Matelas &amp; Voitures | Keepnew',
@@ -347,73 +344,19 @@ class FrontController extends BaseController
     }
 
     /**
-     * Construit le JSON-LD LocalBusiness + AggregateRating + Review pour la
-     * page d'accueil / une page contenant le bloc « avis ».
-     *
-     * Important — à savoir avant de s'attendre à voir des étoiles sous le
-     * lien bleu dans les résultats Google : depuis 2019, Google exclut
-     * explicitement LocalBusiness et Organization du rich snippet « étoiles »
-     * quand l'entité évaluée publie elle-même ses propres avis sur son
-     * propre site (« self-serving reviews ») — exactement notre cas ici.
-     * Cette règle ne s'applique PAS à Product, Recipe, Course, Event, etc.,
-     * mais s'applique bien à LocalBusiness. Cette structure reste ajoutée
-     * malgré tout car elle est correcte, utile au Knowledge Panel Google
-     * et surtout exploitable par les moteurs génératifs (GEO) — mais elle
-     * ne fera pas apparaître d'étoiles sous keepnew.be dans Google Search.
-     * Les étoiles déjà visibles sur Google Maps / le pack local viennent
-     * directement de la fiche Google Business Profile, indépendamment de
-     * tout code sur le site.
+     * Graphe schema.org de la page (entreprise, site, page, fil d'Ariane,
+     * FAQ, services/tarifs, note Google…), déduit des blocs présents.
      */
-    private function buildReviewsStructuredData(array $settings, array $reviews, string $siteName, string $canonicalUrl): ?array
+    private function structuredGraph(array $settings, array $reviews, array $blocks, string $url, array $opts = array()): array
     {
-        $items  = isset($reviews['items']) && is_array($reviews['items']) ? $reviews['items'] : array();
-        $rating = isset($reviews['rating']) ? $reviews['rating'] : null;
-        $total  = isset($reviews['total']) ? $reviews['total'] : null;
-
-        // Sans note ni total, il n'y a rien de véridique à publier.
-        if ($rating === null || $total === null) return null;
-
-        $logo = !empty($settings['logo_url']) ? $this->absUrl($settings['logo_url']) : '';
-
-        $business = array_filter(array(
-            '@context'  => 'https://schema.org',
-            '@type'     => 'LocalBusiness',
-            '@id'       => $canonicalUrl . '#business',
-            'name'      => $siteName,
-            'url'       => $canonicalUrl,
-            'image'     => $logo !== '' ? $logo : null,
-            'telephone' => !empty($settings['footer_phone']) ? $settings['footer_phone'] : null,
-        ));
-
-        $business['aggregateRating'] = array(
-            '@type'       => 'AggregateRating',
-            'ratingValue' => $rating,
-            'reviewCount' => $total,
-            'bestRating'  => 5,
-            'worstRating' => 1,
-        );
-
-        if ($items) {
-            $reviewList = array();
-            foreach ($items as $r) {
-                if (!isset($r['author_name']) || !isset($r['rating'])) continue;
-                $reviewList[] = array_filter(array(
-                    '@type'         => 'Review',
-                    'author'        => array('@type' => 'Person', 'name' => $r['author_name']),
-                    'datePublished' => isset($r['time']) ? date('c', (int) $r['time']) : null,
-                    'reviewBody'    => isset($r['text']) && $r['text'] !== '' ? $r['text'] : null,
-                    'reviewRating'  => array(
-                        '@type'       => 'Rating',
-                        'ratingValue' => (int) $r['rating'],
-                        'bestRating'  => 5,
-                        'worstRating' => 1,
-                    ),
-                ));
-            }
-            if ($reviewList) $business['review'] = $reviewList;
-        }
-
-        return $business;
+        return array(\App\Core\StructuredData::build(array_merge(array(
+            'base'     => $this->baseUrl(),
+            'settings' => $settings,
+            'reviews'  => $reviews,
+            'blocks'   => $blocks,
+            'url'      => $url,
+            'lang'     => isset($settings['lang']) ? $settings['lang'] : 'fr',
+        ), $opts)));
     }
 
     /**
@@ -629,16 +572,21 @@ class FrontController extends BaseController
             : 'Blog — Conseils d\'entretien';
         $canonicalUrl = $this->baseUrl() . '/blog' . ($activeCategory ? '?cat=' . urlencode($activeCategory['slug']) : '');
 
-        $breadcrumb = array(
-            array('@type' => 'ListItem', 'position' => 1, 'name' => 'Accueil', 'item' => $this->baseUrl() . '/'),
-            array('@type' => 'ListItem', 'position' => 2, 'name' => 'Blog', 'item' => $this->baseUrl() . '/blog'),
-        );
-        if ($activeCategory) {
-            $breadcrumb[] = array('@type' => 'ListItem', 'position' => 3, 'name' => $activeCategory['name'], 'item' => $canonicalUrl);
-        }
-        $structuredData = array(
-            array('@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => $breadcrumb),
-        );
+        $crumbs = array(array('Accueil', $this->baseUrl() . '/'), array('Blog', $this->baseUrl() . '/blog'));
+        if ($activeCategory) $crumbs[] = array($activeCategory['name'], $canonicalUrl);
+        $structuredData = $this->structuredGraph($settings, $this->fetchGoogleReviews($pdo, $settings), array(), $canonicalUrl, array(
+            'title'       => $metaTitle,
+            'description' => $activeCategory ? 'Articles de la catégorie ' . $activeCategory['name'] : 'Conseils, astuces et actualités Keepnew pour l\'entretien de vos canapés, matelas et véhicules.',
+            'breadcrumb'  => $crumbs,
+            'extra'       => array(array(
+                '@type'      => 'CollectionPage',
+                '@id'        => $canonicalUrl . '#collection',
+                'url'        => $canonicalUrl,
+                'name'       => $metaTitle,
+                'isPartOf'   => array('@id' => $this->baseUrl() . '/#website'),
+                'hasPart'    => array_values(array_map(function ($p) { return array('@type' => 'BlogPosting', 'headline' => $p['title'], 'url' => $this->baseUrl() . '/blog/' . $p['slug']); }, $posts)),
+            )),
+        ));
 
         $data = array_merge($this->commonPublicData($pdo, $settings, $lang), array(
             'title'             => $metaTitle,
@@ -738,7 +686,6 @@ class FrontController extends BaseController
         $canonicalUrl = $this->baseUrl() . '/blog/' . $slug;
         $ogImageUrl   = isset($post['og_image']) && $post['og_image'] ? $post['og_image'] : $post['image_url'];
         $ogImageAbs   = $ogImageUrl ? $this->absUrl($ogImageUrl) : '';
-        $logoAbs      = !empty($settings['logo_url']) ? $this->absUrl($settings['logo_url']) : '';
         $publishedIso = date('c', strtotime(!empty($post['published_at']) ? $post['published_at'] : $post['created_at']));
         $modifiedIso  = date('c', strtotime(!empty($post['updated_at']) ? $post['updated_at'] : $publishedIso));
         $metaDesc     = isset($post['meta_description']) && $post['meta_description'] ? $post['meta_description'] : $post['excerpt'];
@@ -747,41 +694,26 @@ class FrontController extends BaseController
         // (GEO) s'appuient sur ces champs pour citer la page avec ses faits
         // exacts — auteur, dates, temps de lecture, catégorie.
         $blogPosting = array(
-            '@context'         => 'https://schema.org',
             '@type'            => 'BlogPosting',
+            '@id'              => $canonicalUrl . '#article',
             'headline'         => $post['title'],
             'description'      => $metaDesc,
-            'mainEntityOfPage' => array('@type' => 'WebPage', '@id' => $canonicalUrl),
+            'mainEntityOfPage' => array('@id' => $canonicalUrl . '#webpage'),
             'url'              => $canonicalUrl,
             'datePublished'    => $publishedIso,
             'dateModified'     => $modifiedIso,
             'inLanguage'       => $lang === 'nl' ? 'nl-BE' : 'fr-BE',
-            'author'           => array('@type' => 'Organization', 'name' => $siteName, 'url' => $this->baseUrl() . '/'),
-            'publisher'        => array_filter(array(
-                '@type' => 'Organization',
-                'name'  => $siteName,
-                'logo'  => $logoAbs ? array('@type' => 'ImageObject', 'url' => $logoAbs) : null,
-            )),
+            'author'           => array('@id' => $this->baseUrl() . '/#business'),
+            'publisher'        => array('@id' => $this->baseUrl() . '/#business'),
             'wordCount'        => $wordCount,
             'timeRequired'     => 'PT' . $readingMinutes . 'M',
         );
         if ($ogImageAbs) $blogPosting['image'] = $ogImageAbs;
         if (!empty($post['category_name'])) $blogPosting['articleSection'] = $post['category_name'];
 
-        $breadcrumb = array(
-            array('@type' => 'ListItem', 'position' => 1, 'name' => 'Accueil', 'item' => $this->baseUrl() . '/'),
-            array('@type' => 'ListItem', 'position' => 2, 'name' => 'Blog', 'item' => $this->baseUrl() . '/blog'),
-        );
-        $pos = 3;
-        if (!empty($post['category_name'])) {
-            $breadcrumb[] = array('@type' => 'ListItem', 'position' => $pos++, 'name' => $post['category_name'], 'item' => $this->baseUrl() . '/blog?cat=' . urlencode($post['category_slug']));
-        }
-        $breadcrumb[] = array('@type' => 'ListItem', 'position' => $pos, 'name' => $post['title'], 'item' => $canonicalUrl);
-
-        $structuredData = array(
-            $blogPosting,
-            array('@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => $breadcrumb),
-        );
+        $crumbs = array(array('Accueil', $this->baseUrl() . '/'), array('Blog', $this->baseUrl() . '/blog'));
+        if (!empty($post['category_name'])) $crumbs[] = array($post['category_name'], $this->baseUrl() . '/blog?cat=' . urlencode($post['category_slug']));
+        $crumbs[] = array($post['title'], $canonicalUrl);
 
         // Blocs « données » : mêmes variables que sur une page (avis Google,
         // canaux de contact, derniers articles), chargées seulement si utiles.
@@ -790,12 +722,18 @@ class FrontController extends BaseController
             if (isset($bl['type'])) $blockTypesUsed[$bl['type']] = true;
         }
         $extraData = array();
-        if (isset($blockTypesUsed['reviews'])) {
-            $postReviews = $this->fetchGoogleReviews($pdo, $settings);
-            $extraData['reviews'] = $postReviews;
-            $reviewsLd = $this->buildReviewsStructuredData($settings, $postReviews, $siteName, $canonicalUrl);
-            if ($reviewsLd) $structuredData[] = $reviewsLd;
-        }
+        // Note Google : lue dans le cache (24 h), publiée dans le graphe de toutes les pages
+        $postReviews = $this->fetchGoogleReviews($pdo, $settings);
+        if (isset($blockTypesUsed['reviews'])) $extraData['reviews'] = $postReviews;
+        $structuredData = $this->structuredGraph($settings, $postReviews, $blocks, $canonicalUrl, array(
+            'title'       => $post['title'],
+            'description' => $metaDesc,
+            'image'       => $ogImageAbs,
+            'published'   => $publishedIso,
+            'modified'    => $modifiedIso,
+            'breadcrumb'  => $crumbs,
+            'extra'       => array($blogPosting),
+        ));
         if (isset($blockTypesUsed['contact'])) {
             $extraData['contact_channels'] = $this->buildContactChannels($settings);
         }
@@ -881,18 +819,17 @@ class FrontController extends BaseController
 
         $reviews = $this->fetchGoogleReviews($pdo, $settings);
 
-        $pageStructuredData = array();
-        $hasReviewsBlock = false;
-        foreach ($blocks as $b) {
-            if (isset($b['type']) && $b['type'] === 'reviews') { $hasReviewsBlock = true; break; }
-        }
-        if ($hasReviewsBlock) {
-            $pageCanonical = isset($page_row['canonical_url']) && $page_row['canonical_url']
-                ? $page_row['canonical_url']
-                : $this->baseUrl() . '/' . $slug;
-            $businessData = $this->buildReviewsStructuredData($settings, $reviews, $site_name, $pageCanonical);
-            if ($businessData) $pageStructuredData[] = $businessData;
-        }
+        $pageCanonical = isset($page_row['canonical_url']) && $page_row['canonical_url']
+            ? $page_row['canonical_url']
+            : $this->baseUrl() . '/' . $slug;
+        $pageTitle = isset($page_row['title']) && $page_row['title'] ? $page_row['title'] : $slug;
+        $pageStructuredData = $this->structuredGraph($settings, $reviews, $blocks, $pageCanonical, array(
+            'title'       => isset($page_row['meta_title']) && $page_row['meta_title'] ? $page_row['meta_title'] : $pageTitle,
+            'description' => isset($page_row['meta_description']) ? $page_row['meta_description'] : '',
+            'image'       => isset($page_row['og_image']) && $page_row['og_image'] ? $page_row['og_image'] : (isset($settings['og_image_default']) ? $settings['og_image_default'] : ''),
+            'modified'    => !empty($page_row['updated_at']) ? date('c', strtotime($page_row['updated_at'])) : null,
+            'breadcrumb'  => array(array('Accueil', $this->baseUrl() . '/'), array($pageTitle, $pageCanonical)),
+        ));
 
         $this->view->render($template, array(
             'title'       => isset($page_row['meta_title']) && $page_row['meta_title'] ? $page_row['meta_title'] : (isset($page_row['title']) ? $page_row['title'] : $slug),

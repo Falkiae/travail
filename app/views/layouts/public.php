@@ -81,7 +81,7 @@
 
     <?php if (!empty($structured_data)): ?>
     <?php foreach ((array) $structured_data as $__ld): ?>
-    <script type="application/ld+json"><?php echo json_encode($__ld, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?></script>
+    <script type="application/ld+json"><?php echo json_encode($__ld, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG); ?></script>
     <?php endforeach; ?>
     <?php endif; ?>
 

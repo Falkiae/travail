@@ -70,6 +70,9 @@ class SettingsController extends BaseController
             'sticky_cta_enabled', 'sticky_cta_threshold',
             'sticky_cta_phone_label', 'sticky_cta_phone_number', 'sticky_cta_phone_icon',
             'sticky_cta_book_label', 'sticky_cta_book_url', 'sticky_cta_book_icon',
+            'business_type', 'business_email', 'business_street', 'business_postal_code', 'business_city',
+            'business_region', 'business_country', 'business_lat', 'business_lng', 'business_price_range',
+            'business_opening_hours', 'business_area_served',
         ];
 
         $checkboxes = ['noindex_all', 'maintenance_mode', 'cookie_banner_enabled', 'cache_enabled', 'sticky_cta_enabled'];

@@ -35,20 +35,4 @@ foreach ($items as $item) {
     </div>
   </div>
 </section>
-<?php if (!empty($normalized)): ?>
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  "mainEntity": [
-    <?php
-    $faq_ld = array();
-    foreach ($normalized as $faq) {
-        $faq_ld[] = '{"@type":"Question","name":' . json_encode($faq['q']) . ',"acceptedAnswer":{"@type":"Answer","text":' . json_encode($faq['a']) . '}}';
-    }
-    echo implode(",\n    ", $faq_ld);
-    ?>
-  ]
-}
-</script>
-<?php endif; ?>
+<?php /* FAQPage : générée une seule fois par page (toutes les FAQ fusionnées) par App\Core\StructuredData. */ ?>

@@ -276,24 +276,7 @@ $rdvBlock = $block; $rdvBlock['bg'] = $formBg;
     </div>
   </div>
 </section>
-<?php if ($schemaOn && $lowRate !== null):
-    $service = array(
-        '@context'    => 'https://schema.org',
-        '@type'       => 'Service',
-        'name'        => $t('service_name', 'Nettoyage de terrasse haute pression'),
-        'provider'    => array('@type' => 'LocalBusiness', 'name' => 'Keepnew'),
-        'areaServed'  => $t('area_served', 'Liège, Namur, Belgique'),
-        'description' => $t('service_description', 'Nettoyage haute pression de terrasses : carrelage, béton, pavés, bois et résine. À partir de ' . $fmt($lowRate) . ' €/m², tarif minimum ' . $fmt($minPrice) . ' €. Devis gratuit en ligne.'),
-        'offers'      => array(
-            '@type'         => 'Offer',
-            'priceCurrency' => 'EUR',
-            'price'         => number_format($lowRate, 2, '.', ''),
-            'priceSpecification' => array('@type' => 'UnitPriceSpecification', 'price' => number_format($lowRate, 2, '.', ''), 'priceCurrency' => 'EUR', 'unitText' => 'm²'),
-        ),
-    );
-?>
-<script type="application/ld+json"><?php echo json_encode($service, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG); ?></script>
-<?php endif; ?>
+<?php /* Données structurées : générées par App\Core\StructuredData (graphe de la page). */ ?>
 <script>
 (function () {
   var calc = document.getElementById('<?php echo $calcId; ?>');

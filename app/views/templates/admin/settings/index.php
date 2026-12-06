@@ -248,6 +248,73 @@ function s(array $settings, string $key, string $default = ''): string {
     </div>
   </div>
 
+  <!-- Entreprise : données structurées -->
+  <div class="card">
+    <div class="card-title">Entreprise (données structurées Google)</div>
+    <p class="help-text">Ces informations décrivent l'entreprise aux moteurs de recherche (schema.org), sur toutes les pages. Un champ vide n'est pas publié. Le nom, le logo, le téléphone (Footer), les réseaux sociaux et la note Google sont repris automatiquement.</p>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="business_type">Type d'activité</label>
+        <?php $__bt = s($settings, 'business_type', 'LocalBusiness'); ?>
+        <select id="business_type" name="business_type">
+          <?php foreach (array('LocalBusiness' => 'Entreprise locale (LocalBusiness)', 'ProfessionalService' => 'Service professionnel', 'HomeAndConstructionBusiness' => 'Services pour la maison', 'AutoWash' => 'Nettoyage automobile (AutoWash)') as $__k => $__l): ?>
+          <option value="<?= $__k ?>"<?= $__bt === $__k ? ' selected' : '' ?>><?= htmlspecialchars($__l) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="business_email">E-mail public</label>
+        <input type="email" id="business_email" name="business_email" value="<?= s($settings, 'business_email') ?>" placeholder="info@keepnew.be">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="business_street">Rue et numéro</label>
+        <input type="text" id="business_street" name="business_street" value="<?= s($settings, 'business_street') ?>" placeholder="Rue des Cyclistes Frontières 24">
+      </div>
+      <div class="form-group">
+        <label for="business_postal_code">Code postal</label>
+        <input type="text" id="business_postal_code" name="business_postal_code" value="<?= s($settings, 'business_postal_code') ?>" placeholder="4600">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="business_city">Ville</label>
+        <input type="text" id="business_city" name="business_city" value="<?= s($settings, 'business_city') ?>" placeholder="Visé">
+      </div>
+      <div class="form-group">
+        <label for="business_region">Province / région</label>
+        <input type="text" id="business_region" name="business_region" value="<?= s($settings, 'business_region') ?>" placeholder="Province de Liège">
+      </div>
+      <div class="form-group">
+        <label for="business_country">Pays (code)</label>
+        <input type="text" id="business_country" name="business_country" value="<?= s($settings, 'business_country') ?>" placeholder="BE" maxlength="2">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="business_lat">Latitude <small>(optionnel)</small></label>
+        <input type="text" id="business_lat" name="business_lat" value="<?= s($settings, 'business_lat') ?>" placeholder="50.7385">
+      </div>
+      <div class="form-group">
+        <label for="business_lng">Longitude <small>(optionnel)</small></label>
+        <input type="text" id="business_lng" name="business_lng" value="<?= s($settings, 'business_lng') ?>" placeholder="5.6915">
+      </div>
+      <div class="form-group">
+        <label for="business_price_range">Fourchette de prix</label>
+        <input type="text" id="business_price_range" name="business_price_range" value="<?= s($settings, 'business_price_range') ?>" placeholder="€€">
+      </div>
+    </div>
+    <div class="form-group">
+      <label for="business_opening_hours">Horaires <small>(format schema.org, séparés par des virgules)</small></label>
+      <input type="text" id="business_opening_hours" name="business_opening_hours" value="<?= s($settings, 'business_opening_hours') ?>" placeholder="Mo-Fr 08:00-19:00, Sa 09:00-17:00">
+    </div>
+    <div class="form-group">
+      <label for="business_area_served">Zone desservie <small>(séparée par des virgules)</small></label>
+      <input type="text" id="business_area_served" name="business_area_served" value="<?= s($settings, 'business_area_served') ?>" placeholder="Province de Liège, Namur, Bruxelles, Luxembourg">
+    </div>
+  </div>
+
   <!-- Footer -->
   <div class="card">
     <div class="card-title">Footer</div>
