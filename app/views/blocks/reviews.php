@@ -7,7 +7,7 @@ require_once __DIR__ . '/_block_helpers.php';
 $reviewsData = isset($reviews) && is_array($reviews) ? $reviews : array();
 $items       = isset($reviewsData['items']) && is_array($reviewsData['items']) ? $reviewsData['items'] : (is_array($reviewsData) ? $reviewsData : array());
 // Filtre par prestation (mots-clés), complété si trop peu d'avis correspondent ; 10 avis max affichés
-$items       = knReviewsFilter($items, $block, 3, 10);
+$items       = knReviewsFilter($items, $block, 6, 10);
 $avgRating   = isset($reviewsData['rating']) ? (float) $reviewsData['rating'] : null;
 $totalCount  = isset($reviewsData['total']) ? (int) $reviewsData['total'] : null;
 $blockId     = 'reviews-' . (isset($__block_index) ? (int) $__block_index : 0);

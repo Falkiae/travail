@@ -182,7 +182,8 @@ function buildBlockForm(type, data) {
   function reviewsFilterFields(data) {
     return fg('Avis à mettre en avant <small style="font-weight:400;opacity:.6">(mots-clés dans le texte des avis Google)</small>', sel('reviews_topic', [['','Tous les avis (les plus récents)'],['canape','Canapé / fauteuil'],['matelas','Matelas'],['voiture','Voiture'],['polissage','Polissage / céramique'],['terrasse','Terrasse'],['custom','Mots-clés personnalisés']], data.reviews_topic || '')) +
       fg('Mots-clés personnalisés <small style="font-weight:400;opacity:.6">(si « personnalisés », séparés par des virgules)</small>', inp('reviews_keywords', data.reviews_keywords, 'camping-car, caravane')) +
-      fg('Si trop peu d\'avis correspondent', sel('reviews_fill', [['1','Compléter avec les autres avis récents'],['0','N\'afficher que les avis correspondants']], data.reviews_fill === undefined ? '1' : String(data.reviews_fill === true ? '1' : data.reviews_fill)));
+      fg('Si trop peu d\'avis correspondent', sel('reviews_fill', [['1','Compléter avec les autres avis récents'],['0','N\'afficher que les avis correspondants']], data.reviews_fill === undefined ? '1' : String(data.reviews_fill === true ? '1' : data.reviews_fill))) +
+      fg('Nombre minimum d\'avis affichés <small style="font-weight:400;opacity:.6">(complétés par les plus récents si besoin)</small>', sel('reviews_min', [['6','6 (recommandé)'],['3','3'],['10','10']], data.reviews_min || '6'));
   }
 
   function visibilityField(current) {

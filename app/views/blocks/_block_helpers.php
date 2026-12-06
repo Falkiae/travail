@@ -467,7 +467,7 @@ if (!function_exists('knReviewsFilter')) {
         $s = mb_strtolower($s, 'UTF-8');
         return strtr($s, array('à'=>'a','â'=>'a','ä'=>'a','á'=>'a','ç'=>'c','é'=>'e','è'=>'e','ê'=>'e','ë'=>'e','î'=>'i','ï'=>'i','í'=>'i','ô'=>'o','ö'=>'o','ó'=>'o','ù'=>'u','û'=>'u','ü'=>'u','ú'=>'u','ÿ'=>'y','œ'=>'oe','æ'=>'ae','’'=>"'"));
     }
-    function knReviewsFilter(array $items, array $block, int $min = 3, int $limit = 10): array
+    function knReviewsFilter(array $items, array $block, int $min = 3, int $limit = 10, bool $chrono = true): array
     {
         $topic = isset($block['reviews_topic']) ? (string) $block['reviews_topic'] : '';
         $kw = array();
@@ -490,10 +490,14 @@ if (!function_exists('knReviewsFilter')) {
             $txt = knReviewsNorm(isset($r['text']) ? (string) $r['text'] : '');
             if ($txt !== '' && preg_match($re, $txt)) $match[] = $r; else $other[] = $r;
         }
+        // Nombre minimum d'avis affichés (réglage du bloc, sinon $min)
+        if (isset($block['reviews_min']) && (int) $block['reviews_min'] > 0) $min = min($limit, (int) $block['reviews_min']);
         $out = array_slice($match, 0, $limit);
         if ($fill && count($out) < $min) {
             foreach ($other as $r) { if (count($out) >= $min) break; $out[] = $r; }
         }
+        // Du plus récent au plus ancien (sauf si l'appelant veut les avis de la prestation en premier)
+        if ($chrono) usort($out, function ($a, $b) { return (int) (isset($b['time']) ? $b['time'] : 0) - (int) (isset($a['time']) ? $a['time'] : 0); });
         return $out;
     }
 }
