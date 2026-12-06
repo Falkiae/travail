@@ -247,11 +247,23 @@
   color: var(--kn-blue);
 }
 
-.kn-nav__mobile-cta {
+.kn-nav__mobile-cta,
+.kn-nav__mobile a.kn-nav__mobile-cta {
   display: block;
   width: 100%;
   text-align: center;
   margin-top: 1.25rem;
+  padding: .95em 1.5em;
+  border-bottom: none;
+  border-radius: var(--r-pill, 999px);
+  background: var(--kn-navy);
+  color: var(--kn-cream);
+  font-weight: 700;
+}
+.kn-nav__mobile a.kn-nav__mobile-cta:hover,
+.kn-nav__mobile a.kn-nav__mobile-cta:focus-visible {
+  background: var(--kn-navy-deep, #141F38);
+  color: var(--kn-white);
 }
 
 /* ── Flash Messages ─────────────────────────────────────────── */
