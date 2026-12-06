@@ -101,6 +101,11 @@ $caAnchor = blockAnchor($block);
   var NQ = 3;
   function fresh() { return { step: 0, vehicle: null, interior: null, exterior: null, rec: null, alt: null, formula: null, extras: [], place: 'domicile' }; }
   var S = fresh(), hist = [], resultPanel = null;
+  // Pas de défilement ni de focus automatiques tant que le visiteur n'a pas interagi
+  // (sinon la page « saute » vers le simulateur au chargement).
+  var engaged = false;
+  root.addEventListener('pointerdown', function () { engaged = true; }, true);
+  root.addEventListener('keydown', function () { engaged = true; }, true);
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function eur(n) { return (Math.round(n * 100) / 100).toLocaleString('fr-BE', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }) + ' €'; }
@@ -173,6 +178,7 @@ $caAnchor = blockAnchor($block);
   }
   function userBubble(html) { var w = document.createElement('div'); w.className = 'kn-ca__msg kn-ca__msg--user'; w.innerHTML = '<div class="kn-ca__bubble">' + html + '</div>'; log.appendChild(w); }
   function scrollIn(el) {
+    if (!engaged) return;
     var beh = reduce ? 'auto' : 'smooth';
     if (isOpen) {
       var top = el.offsetTop - 12, room = log.clientHeight;
@@ -184,7 +190,7 @@ $caAnchor = blockAnchor($block);
   }
   function panel(html, cls) {
     var p = document.createElement('div'); p.className = 'kn-ca__panel' + (cls ? ' ' + cls : ''); p.innerHTML = html; log.appendChild(p);
-    setTimeout(function () { scrollIn(p); var first = p.querySelector('button, a'); if (first && !reduce) first.focus({ preventScroll: true }); }, 30);
+    setTimeout(function () { scrollIn(p); var first = p.querySelector('button, a'); if (first && !reduce && engaged) first.focus({ preventScroll: true }); }, 30);
     return p;
   }
   function choices(list, onPick, cols) {
