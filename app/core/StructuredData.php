@@ -149,7 +149,15 @@ class StructuredData
         // Textes des avis : seulement si la page affiche un bloc d'avis
         if ($this->has('reviews') && !empty($this->reviews['items']) && is_array($this->reviews['items'])) {
             $list = array();
-            foreach ($this->reviews['items'] as $r) {
+            $shown = $this->reviews['items'];
+            $helpers = APP_PATH . '/views/blocks/_block_helpers.php';
+            if (is_file($helpers)) {
+                require_once $helpers;
+                foreach ($this->blocks as $bl) {
+                    if (($bl['type'] ?? '') === 'reviews') { $shown = knReviewsFilter($shown, $bl, 3, 10); break; }
+                }
+            }
+            foreach ($shown as $r) {
                 if (!is_array($r) || empty($r['author_name']) || !isset($r['rating'])) continue;
                 $list[] = $this->clean(array(
                     '@type'         => 'Review',

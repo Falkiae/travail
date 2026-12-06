@@ -6,6 +6,8 @@ require_once __DIR__ . '/_block_helpers.php';
 // étaient demandés à l'API puis jetés, jamais affichés).
 $reviewsData = isset($reviews) && is_array($reviews) ? $reviews : array();
 $items       = isset($reviewsData['items']) && is_array($reviewsData['items']) ? $reviewsData['items'] : (is_array($reviewsData) ? $reviewsData : array());
+// Filtre par prestation (mots-clés), complété si trop peu d'avis correspondent ; 10 avis max affichés
+$items       = knReviewsFilter($items, $block, 3, 10);
 $avgRating   = isset($reviewsData['rating']) ? (float) $reviewsData['rating'] : null;
 $totalCount  = isset($reviewsData['total']) ? (int) $reviewsData['total'] : null;
 $blockId     = 'reviews-' . (isset($__block_index) ? (int) $__block_index : 0);

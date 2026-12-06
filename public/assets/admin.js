@@ -179,6 +179,12 @@ function buildBlockForm(type, data) {
     return fg('Disposition des colonnes', sel('layout', LAYOUT_OPTIONS, current || '1-1'));
   }
 
+  function reviewsFilterFields(data) {
+    return fg('Avis à mettre en avant <small style="font-weight:400;opacity:.6">(mots-clés dans le texte des avis Google)</small>', sel('reviews_topic', [['','Tous les avis (les plus récents)'],['canape','Canapé / fauteuil'],['matelas','Matelas'],['voiture','Voiture'],['polissage','Polissage / céramique'],['terrasse','Terrasse'],['custom','Mots-clés personnalisés']], data.reviews_topic || '')) +
+      fg('Mots-clés personnalisés <small style="font-weight:400;opacity:.6">(si « personnalisés », séparés par des virgules)</small>', inp('reviews_keywords', data.reviews_keywords, 'camping-car, caravane')) +
+      fg('Si trop peu d\'avis correspondent', sel('reviews_fill', [['1','Compléter avec les autres avis récents'],['0','N\'afficher que les avis correspondants']], data.reviews_fill === undefined ? '1' : String(data.reviews_fill === true ? '1' : data.reviews_fill)));
+  }
+
   function visibilityField(current) {
     var vis = current || ['desktop','tablet','mobile'];
     var checks = ['desktop','tablet','mobile'].map(function(v) {
@@ -503,9 +509,10 @@ function buildBlockForm(type, data) {
       d.innerHTML =
         fg('Eyebrow', inp('eyebrow', data.eyebrow, 'ILS NOUS FONT CONFIANCE')) +
         fg('H2', inp('h2', data.h2, '4,9/5 · +110 avis · +400 canapés nettoyés')) +
+        reviewsFilterFields(data) +
         bgField(data.bg) +
         visibilityField(data.visible) +
-        '<p style="color:var(--color-muted);font-size:.85em;margin:.5rem 0">Les avis sont chargés automatiquement depuis Google.</p>';
+        '<p style="color:var(--color-muted);font-size:.85em;margin:.5rem 0">Les avis sont chargés automatiquement depuis Google (jusqu\'à 10 affichés).</p>';
       break;
 
     case 'zone':
@@ -534,6 +541,7 @@ function buildBlockForm(type, data) {
         fg('Lien du bouton <small style="font-weight:400;opacity:.6">(vide = réservation en ligne)</small>', inp('cta_url', data.cta_url, '#contact')) +
         fg('Téléphone', inp('phone', data.phone, '+32 (0)4 55 13 84 19')) +
         fg('', '<label style="display:flex;align-items:center;gap:.4rem;font-weight:400"><input type="checkbox" data-field="show_reviews" checked> Afficher la note et deux avis Google <small style="opacity:.6">(nécessite l\'API Google configurée dans les réglages)</small></label>') +
+        reviewsFilterFields(data) +
         visibilityField(data.visible);
       var ctaShowRev = d.querySelector('[data-field="show_reviews"]');
       if (ctaShowRev && data.show_reviews !== undefined) ctaShowRev.checked = !!data.show_reviews;

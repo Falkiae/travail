@@ -34,7 +34,9 @@ $rvRating    = isset($rv['rating']) ? (float) $rv['rating'] : null;
 $rvTotal     = isset($rv['total'])  ? (int) $rv['total']    : null;
 $rvPicked    = array();
 if ($showReviews && !empty($rv['items']) && is_array($rv['items'])) {
-    foreach ($rv['items'] as $r) {
+    // Avis de la prestation d'abord (filtre par mots-clés du bloc), puis les autres si autorisé
+    $rvOrdered = knReviewsFilter($rv['items'], $block, count($rv['items']), 100);
+    foreach ($rvOrdered as $r) {
         if (empty($r['text']) || (int) (isset($r['rating']) ? $r['rating'] : 0) < 5) continue;
         $rvPicked[] = $r;
         if (count($rvPicked) === 2) break;

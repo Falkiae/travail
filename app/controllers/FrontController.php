@@ -176,7 +176,7 @@ class FrontController extends BaseController
      * l'intégralité des avis de la fiche, pas seulement les 5 renvoyés.
      */
     /** Nombre d'avis conservés dans l'archive glissante (voir plus bas). */
-    private const REVIEWS_ARCHIVE_SIZE = 15;
+    private const REVIEWS_ARCHIVE_SIZE = 100;
 
     /**
      * Renvoie ['items' => [...avis...], 'rating' => 4.9, 'total' => 110].
@@ -277,7 +277,21 @@ class FrontController extends BaseController
         $rating   = isset($result['rating']) ? (float) $result['rating'] : null;
         $total    = isset($result['user_ratings_total']) ? (int) $result['user_ratings_total'] : null;
 
-        $mergedArchive = $this->mergeReviewsArchive($archiveItems, $freshRaw);
+        // Second lot : les avis « les plus pertinents » (souvent plus anciens et
+        // plus détaillés) pour enrichir plus vite l'archive utilisée par le
+        // filtre par prestation. Un seul appel de plus par période de cache.
+        $relevantRaw = array();
+        $relUrl = str_replace('&reviews_sort=newest', '&reviews_sort=most_relevant', str_replace('fields=reviews,rating,user_ratings_total', 'fields=reviews', $url));
+        $relResponse = @file_get_contents($relUrl, false, $ctx);
+        if ($relResponse !== false) {
+            $relDecoded = json_decode($relResponse, true);
+            if (is_array($relDecoded) && isset($relDecoded['status']) && $relDecoded['status'] === 'OK'
+                && isset($relDecoded['result']['reviews']) && is_array($relDecoded['result']['reviews'])) {
+                $relevantRaw = $relDecoded['result']['reviews'];
+            }
+        }
+
+        $mergedArchive = $this->mergeReviewsArchive($archiveItems, array_merge($freshRaw, $relevantRaw));
 
         // Persist to cache
         try {

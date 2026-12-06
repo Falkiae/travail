@@ -440,3 +440,60 @@ if (!function_exists('knContactChannels')) {
         return array('channels' => $out, 'socials' => $socials);
     }
 }
+
+/**
+ * Avis Google filtrés par type de prestation (mots-clés dans le texte).
+ *
+ * Réglages du bloc : reviews_topic (canape|matelas|voiture|polissage|terrasse|custom,
+ * vide = tous), reviews_keywords (si custom, séparés par des virgules),
+ * reviews_fill (compléter avec d'autres avis si trop peu correspondent, oui par défaut).
+ *
+ * Renvoie les avis correspondants (les plus récents d'abord), complétés si besoin
+ * jusqu'à $min avec les autres avis récents, le tout limité à $limit.
+ */
+if (!function_exists('knReviewsFilter')) {
+    function knReviewsKeywords(): array
+    {
+        return array(
+            'canape'    => array('canape', 'sofa', 'fauteuil', 'divan', 'meridienne', 'salon', 'banquette'),
+            'matelas'   => array('matelas', 'literie', 'lit', 'acarien', 'sommier'),
+            'voiture'   => array('voiture', 'vehicule', 'auto', 'camionnette', 'utilitaire', 'leasing', 'jante', 'carrosserie', 'habitacle', 'tapis de sol', 'camping-car'),
+            'polissage' => array('polissage', 'polir', 'ceramique', 'rayure', 'carrosserie', 'brillance', 'lustrage'),
+            'terrasse'  => array('terrasse', 'dalle', 'pave', 'haute pression', 'allee', 'mousse'),
+        );
+    }
+    function knReviewsNorm(string $s): string
+    {
+        $s = mb_strtolower($s, 'UTF-8');
+        return strtr($s, array('à'=>'a','â'=>'a','ä'=>'a','á'=>'a','ç'=>'c','é'=>'e','è'=>'e','ê'=>'e','ë'=>'e','î'=>'i','ï'=>'i','í'=>'i','ô'=>'o','ö'=>'o','ó'=>'o','ù'=>'u','û'=>'u','ü'=>'u','ú'=>'u','ÿ'=>'y','œ'=>'oe','æ'=>'ae','’'=>"'"));
+    }
+    function knReviewsFilter(array $items, array $block, int $min = 3, int $limit = 10): array
+    {
+        $topic = isset($block['reviews_topic']) ? (string) $block['reviews_topic'] : '';
+        $kw = array();
+        if ($topic === 'custom') {
+            foreach (preg_split('/[,;\n]+/', (string) (isset($block['reviews_keywords']) ? $block['reviews_keywords'] : '')) as $k) {
+                $k = trim(knReviewsNorm($k));
+                if ($k !== '') $kw[] = $k;
+            }
+        } else {
+            $all = knReviewsKeywords();
+            if (isset($all[$topic])) $kw = $all[$topic];
+        }
+        $items = array_values(array_filter($items, 'is_array'));
+        if (!$kw) return array_slice($items, 0, $limit);
+
+        $fill = !isset($block['reviews_fill']) || !empty($block['reviews_fill']);
+        $re = '/\b(' . implode('|', array_map(function ($k) { return preg_quote($k, '/'); }, $kw)) . ')/u';
+        $match = array(); $other = array();
+        foreach ($items as $r) {
+            $txt = knReviewsNorm(isset($r['text']) ? (string) $r['text'] : '');
+            if ($txt !== '' && preg_match($re, $txt)) $match[] = $r; else $other[] = $r;
+        }
+        $out = array_slice($match, 0, $limit);
+        if ($fill && count($out) < $min) {
+            foreach ($other as $r) { if (count($out) >= $min) break; $out[] = $r; }
+        }
+        return $out;
+    }
+}
