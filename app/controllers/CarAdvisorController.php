@@ -57,6 +57,7 @@ class CarAdvisorController extends BaseController
             'interior' => array_values(isset($_POST['interior']) && is_array($_POST['interior']) ? $_POST['interior'] : array()),
             'exterior' => array_values(isset($_POST['exterior']) && is_array($_POST['exterior']) ? $_POST['exterior'] : array()),
             'grid'     => isset($_POST['grid']) && is_array($_POST['grid']) ? $_POST['grid'] : array(),
+            'addon_discount' => isset($_POST['addon_discount']) ? (string) $_POST['addon_discount'] : '10',
             'txt'      => isset($_POST['txt'])    && is_array($_POST['txt'])    ? $_POST['txt']    : array(),
         );
         // Cases à cocher : présence = vrai

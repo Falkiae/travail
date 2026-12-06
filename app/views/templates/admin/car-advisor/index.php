@@ -156,7 +156,8 @@ $txtLabels = array(
     </div>
     <div class="card">
       <div class="card-title">Recommandation selon les réponses</div>
-      <p class="ca-help">Pour chaque combinaison : la formule recommandée et l'alternative proposée juste en dessous (« Plus économique » ou « Pour aller plus loin », selon le prix).</p>
+      <p class="ca-help">Pour chaque combinaison : la formule recommandée et l'alternative proposée juste en dessous (« Plus économique » ou « Pour aller plus loin », selon le prix). Une formule peut recevoir une autre formule « en supplément » (ex. Intérieur & Extérieur + Shampoing des sièges) : le supplément est facturé avec la remise ci-dessous.</p>
+      <div class="form-group" style="max-width:320px"><label>Remise sur une formule ajoutée en supplément (%)</label><input type="number" name="addon_discount" min="0" max="90" step="1" value="<?= $h($cfg['addon_discount']) ?>"></div>
       <div class="ca-table-wrap"><table class="ca-table ca-matrix">
         <thead><tr><th>Intérieur \ Extérieur</th><?php foreach ($cfg['exterior'] as $x): ?><th><?= $h($x['label']) ?></th><?php endforeach; ?></tr></thead>
         <tbody>
@@ -168,11 +169,23 @@ $txtLabels = array(
               <select name="grid[<?= $h($in['key']) ?>][<?= $h($x['key']) ?>][rec]">
                 <?php foreach ($formulaKeys as $fk): ?><option value="<?= $h($fk[0]) ?>"<?= $fk[0] === $cell['rec'] ? ' selected' : '' ?>><?= $h($fk[1]) ?></option><?php endforeach; ?>
               </select>
+              <label class="ca-cell-lab">+ supplément</label>
+              <select name="grid[<?= $h($in['key']) ?>][<?= $h($x['key']) ?>][rec_addon]">
+                <option value=""<?= $cell['rec_addon'] === '' ? ' selected' : '' ?>>— Aucun —</option>
+                <?php foreach ($formulaKeys as $fk): ?><option value="<?= $h($fk[0]) ?>"<?= $fk[0] === $cell['rec_addon'] ? ' selected' : '' ?>><?= $h($fk[1]) ?></option><?php endforeach; ?>
+              </select>
               <label class="ca-cell-lab">Alternative</label>
               <select name="grid[<?= $h($in['key']) ?>][<?= $h($x['key']) ?>][alt]">
                 <option value=""<?= $cell['alt'] === '' ? ' selected' : '' ?>>— Aucune —</option>
                 <?php foreach ($formulaKeys as $fk): ?><option value="<?= $h($fk[0]) ?>"<?= $fk[0] === $cell['alt'] ? ' selected' : '' ?>><?= $h($fk[1]) ?></option><?php endforeach; ?>
               </select>
+              <label class="ca-cell-lab">+ supplément (alternative)</label>
+              <select name="grid[<?= $h($in['key']) ?>][<?= $h($x['key']) ?>][alt_addon]">
+                <option value=""<?= $cell['alt_addon'] === '' ? ' selected' : '' ?>>— Aucun —</option>
+                <?php foreach ($formulaKeys as $fk): ?><option value="<?= $h($fk[0]) ?>"<?= $fk[0] === $cell['alt_addon'] ? ' selected' : '' ?>><?= $h($fk[1]) ?></option><?php endforeach; ?>
+              </select>
+              <label class="ca-cell-lab">Lien RDV de la combinaison <small>(optionnel)</small></label>
+              <input type="text" name="grid[<?= $h($in['key']) ?>][<?= $h($x['key']) ?>][url]" value="<?= $h($cell['url']) ?>" placeholder="lien de la formule" style="width:100%">
             </td>
           <?php endforeach; ?></tr>
         <?php endforeach; ?>

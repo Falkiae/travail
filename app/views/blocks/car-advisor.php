@@ -41,6 +41,7 @@ $cfg = array(
     'interior' => $interior,
     'exterior' => $exterior,
     'grid'     => $CA['grid'],
+    'disc'     => $CA['addon_discount'],
     'txt'      => $CA['txt'],
     'icons'    => array('check' => knIcon('check', array('size' => 16)), 'sparkles' => knIcon('sparkles', array('size' => 18)), 'clock' => knIcon('clock', array('size' => 15)), 'calendar' => knIcon('calendar', array('size' => 18)), 'home' => knIcon('home', array('size' => 16)), 'factory' => knIcon('factory', array('size' => 16))),
 );
@@ -99,7 +100,7 @@ $caAnchor = blockAnchor($block);
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var log = root.querySelector('[data-ca-log]');
   var NQ = 3;
-  function fresh() { return { step: 0, vehicle: null, interior: null, exterior: null, rec: null, alt: null, formula: null, extras: [], place: 'domicile' }; }
+  function fresh() { return { step: 0, vehicle: null, interior: null, exterior: null, rec: null, alt: null, cur: 'rec', extras: [], place: 'domicile' }; }
   var S = fresh(), hist = [], resultPanel = null;
   // Pas de défilement ni de focus automatiques tant que le visiteur n'a pas interagi
   // (sinon la page « saute » vers le simulateur au chargement).
@@ -111,7 +112,18 @@ $caAnchor = blockAnchor($block);
   function eur(n) { return (Math.round(n * 100) / 100).toLocaleString('fr-BE', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }) + ' €'; }
   function find(list, k) { for (var i = 0; i < list.length; i++) if (list[i].key === k) return list[i]; return null; }
   function track(ev, data) { window.dataLayer = window.dataLayer || []; var o = { event: ev }; for (var k in data) o[k] = data[k]; window.dataLayer.push(o); }
-  function F() { return find(C.formulas, S.formula); }
+  // Choix courant : formule de base + éventuelle formule en supplément (−C.disc %)
+  function CH() { return S.cur === 'alt' && S.alt ? S.alt : S.rec; }
+  function F() { var c = CH(); return c ? find(C.formulas, c.f) : null; }
+  function ADD(c) { c = c || CH(); return c && c.a ? find(C.formulas, c.a) : null; }
+  function cname(c) { var f = find(C.formulas, c.f), a = ADD(c); return f ? f.name + (a ? ' + ' + a.name : '') : ''; }
+  function ckey(c) { return c ? c.f + (c.a ? '+' + c.a : '') : ''; }
+  function cprice(c, place) {
+    var f = c ? find(C.formulas, c.f) : null, p = price(f, place);
+    var a = ADD(c); if (!a || p == null) return p;
+    var pa = price(a, place); if (pa == null) return null;
+    return Math.round((p + pa * (1 - (C.disc || 0) / 100)) * 100) / 100;
+  }
 
   function price(f, place) {
     if (!f) return null;
@@ -131,7 +143,7 @@ $caAnchor = blockAnchor($block);
   function pruneExtras() { var ok = available().map(function (e) { return e.key; }); S.extras = S.extras.filter(function (k) { return ok.indexOf(k) >= 0; }); if (forcedAtelier()) S.place = 'atelier'; }
   function compute() {
     var f = F(); if (!f) return null;
-    var base = price(f), total = base, lines = [[f.name, base == null ? 'Sur devis' : eur(base)]];
+    var base = cprice(CH()), total = base, lines = [[cname(CH()), base == null ? 'Sur devis' : eur(base)]];
     S.extras.forEach(function (k) { var e = find(C.extras, k); if (!e) return; if (e.price == null) lines.push([e.label, 'Sur devis']); else { lines.push([e.label, '+ ' + eur(e.price)]); if (total != null) total += e.price; } });
     return { total: total, quote: base == null, lines: lines };
   }
@@ -142,7 +154,7 @@ $caAnchor = blockAnchor($block);
     var v = find(C.vehicles, S.vehicle); if (v) rows.push(['Véhicule', v.label]);
     var i = find(C.interior, S.interior); if (i) rows.push(['Intérieur', i.label]);
     var x = find(C.exterior, S.exterior); if (x) rows.push(['Extérieur', x.label]);
-    if (F()) rows.push(['Formule', F().name]);
+    if (F()) rows.push(['Formule', cname(CH())]);
     if (S.extras.length) rows.push(['Options', S.extras.map(function (k) { return (find(C.extras, k) || {}).label; }).join(', ')]);
     if (F()) rows.push(['Lieu', S.place === 'atelier' ? 'Atelier de Visé' : 'À domicile']);
     dl.innerHTML = rows.length ? rows.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') : '<div class="kn-ca__sum-empty">Vos choix apparaîtront ici.</div>';
@@ -211,7 +223,7 @@ $caAnchor = blockAnchor($block);
     function () { botBubble(esc(C.txt.q3), function () { choices(C.exterior, function (o) {
       push(); S.exterior = o.key; userBubble(esc(o.label)); track('simulateur_auto_etape', { etape: 3, valeur: o.key });
       var cell = (C.grid[S.interior] || {})[S.exterior] || {};
-      S.rec = cell.rec || C.formulas[0].key; S.alt = cell.alt || null; S.formula = S.rec;
+      S.rec = { f: cell.rec || C.formulas[0].key, a: cell.rec_addon || '', url: cell.url || '' }; S.alt = cell.alt ? { f: cell.alt, a: cell.alt_addon || '', url: '' } : null; S.cur = 'rec';
       S.extras = []; S.place = 'domicile';
       go(3);
     }); }); },
@@ -219,38 +231,44 @@ $caAnchor = blockAnchor($block);
   ];
 
   function why() {
-    var i = find(C.interior, S.interior), x = find(C.exterior, S.exterior);
-    return ((i && i.why) || '') + (x && x.why ? ' ' + x.why : '') + '.';
+    var i = find(C.interior, S.interior), x = find(C.exterior, S.exterior), add = ADD(S.rec);
+    var t = ((i && i.why) || '') + (x && x.why ? ' ' + x.why : '') + '.';
+    if (add) {
+      var base = find(C.formulas, S.rec.f);
+      t += ' Inutile de passer par une remise à neuf : la formule ' + (base ? base.name : '') + ' suffit, avec le ' + add.name.charAt(0).toLowerCase() + add.name.slice(1) + ' en supplément (−' + (C.disc || 0) + ' %).';
+    }
+    return t;
   }
-  function kindLabel(altKey) {
-    var a = find(C.formulas, altKey), r = find(C.formulas, S.rec);
-    var pa = price(a), pr = price(r);
+  function kindLabel(c) {
+    var pa = cprice(c), pr = cprice(S.rec);
     if (pa != null && pr != null) return pa < pr ? 'Plus économique' : 'Pour aller plus loin';
-    return C.formulas.indexOf(a) < C.formulas.indexOf(r) ? 'Plus économique' : 'Pour aller plus loin';
+    var ia = C.formulas.indexOf(find(C.formulas, c.f)), ir = C.formulas.indexOf(find(C.formulas, S.rec.f));
+    return ia < ir ? 'Plus économique' : 'Pour aller plus loin';
   }
-  function resultData() { var r = compute() || {}; return { formule: S.formula, recommandee: S.rec, vehicule: S.vehicle, interieur: S.interior, exterieur: S.exterior, lieu: S.place, options: S.extras.join('|'), total: r.quote ? 'devis' : r.total }; }
+  function resultData() { var r = compute() || {}; return { formule: ckey(CH()), recommandee: ckey(S.rec), vehicule: S.vehicle, interieur: S.interior, exterieur: S.exterior, lieu: S.place, total: r.quote ? 'devis' : r.total }; }
 
   function renderResult(first) {
-    var f = F(), r = compute(), isRec = S.formula === S.rec;
-    var otherKey = isRec ? S.alt : S.rec, other = otherKey ? find(C.formulas, otherKey) : null;
-    var pr = function (x) { var v = price(x); return v == null ? 'Sur devis' : '<small>dès</small> ' + eur(v); };
+    var c = CH(), f = F(), add = ADD(c), r = compute(), isRec = S.cur !== 'alt' || !S.alt;
+    var other = isRec ? S.alt : S.rec, of = other ? find(C.formulas, other.f) : null, oadd = other ? ADD(other) : null;
+    var pr = function (x) { var v = cprice(x); return v == null ? 'Sur devis' : '<small>dès</small> ' + eur(v); };
     var html = '<article class="kn-ca__reco is-rec' + (first ? '' : ' is-static') + '">' + (f.badge ? '<span class="kn-ca__badge">' + esc(f.badge) + '</span>' : '')
       + '<span class="kn-ca__reco-kicker">' + (isRec ? 'Recommandé pour vous' : 'Votre choix') + '</span>'
-      + '<h3 class="kn-ca__reco-name">' + esc(f.name) + '</h3>'
+      + '<h3 class="kn-ca__reco-name">' + esc(f.name) + (add ? ' <span class="kn-ca__plus">+ ' + esc(add.name) + '</span>' : '') + '</h3>'
       + '<p class="kn-ca__why">' + esc(isRec ? why() : f.tagline) + '</p>'
-      + '<ul class="kn-ca__points">' + f.points.map(function (pt, k) { return '<li style="--d:' + (first ? k * 90 + 150 : 0) + 'ms">' + C.icons.check + '<span>' + esc(pt) + '</span></li>'; }).join('') + '</ul>'
+      + '<ul class="kn-ca__points">' + f.points.map(function (pt, k) { return '<li style="--d:' + (first ? k * 90 + 150 : 0) + 'ms">' + C.icons.check + '<span>' + esc(pt) + '</span></li>'; }).join('')
+      + (add ? '<li class="kn-ca__addon" style="--d:' + (first ? f.points.length * 90 + 150 : 0) + 'ms">' + C.icons.check + '<span><strong>+ ' + esc(add.name) + '</strong> en supplément, −' + esc(C.disc) + ' %' + (add.tagline ? ' · ' + esc(add.tagline) : '') + '</span></li>' : '') + '</ul>'
       + (f.duration ? '<div class="kn-ca__reco-foot"><span class="kn-ca__dur">' + C.icons.clock + 'Durée : ' + esc(f.duration) + '</span></div>' : '') + '</article>';
-    if (other) html += '<button type="button" class="kn-ca__alt" data-swap="' + esc(other.key) + '"><span class="kn-ca__alt-kind">' + (isRec ? kindLabel(other.key) : 'Revenir à la recommandation') + '</span>'
-      + '<span class="kn-ca__alt-body"><strong>' + esc(other.name) + '</strong><small>' + esc(other.tagline) + '</small></span><span class="kn-ca__alt-price">' + pr(other) + '</span><span class="kn-ca__alt-go">Choisir →</span></button>';
-    var pd = price(f, 'domicile'), pa = price(f, 'atelier');
+    if (of) html += '<button type="button" class="kn-ca__alt" data-swap><span class="kn-ca__alt-kind">' + (isRec ? kindLabel(other) : 'Revenir à la recommandation') + '</span>'
+      + '<span class="kn-ca__alt-body"><strong>' + esc(cname(other)) + '</strong><small>' + esc(oadd ? 'Avec ' + oadd.name.charAt(0).toLowerCase() + oadd.name.slice(1) + ' en supplément (−' + C.disc + ' %)' : of.tagline) + '</small></span><span class="kn-ca__alt-price">' + pr(other) + '</span><span class="kn-ca__alt-go">Choisir →</span></button>';
+    var pd = cprice(c, 'domicile'), pa = cprice(c, 'atelier');
     html += '<div class="kn-ca__place" role="radiogroup" aria-label="Lieu du nettoyage">'
       + '<button type="button" role="radio" aria-checked="' + (S.place === 'domicile') + '" class="kn-ca__place-btn' + (S.place === 'domicile' ? ' is-on' : '') + '" data-place="domicile">' + C.icons.home + '<span>À domicile<small>' + (pd == null ? 'sur devis' : 'dès ' + eur(pd)) + '</small></span></button>'
       + '<button type="button" role="radio" aria-checked="' + (S.place === 'atelier') + '" class="kn-ca__place-btn' + (S.place === 'atelier' ? ' is-on' : '') + '" data-place="atelier">' + C.icons.factory + '<span>Atelier de Visé<small>' + (pa == null ? 'sur devis' : 'dès ' + eur(pa)) + '</small></span></button></div>';
     html += '<div class="kn-ca__result kn-ca__result--compact' + (first ? '' : ' is-static') + '">'
-      + '<div class="kn-ca__result-row"><div><span class="kn-ca__result-label">' + esc(f.name) + ' · ' + (S.place === 'atelier' ? 'atelier de Visé' : 'à domicile') + '</span>'
+      + '<div class="kn-ca__result-row"><div><span class="kn-ca__result-label">' + esc(cname(c)) + ' · ' + (S.place === 'atelier' ? 'atelier de Visé' : 'à domicile') + '</span>'
       + '<div class="kn-ca__result-price" data-rp>' + (r.quote ? 'Sur devis' : '') + '</div></div>'
       + '<span class="kn-ca__result-pay">Paiement après la prestation</span></div>'
-      + '<a class="kn-btn kn-ca__cta" href="' + esc(f.cta_url || C.booking) + '" data-cta>' + C.icons.calendar + esc(C.txt.cta) + '</a>'
+      + '<a class="kn-btn kn-ca__cta" href="' + esc((add && c.url) || f.cta_url || C.booking) + '" data-cta>' + C.icons.calendar + esc(C.txt.cta) + '</a>'
       + '<p class="kn-ca__note">' + esc(C.txt.note) + ' <button type="button" class="kn-ca__link kn-ca__again" data-again>Recommencer</button></p></div>';
     var prevPrice = resultPanel.querySelector('[data-rp]'), prevV = prevPrice ? prevPrice.dataset.v : '0';
     resultPanel.innerHTML = html;
@@ -259,8 +277,8 @@ $caAnchor = blockAnchor($block);
 
     var sw = resultPanel.querySelector('[data-swap]');
     if (sw) sw.addEventListener('click', function () {
-      S.formula = sw.dataset.swap; renderResult(false);
-      track('simulateur_auto_alternative', { formule: S.formula, alternative_choisie: S.formula === S.rec ? 'retour' : kindLabel(S.formula) });
+      S.cur = isRec ? 'alt' : 'rec'; renderResult(false);
+      track('simulateur_auto_alternative', { formule: ckey(CH()), alternative_choisie: S.cur === 'rec' ? 'retour' : kindLabel(S.alt) });
       var c = resultPanel.querySelector('[data-swap]') || resultPanel.querySelector('.kn-ca__reco'); if (c && !reduce) c.focus && c.focus({ preventScroll: true });
     });
     resultPanel.querySelectorAll('[data-place]').forEach(function (b) { b.addEventListener('click', function () {
@@ -308,7 +326,7 @@ $caAnchor = blockAnchor($block);
       root.classList.add('is-paused'); resume.hidden = false;
       var bits = [];
       var v = find(C.vehicles, S.vehicle); if (v) bits.push(v.label);
-      if (F()) bits.push(F().name);
+      if (F()) bits.push(cname(CH()));
       var r = F() ? compute() : null; if (r) bits.push(r.quote ? 'sur devis' : 'dès ' + eur(r.total));
       root.querySelector('[data-ca-resume-sum]').textContent = bits.join(' · ') || 'Reprenez là où vous vous êtes arrêté.';
       var rb = root.querySelector('[data-ca-resume-open]'); rb.focus({ preventScroll: true });

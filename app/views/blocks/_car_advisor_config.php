@@ -14,7 +14,7 @@ function knCaExteriorKeys(): array { return array('non', 'lavage', 'neuf'); }
 
 function knCaDefaultConfig(): array
 {
-    $g = function ($rec, $alt) { return array('rec' => $rec, 'alt' => $alt); };
+    $g = function ($rec, $alt, $recAddon = '', $altAddon = '') { return array('rec' => $rec, 'rec_addon' => $recAddon, 'alt' => $alt, 'alt_addon' => $altAddon, 'url' => ''); };
     return array(
         'formulas' => array(
             array('key' => 'shampoing', 'name' => 'Shampoing des sièges', 'badge' => 'NOUVEAU',
@@ -53,10 +53,11 @@ function knCaDefaultConfig(): array
         ),
         'grid' => array(
             'propre'   => array('non' => $g('ie', 'shampoing'), 'lavage' => $g('ie', 'ran_full'),        'neuf' => $g('ran_full', 'ie')),
-            'taches'   => array('non' => $g('shampoing', 'ran_int'), 'lavage' => $g('ran_full', 'shampoing'), 'neuf' => $g('ran_full', 'ran_int')),
+            'taches'   => array('non' => $g('shampoing', 'ran_int'), 'lavage' => $g('ie', 'ran_full', 'shampoing'), 'neuf' => $g('ran_full', 'ran_int')),
             'sale'     => array('non' => $g('ran_int', 'shampoing'), 'lavage' => $g('ran_full', 'ran_int'),   'neuf' => $g('ran_full', 'ran_int')),
             'encrasse' => array('non' => $g('ran_int', 'ran_full'),  'lavage' => $g('ran_full', 'ran_int'),   'neuf' => $g('ran_full', 'ran_int')),
         ),
+        'addon_discount' => 10,
         'txt' => array(
             'bot'  => 'Keepnew',
             'q1'   => 'Bonjour ! Pour commencer, quel véhicule souhaitez-vous faire nettoyer ?',
@@ -186,11 +187,23 @@ function knCaNormalize($cfg): array
     foreach (knCaInteriorKeys() as $in) foreach (knCaExteriorKeys() as $ex) {
         $d = $def['grid'][$in][$ex];
         $c = isset($cfg['grid'][$in][$ex]) && is_array($cfg['grid'][$in][$ex]) ? $cfg['grid'][$in][$ex] : $d;
+        // Migration : case « sièges tachés × lavage » restée sur l'ancienne valeur par défaut (sans supplément)
+        if ($in === 'taches' && $ex === 'lavage' && !array_key_exists('rec_addon', $c)
+            && (isset($c['rec']) ? $c['rec'] : '') === 'ran_full' && (isset($c['alt']) ? $c['alt'] : '') === 'shampoing') {
+            $c = $d;
+        }
         $rec = $valid(isset($c['rec']) ? $c['rec'] : '', $d['rec'], false);
         $alt = $valid(isset($c['alt']) ? $c['alt'] : $d['alt'], isset($c['alt']) ? '' : $d['alt'], true);
-        if ($alt === $rec) $alt = '';
-        $grid[$in][$ex] = array('rec' => $rec, 'alt' => $alt);
+        $recAddon = $valid(isset($c['rec_addon']) ? $c['rec_addon'] : '', '', true);
+        $altAddon = $valid(isset($c['alt_addon']) ? $c['alt_addon'] : '', '', true);
+        if ($recAddon === $rec) $recAddon = '';
+        if ($alt === '' || $altAddon === $alt) $altAddon = '';
+        if ($alt === $rec && $altAddon === $recAddon) { $alt = ''; $altAddon = ''; }
+        $grid[$in][$ex] = array('rec' => $rec, 'rec_addon' => $recAddon, 'alt' => $alt, 'alt_addon' => $altAddon,
+            'url' => knCaStr(isset($c['url']) ? $c['url'] : '', 300));
     }
+    $disc = isset($cfg['addon_discount']) && is_numeric(str_replace(',', '.', (string) $cfg['addon_discount'])) ? (float) str_replace(',', '.', (string) $cfg['addon_discount']) : (float) $def['addon_discount'];
+    $disc = max(0.0, min(90.0, $disc));
 
     // Textes (ancien parcours en 7 étapes : seules les clés communes sont reprises)
     $srcTxt = isset($cfg['txt']) && is_array($cfg['txt']) ? $cfg['txt'] : array();
@@ -205,7 +218,7 @@ function knCaNormalize($cfg): array
         $txt[$k] = $v !== '' ? $v : $d;
     }
 
-    return array('formulas' => $formulas, 'extras' => $extras, 'interior' => $interior, 'exterior' => $exterior, 'grid' => $grid, 'txt' => $txt);
+    return array('formulas' => $formulas, 'extras' => $extras, 'interior' => $interior, 'exterior' => $exterior, 'grid' => $grid, 'addon_discount' => $disc, 'txt' => $txt);
 }
 
 /** Lit la configuration globale ; à défaut, reprend celle d'un ancien bloc ($legacy). */

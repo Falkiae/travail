@@ -3096,3 +3096,6 @@ html.kn-ca-lock, html.kn-ca-lock body { overflow: hidden; }
 .kn-ca__result-pay { font-size: .78rem; font-weight: 600; padding: .35rem .75rem; border-radius: var(--r-pill); background: rgba(247,244,236,.12); }
 .kn-ca__result--compact .kn-ca__note { margin-top: .7rem; }
 .kn-ca__result--compact .kn-ca__again { margin: 0 0 0 .25rem; padding: 0; font-size: .75rem; }
+.kn-ca__plus { display: inline; color: var(--kn-rose-600); }
+.kn-ca__points li.kn-ca__addon { padding: .45rem .6rem; margin-left: -.6rem; border-radius: var(--r-md); background: rgba(196,92,108,.08); }
+.kn-ca__points li.kn-ca__addon strong { color: var(--kn-rose-600); }
