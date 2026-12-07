@@ -3138,6 +3138,7 @@ html.kn-ca-lock, html.kn-ca-lock body { overflow: hidden; }
 @media (max-width: 600px) { .kn-pnav__cta { font-size: .8rem; padding: .5rem .7rem; } }
 .kn-pnav-bar { position: fixed; left: 0; right: 0; top: 0; z-index: 900; background: rgba(247,244,236,.96); backdrop-filter: blur(6px); border-bottom: 1px solid var(--kn-border); box-shadow: 0 4px 14px rgba(20,31,56,.06); transform: translateY(-110%); opacity: 0; pointer-events: none; transition: transform .25s ease, opacity .25s ease; }
 .kn-pnav-bar.is-visible { transform: none; opacity: 1; pointer-events: auto; }
+@media (max-width: 767px) { .kn-pnav-bar { display: none; } }
 .kn-pnav-bar__track { display: flex; gap: .4rem; padding: .55rem 0; overflow-x: auto; scrollbar-width: none; }
 .kn-pnav-bar__track::-webkit-scrollbar { display: none; }
 .kn-pnav-bar__pill { flex-shrink: 0; padding: .45rem .9rem; border-radius: var(--r-pill); border: 1.5px solid var(--kn-border); background: var(--kn-white); color: var(--kn-navy); font-size: .8rem; font-weight: 600; text-decoration: none; white-space: nowrap; transition: all .15s; }
