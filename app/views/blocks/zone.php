@@ -24,9 +24,18 @@ if ($showMap) {
     $cities = knZoneCities();
     $cosLat = cos(deg2rad(50.5));
     $proj = function ($lat, $lng) use ($cosLat) { return array(round(($lng - 2.45) * 150 * $cosLat, 1), round((51.6 - $lat) * 150, 1)); };
-    $border = array(array(2.54,51.09),array(3.37,51.37),array(3.98,51.29),array(4.24,51.37),array(4.38,51.45),array(4.55,51.43),array(4.77,51.50),array(5.03,51.48),array(5.24,51.31),array(5.47,51.29),array(5.68,51.18),array(5.84,51.15),array(5.64,50.85),array(5.70,50.76),array(6.02,50.75),array(6.27,50.63),array(6.40,50.32),array(6.13,50.13),array(5.97,50.17),array(5.74,49.90),array(5.81,49.55),array(5.47,49.50),array(5.10,49.70),array(4.85,49.79),array(4.88,49.92),array(4.82,50.15),array(4.67,49.99),array(4.43,49.94),array(4.15,49.98),array(4.21,50.27),array(3.70,50.30),array(3.60,50.48),array(3.29,50.53),array(3.17,50.76),array(2.90,50.70),array(2.63,50.82));
-    $pts = array(); foreach ($border as $b) { $p = $proj($b[1], $b[0]); $pts[] = $p[0] . ',' . $p[1]; }
-    $pts = implode(' ', $pts);
+    // Contours réels des provinces (pré-projetés) ; certaines sont mises en avant
+    $provinces = require __DIR__ . '/_zone_map_paths.php';
+    $hlRaw = isset($block['provinces']) && trim((string) $block['provinces']) !== '' ? (string) $block['provinces'] : 'liege,namur,luxembourg';
+    $hl = array_filter(array_map('knZoneNorm', preg_split('/[,;
+]+/', $hlRaw)));
+    $hl = array_map(function ($k) { return preg_replace('/^province-(de-|du-|d-)?/', '', $k); }, $hl);
+    $provLand = ''; $provHl = '';
+    foreach ($provinces as $pv) {
+        $isHl = $pv['key'] !== '' && in_array($pv['key'], $hl, true);
+        $path = '<path d="' . $pv['d'] . '" fill-rule="evenodd"/>';
+        if ($isHl) $provHl .= $path; else $provLand .= $path;
+    }
 
     // Atelier : coordonnées des réglages, sinon Visé
     $atLat = 50.737; $atLng = 5.698;
@@ -77,7 +86,6 @@ if ($showMap) {
         $dots .= $dot($it, $x, $y, $lp[0], $lp[1], $lp[2], $it['major'] ? 6 : 4.5, $it['major']);
     }
     if (!$useInset || !$atelierNear) { list($ax, $ay) = $proj($atLat, $atLng); $dots .= $atelierPin($ax, $ay, 1.2, false); }
-    list($hx, $hy) = $proj(50.4, 5.15);
 
     $inset = '';
     if ($useInset) {
@@ -102,11 +110,10 @@ if ($showMap) {
     }
 
     $mapSvg = '<svg class="kn-zmap__svg" viewBox="0 -8 410 340" role="img" aria-label="Carte de la zone d\'intervention : ' . $esc(implode(', ', $zones)) . '">'
-        . '<defs><radialGradient id="kn-zmap-halo-' . $uid . '" cx="50%" cy="50%" r="50%"><stop offset="0" class="kn-zmap__halo-in"/><stop offset="1" class="kn-zmap__halo-out"/></radialGradient>'
-        . '<pattern id="kn-zmap-grid-' . $uid . '" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" class="kn-zmap__grid"/></pattern></defs>'
-        . '<polygon points="' . $pts . '" fill="url(#kn-zmap-grid-' . $uid . ')"/>'
-        . '<polygon points="' . $pts . '" class="kn-zmap__land"/>'
-        . '<ellipse cx="' . $hx . '" cy="' . $hy . '" rx="150" ry="110" fill="url(#kn-zmap-halo-' . $uid . ')"/>'
+        . '<defs><pattern id="kn-zmap-grid-' . $uid . '" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" class="kn-zmap__grid"/></pattern></defs>'
+        . '<g class="kn-zmap__land">' . $provLand . '</g>'
+        . '<g fill="url(#kn-zmap-grid-' . $uid . ')">' . $provLand . '</g>'
+        . ($provHl !== '' ? '<g class="kn-zmap__prov">' . $provHl . '</g>' : '')
         . $dots . $inset . '</svg>';
 }
 ?>
@@ -132,7 +139,7 @@ if ($showMap) {
       <?php if ($showMap): ?>
       <div class="kn-zone__map kn-zmap">
         <?php echo $mapSvg; ?>
-        <p class="kn-zmap__legend"><span><i class="kn-zmap__key"></i>Intervention à domicile</span><span><i class="kn-zmap__key kn-zmap__key--atelier"></i>Atelier de dépôt</span></p>
+        <p class="kn-zmap__legend"><?php if ($provHl !== ''): ?><span><i class="kn-zmap__key kn-zmap__key--prov"></i>Provinces couvertes</span><?php endif; ?><span><i class="kn-zmap__key"></i>Intervention à domicile</span><span><i class="kn-zmap__key kn-zmap__key--atelier"></i>Atelier de dépôt</span></p>
       </div>
       <?php endif; ?>
     </div>

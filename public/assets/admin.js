@@ -524,6 +524,7 @@ function buildBlockForm(type, data) {
         fg('Corps', ta('body', data.body, 'Description de la zone…', 3)) +
         bgField(data.bg || 'night') +
         fg('Carte illustrée', sel('show_map', [['1','Afficher la carte'],['0','Masquer la carte']], data.show_map || '1')) +
+        fg('Provinces mises en avant sur la carte <small style="font-weight:400;opacity:.6">(séparées par des virgules : liege, namur, luxembourg, hainaut, brabant-wallon, bruxelles…)</small>', inp('provinces', data.provinces, 'liege, namur, luxembourg')) +
         visibilityField(data.visible) +
         '<div class="form-group"><label>Zones (pills) <small style="font-weight:400;opacity:.6">(les grandes villes et communes de la région sont placées automatiquement sur la carte ; latitude/longitude seulement pour une commune absente)</small></label><div class="block-repeater" data-repeater="pills"></div>'
         + '<button type="button" class="btn btn-secondary btn-sm block-repeater-add" data-repeater-add="pills">+ Ajouter une zone</button></div>';

@@ -3188,15 +3188,14 @@ a.kn-cta-card.kn-rdv.kn-rdv--on-dark .kn-cta-card__title, a.kn-cta-card.kn-rdv.k
 
 /* ── Bloc zone : carte illustrée ──────────────────────────────
    Couleurs claires par défaut, inversées sur fond foncé. */
-.kn-zmap { --zm-ink: var(--kn-navy); --zm-soft: rgba(36,53,92,.55); --zm-land: rgba(36,53,92,.04); --zm-grid: rgba(36,53,92,.12); --zm-dot: var(--kn-rose-400); --zm-edge: var(--kn-white); --zm-pin: var(--kn-navy); --zm-house: var(--kn-cream); --zm-inset: var(--kn-white); --zm-river: rgba(74,99,231,.35); --zm-halo: #EFC6CB;
+.kn-zmap { --zm-ink: var(--kn-navy); --zm-soft: rgba(36,53,92,.55); --zm-land: rgba(36,53,92,.04); --zm-grid: rgba(36,53,92,.12); --zm-dot: var(--kn-rose-400); --zm-edge: var(--kn-white); --zm-pin: var(--kn-navy); --zm-house: var(--kn-cream); --zm-inset: var(--kn-white); --zm-river: rgba(74,99,231,.35); --zm-prov: rgba(228,174,183,.42); --zm-prov-edge: var(--kn-rose-400);
   height: auto; display: block; padding: 1rem 1rem .85rem; background: var(--kn-white); border: 1px solid var(--kn-border); border-radius: var(--r-card); color: var(--zm-ink); }
-.kn-bg--night .kn-zmap, .kn-bg--blue .kn-zmap { --zm-ink: var(--kn-cream); --zm-soft: rgba(247,244,236,.55); --zm-land: rgba(247,244,236,.05); --zm-grid: rgba(247,244,236,.10); --zm-dot: var(--kn-rose-mid); --zm-edge: var(--kn-navy-ink); --zm-pin: var(--kn-cream); --zm-house: var(--kn-navy); --zm-inset: #1E2A47; --zm-river: rgba(120,150,210,.45);
+.kn-bg--night .kn-zmap, .kn-bg--blue .kn-zmap { --zm-ink: var(--kn-cream); --zm-soft: rgba(247,244,236,.55); --zm-land: rgba(247,244,236,.05); --zm-grid: rgba(247,244,236,.10); --zm-dot: var(--kn-rose-mid); --zm-edge: var(--kn-navy-ink); --zm-pin: var(--kn-cream); --zm-house: var(--kn-navy); --zm-inset: #1E2A47; --zm-river: rgba(120,150,210,.45); --zm-prov: rgba(239,198,203,.34); --zm-prov-edge: #EFC6CB;
   background: rgba(255,255,255,.04); border-color: transparent; }
 .kn-zmap__svg { display: block; width: 100%; height: auto; overflow: visible; font-family: var(--font-body); }
 .kn-zmap__grid { fill: var(--zm-grid); }
-.kn-zmap__land { fill: var(--zm-land); stroke: var(--zm-soft); stroke-width: 1.3; stroke-linejoin: round; }
-.kn-zmap__halo-in { stop-color: var(--zm-halo); stop-opacity: .38; }
-.kn-zmap__halo-out { stop-color: var(--zm-halo); stop-opacity: 0; }
+.kn-zmap__land { fill: var(--zm-land); stroke: var(--zm-soft); stroke-width: .9; stroke-linejoin: round; }
+.kn-zmap__prov { fill: var(--zm-prov); stroke: var(--zm-prov-edge); stroke-width: 1.2; stroke-linejoin: round; }
 .kn-zmap__city { cursor: default; outline: none; }
 .kn-zmap__dot { fill: var(--zm-dot); stroke: var(--zm-edge); stroke-width: 2; }
 .kn-zmap__pulse { fill: var(--zm-dot); opacity: 0; transform-box: fill-box; transform-origin: center; }
@@ -3220,6 +3219,7 @@ a.kn-cta-card.kn-rdv.kn-rdv--on-dark .kn-cta-card__title, a.kn-cta-card.kn-rdv.k
 .kn-zmap__legend { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin: .6rem 0 0; font-size: .78rem; color: var(--zm-soft); }
 .kn-zmap__key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: .4rem; vertical-align: -1px; background: var(--zm-dot); }
 .kn-zmap__key--atelier { background: var(--zm-pin); }
+.kn-zmap__key--prov { border-radius: 3px; background: var(--zm-prov); box-shadow: inset 0 0 0 1.2px var(--zm-prov-edge); }
 .kn-zone__pills .kn-pill[data-city] { cursor: default; transition: background .15s, color .15s; }
 .kn-zone__pills .kn-pill.is-on { background: var(--kn-rose-mid); color: var(--kn-navy-ink); border-color: var(--kn-rose-mid); }
 @media (prefers-reduced-motion: reduce) { .kn-zmap__city.is-on .kn-zmap__pulse { animation: none; opacity: .35; } }
