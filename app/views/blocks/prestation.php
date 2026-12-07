@@ -92,7 +92,9 @@ $gridClass    = gridClasses($block, '2-3');
         <?php endif; ?>
 
         <?php if (!empty($block['cta_label'])): ?>
-        <a href="<?php echo htmlspecialchars(!empty($block['cta_url']) ? $block['cta_url'] : '#'); ?>" class="kn-btn kn-presta__cta">
+        <?php $psUrl = !empty($block['cta_url']) ? $block['cta_url'] : '#'; $psRdv = knIsRdv($psUrl, (isset($booking_url) ? $booking_url : '#')) && $psUrl !== '#'; ?>
+        <a href="<?php echo htmlspecialchars($psUrl); ?>" class="kn-btn kn-presta__cta<?php echo $psRdv ? ' kn-rdv' : ''; ?>">
+          <?php if ($psRdv) echo knRdvIco(16); ?>
           <?php echo htmlspecialchars($block['cta_label']); ?>
         </a>
         <?php endif; ?>

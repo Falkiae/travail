@@ -3131,9 +3131,9 @@ html.kn-ca-lock, html.kn-ca-lock body { overflow: hidden; }
 .kn-pnav__txt small { margin-top: .25rem; font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; color: var(--kn-rose-600); }
 .kn-pnav__tile { cursor: pointer; border-color: rgba(27,42,74,.22); padding-bottom: .85rem; }
 .kn-pnav__tile:active { transform: scale(.98); }
-.kn-pnav__cta { align-self: stretch; margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: .4rem; padding: .55rem .85rem; border-radius: var(--r-pill); background: var(--kn-navy); color: var(--kn-cream); font-size: .85rem; font-weight: 700; line-height: 1; transition: background .15s; }
+.kn-pnav__cta { align-self: stretch; margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: .4rem; padding: .5rem .8rem; border-radius: var(--r-xs); border: 1.5px solid var(--kn-navy); background: var(--kn-white); color: var(--kn-navy); font-size: .85rem; font-weight: 700; line-height: 1; transition: background .15s, color .15s; }
 .kn-pnav__arrow { display: inline-block; transition: transform .15s; }
-.kn-pnav__tile:hover .kn-pnav__cta, .kn-pnav__tile:focus-visible .kn-pnav__cta { background: var(--kn-navy-deep); }
+.kn-pnav__tile:hover .kn-pnav__cta, .kn-pnav__tile:focus-visible .kn-pnav__cta { background: var(--kn-navy); color: var(--kn-cream); }
 .kn-pnav__tile:hover .kn-pnav__arrow, .kn-pnav__tile:focus-visible .kn-pnav__arrow { transform: translateY(2px); }
 @media (max-width: 600px) { .kn-pnav__cta { font-size: .8rem; padding: .5rem .7rem; } }
 .kn-pnav-bar { position: fixed; left: 0; right: 0; top: 0; z-index: 900; background: rgba(247,244,236,.96); backdrop-filter: blur(6px); border-bottom: 1px solid var(--kn-border); box-shadow: 0 4px 14px rgba(20,31,56,.06); transform: translateY(-110%); opacity: 0; pointer-events: none; transition: transform .25s ease, opacity .25s ease; }
@@ -3145,3 +3145,38 @@ html.kn-ca-lock, html.kn-ca-lock body { overflow: hidden; }
 .kn-pnav-bar__pill:hover { border-color: var(--kn-navy); }
 .kn-pnav-bar__pill.is-active { background: var(--kn-navy); border-color: var(--kn-navy); color: var(--kn-cream); }
 @media (prefers-reduced-motion: reduce) { .kn-pnav__tile { animation: none; } .kn-pnav-bar { transition: none; } }
+
+/* ── Boutons « Prendre RDV » : pilule + pastille calendrier ────
+   Réservés aux liens vers la réservation (knIsRdv). Placés en fin de
+   feuille pour primer sur les styles propres à chaque composant. */
+a.kn-rdv { border-radius: var(--r-pill); background: var(--kn-navy); color: var(--kn-cream); box-shadow: var(--shadow-cta); text-decoration: none; }
+a.kn-rdv:hover, a.kn-rdv:focus-visible { background: var(--kn-navy-deep); color: var(--kn-white); }
+.kn-rdv__ico { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: var(--kn-rose-mid); --kn-icon-stroke: var(--kn-navy); --kn-icon-accent: var(--kn-navy); color: var(--kn-navy); }
+.kn-rdv__ico .kn-icon { stroke: var(--kn-navy); color: var(--kn-navy); }
+a.kn-btn.kn-rdv { display: inline-flex; align-items: center; justify-content: center; gap: .65rem; padding: .4em 1.4em .4em .4em; border-radius: var(--r-pill); }
+a.kn-btn.kn-rdv > .kn-icon { display: none; }
+a.kn-btn.kn-rdv::after { content: "\2192"; font-size: 1.35rem; font-weight: 700; line-height: 1; margin-left: .35rem; position: relative; top: -.1em; transition: transform .15s; }
+a.kn-btn.kn-rdv:hover::after { transform: translateX(3px); }
+/* Bouton pleine largeur : pastille à gauche, flèche à droite */
+a.kn-btn.kn-rdv.kn-plans__cta, a.kn-btn.kn-rdv.kn-vp-card__cta, a.kn-btn.kn-rdv.kn-ca__cta, .kn-pricing-card a.kn-btn.kn-rdv, .kn-nav__mobile a.kn-nav__mobile-cta.kn-rdv, .kn-sticky-cta a.kn-sticky-cta__book.kn-rdv { justify-content: flex-start; }
+a.kn-btn.kn-rdv.kn-plans__cta::after, a.kn-btn.kn-rdv.kn-vp-card__cta::after, a.kn-btn.kn-rdv.kn-ca__cta::after, .kn-pricing-card a.kn-btn.kn-rdv::after, .kn-nav__mobile a.kn-nav__mobile-cta.kn-rdv::after, .kn-sticky-cta a.kn-sticky-cta__book.kn-rdv::after { margin-left: auto; }
+/* Grande carte (héros, appel final, articles) */
+a.kn-cta-card.kn-rdv { justify-content: flex-start; gap: 1rem; padding: .55rem 1.6rem .55rem .55rem; border: none; }
+a.kn-cta-card.kn-rdv .kn-rdv__ico { width: 52px; height: 52px; }
+a.kn-cta-card.kn-rdv .kn-eyebrow { color: var(--kn-rose-mid); margin: 0; }
+a.kn-cta-card.kn-rdv .kn-eyebrow .kn-icon { display: none; }
+a.kn-cta-card.kn-rdv .kn-cta-card__title { color: var(--kn-cream); }
+a.kn-cta-card.kn-rdv .kn-cta-card__arrow { margin-left: auto; width: auto; min-width: 0; height: auto; background: none; border: none; color: var(--kn-cream); font-size: 1.6rem; font-weight: 700; line-height: 1; }
+/* Sur fond foncé : pilule crème */
+a.kn-rdv.kn-rdv--on-dark { background: var(--kn-cream); color: var(--kn-navy); }
+a.kn-rdv.kn-rdv--on-dark:hover, a.kn-rdv.kn-rdv--on-dark:focus-visible { background: var(--kn-white); color: var(--kn-navy-ink); }
+a.kn-cta-card.kn-rdv.kn-rdv--on-dark .kn-eyebrow { color: var(--kn-rose-600); }
+a.kn-cta-card.kn-rdv.kn-rdv--on-dark .kn-cta-card__title, a.kn-cta-card.kn-rdv.kn-rdv--on-dark .kn-cta-card__arrow { color: var(--kn-navy); }
+/* Héros : la pastille « navy » ne doit pas se confondre avec le bouton RDV */
+.kn-hero .kn-pill--navy, .kn-hero .kn-pill--night { background: var(--kn-cream); color: var(--kn-navy); border: 1px solid var(--kn-border); --kn-icon-stroke: var(--kn-navy); }
+/* Menu mobile : pilule pleine largeur */
+.kn-nav__mobile a.kn-nav__mobile-cta.kn-rdv { display: flex; color: var(--kn-cream); padding: .45em 1.4em .45em .45em; }
+/* Barre fixe du bas : la pilule respire dans la barre */
+.kn-sticky-cta:has(.kn-rdv) { background: var(--kn-cream); align-items: center; }
+.kn-sticky-cta a.kn-sticky-cta__book.kn-rdv { margin: .5rem .6rem; padding: .35rem 1.3rem .35rem .35rem; }
+@media (min-width: 900px) { .kn-sticky-cta a.kn-sticky-cta__book.kn-rdv { padding: .35rem 1.4rem .35rem .35rem; } }

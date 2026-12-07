@@ -29,13 +29,17 @@ if (!function_exists('knSeoCta')) {
         $href   = htmlspecialchars($url);
         $text   = htmlspecialchars($label);
 
+        $rdv    = $style !== 'link' && knIsRdv($url, $bookingUrl);
         if ($style === 'card') {
             $cls  = $isDark ? 'kn-cta-card kn-cta-card--glass' : 'kn-cta-card kn-cta-card--navy';
+            if ($rdv) { $cls .= ' kn-rdv' . ($isDark ? ' kn-rdv--on-dark' : ''); $icon = ''; }
             $link = '<a href="' . $href . '" class="' . $cls . ' kn-seo-content__cta-card"' . $target . '>'
-                  . '<div class="kn-cta-card__content"><p class="kn-cta-card__title">' . $icon . $text . '</p></div>'
+                  . ($rdv ? knRdvIco(22) : '') . '<div class="kn-cta-card__content"><p class="kn-cta-card__title">' . $icon . $text . '</p></div>'
                   . '<span class="kn-cta-card__arrow" aria-hidden="true">&#8594;</span></a>';
         } elseif ($style === 'link') {
             $link = '<a href="' . $href . '" class="kn-seo-content__link"' . $target . '>' . $icon . '<span>' . $text . '</span><span aria-hidden="true">&#8594;</span></a>';
+        } elseif ($rdv) {
+            $link = '<a href="' . $href . '" class="kn-btn kn-seo-content__btn kn-rdv' . ($isDark ? ' kn-rdv--on-dark' : '') . '"' . $target . '>' . knRdvIco(16) . $text . '</a>';
         } elseif ($style === 'outline') {
             $link = '<a href="' . $href . '" class="kn-btn-outline kn-seo-content__btn"' . $target . '>' . $icon . $text . '</a>';
         } else {

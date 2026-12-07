@@ -43,7 +43,7 @@ $cfg = array(
     'grid'     => $CA['grid'],
     'disc'     => $CA['addon_discount'],
     'txt'      => $CA['txt'],
-    'icons'    => array('check' => knIcon('check', array('size' => 16)), 'sparkles' => knIcon('sparkles', array('size' => 18)), 'clock' => knIcon('clock', array('size' => 15)), 'calendar' => knIcon('calendar', array('size' => 18)), 'home' => knIcon('home', array('size' => 16)), 'factory' => knIcon('factory', array('size' => 16))),
+    'icons'    => array('check' => knIcon('check', array('size' => 16)), 'sparkles' => knIcon('sparkles', array('size' => 18)), 'clock' => knIcon('clock', array('size' => 15)), 'calendar' => knIcon('calendar', array('size' => 18)), 'rdv' => knRdvIco(18), 'home' => knIcon('home', array('size' => 16)), 'factory' => knIcon('factory', array('size' => 16))),
 );
 $eyebrow = $t('eyebrow', 'SIMULATEUR');
 $h2      = $t('h2', 'Trouvez le nettoyage idéal pour votre voiture');
@@ -109,6 +109,7 @@ $caAnchor = blockAnchor($block);
   root.addEventListener('keydown', function () { engaged = true; }, true);
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function isRdv(u) { u = String(u || '').trim(); var b = String(C.booking || '').trim(); return u === '' || u === b || (b !== '' && b !== '#' && u.indexOf(b) === 0) || /(^|[\/#])(rendez-vous|reservation|reserver|rdv)([-\/?#.]|$)|calendly\.com|planity\.com|setmore\.com|simplybook|booksy\.com/i.test(u); }
   function eur(n) { return (Math.round(n * 100) / 100).toLocaleString('fr-BE', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }) + ' €'; }
   function find(list, k) { for (var i = 0; i < list.length; i++) if (list[i].key === k) return list[i]; return null; }
   function track(ev, data) { window.dataLayer = window.dataLayer || []; var o = { event: ev }; for (var k in data) o[k] = data[k]; window.dataLayer.push(o); }
@@ -268,7 +269,7 @@ $caAnchor = blockAnchor($block);
       + '<div class="kn-ca__result-row"><div><span class="kn-ca__result-label">' + esc(cname(c)) + ' · ' + (S.place === 'atelier' ? 'atelier de Visé' : 'à domicile') + '</span>'
       + '<div class="kn-ca__result-price" data-rp>' + (r.quote ? 'Sur devis' : '') + '</div></div>'
       + '<span class="kn-ca__result-pay">Paiement après la prestation</span></div>'
-      + '<a class="kn-btn kn-ca__cta" href="' + esc((add && c.url) || f.cta_url || C.booking) + '" data-cta>' + C.icons.calendar + esc(C.txt.cta) + '</a>'
+      + (function (u) { var rdv = isRdv(u); return '<a class="kn-btn kn-ca__cta' + (rdv ? ' kn-rdv kn-rdv--on-dark' : '') + '" href="' + esc(u) + '" data-cta>' + (rdv ? C.icons.rdv : C.icons.calendar) + esc(C.txt.cta) + '</a>'; })((add && c.url) || f.cta_url || C.booking)
       + '<p class="kn-ca__note">' + esc(C.txt.note) + ' <button type="button" class="kn-ca__link kn-ca__again" data-again>Recommencer</button></p></div>';
     var prevPrice = resultPanel.querySelector('[data-rp]'), prevV = prevPrice ? prevPrice.dataset.v : '0';
     resultPanel.innerHTML = html;

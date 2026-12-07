@@ -161,9 +161,11 @@ $svgIcons = [
             <span class="kn-sofa-result__price" id="<?php echo $blockId; ?>-price"><?php echo (int)$firstShape['base_price']; ?> €</span>
             <span class="kn-sofa-result__note">* estimatif</span>
           </div>
-          <a href="<?php echo htmlspecialchars($firstShape['cta_url'] ?: '#'); ?>"
-             class="kn-cta-card kn-cta-card--navy kn-sofa-result__cta"
+          <?php $sfHref = $firstShape['cta_url'] ?: '#'; $sfRdv = $sfHref !== '#' && knIsRdv($sfHref, (isset($booking_url) ? $booking_url : '#')); ?>
+          <a href="<?php echo htmlspecialchars($sfHref); ?>"
+             class="kn-cta-card kn-cta-card--navy kn-sofa-result__cta<?php echo $sfRdv ? ' kn-rdv' : ''; ?>"
              id="<?php echo $blockId; ?>-cta">
+            <?php if ($sfRdv) echo knRdvIco(22); ?>
             <div class="kn-cta-card__content">
               <p class="kn-cta-card__title"><?php echo htmlspecialchars($ctaText); ?></p>
             </div>

@@ -36,7 +36,8 @@ $plans = isset($block['plans']) && is_array($block['plans']) ? $block['plans'] :
           <?php endforeach; ?>
         </ul>
         <?php if (!empty($p['cta_label'])): ?>
-        <a class="kn-btn kn-plans__cta" href="<?php echo htmlspecialchars(!empty($p['cta_url']) ? $p['cta_url'] : $booking_url); ?>"><?php echo htmlspecialchars($p['cta_label']); ?></a>
+        <?php $pcUrl = !empty($p['cta_url']) ? $p['cta_url'] : $booking_url; $pcRdv = knIsRdv($pcUrl, $booking_url); ?>
+        <a class="kn-btn kn-plans__cta<?php echo $pcRdv ? ' kn-rdv' : ''; ?>" href="<?php echo htmlspecialchars($pcUrl); ?>"><?php if ($pcRdv) echo knRdvIco(16); ?><?php echo htmlspecialchars($p['cta_label']); ?></a>
         <?php endif; ?>
       </article>
       <?php endforeach; ?>

@@ -23,7 +23,8 @@ $isDark = ($bg === 'blue' || $bg === 'night');
         <p><?php echo htmlspecialchars($block['left_body']); ?></p>
         <?php endif; ?>
         <?php if (!empty($block['left_cta_label']) && !empty($block['left_cta_url'])): ?>
-        <a href="<?php echo htmlspecialchars($block['left_cta_url']); ?>" class="kn-btn" style="margin-top:1rem;"><?php echo htmlspecialchars($block['left_cta_label']); ?></a>
+        <?php $tcRdv = knIsRdv($block['left_cta_url'], (isset($booking_url) ? $booking_url : '#')); ?>
+        <a href="<?php echo htmlspecialchars($block['left_cta_url']); ?>" class="kn-btn<?php echo $tcRdv ? ' kn-rdv' : ''; ?>" style="margin-top:1rem;"><?php if ($tcRdv) echo knRdvIco(16); ?><?php echo htmlspecialchars($block['left_cta_label']); ?></a>
         <?php endif; ?>
       </div>
       <div class="kn-two-col__visual">

@@ -243,7 +243,7 @@ if (!empty($blocks) && is_array($blocks)) {
           <li><a href="/contact">Contact</a></li>
         <?php endif; ?>
       </ul>
-      <a href="<?php echo htmlspecialchars(isset($booking_url) ? $booking_url : '#'); ?>" class="kn-btn kn-nav__cta" style="display:none;">Prendre RDV</a>
+      <a href="<?php echo htmlspecialchars(isset($booking_url) ? $booking_url : '#'); ?>" class="kn-btn kn-nav__cta kn-rdv" style="display:none;"><?php echo knRdvIco(16); ?>Prendre RDV</a>
       <button class="kn-nav__toggle" aria-label="Menu" aria-expanded="false" aria-controls="mobile-nav">
         <span></span><span></span><span></span>
       </button>
@@ -270,7 +270,7 @@ if (!empty($blocks) && is_array($blocks)) {
     <a href="/blog">Blog</a>
     <a href="/contact">Contact</a>
   <?php endif; ?>
-  <a href="<?php echo htmlspecialchars(isset($booking_url) ? $booking_url : '#'); ?>" class="kn-btn kn-nav__mobile-cta">Prendre RDV en 2 min</a>
+  <a href="<?php echo htmlspecialchars(isset($booking_url) ? $booking_url : '#'); ?>" class="kn-btn kn-nav__mobile-cta kn-rdv"><?php echo knRdvIco(18); ?>Prendre RDV en 2 min</a>
 </div>
 
 <!-- ── Flash Messages ───────────────────────────────────────── -->
@@ -407,8 +407,9 @@ $__stickyThreshold   = isset($sticky_cta_threshold) ? max(0, min(100, (float) $s
         <span class="kn-sticky-cta__phone-text"><?php echo htmlspecialchars($__stickyPhoneLabel); ?></span>
     </a>
     <?php endif; ?>
-    <a href="<?php echo htmlspecialchars($__stickyBookUrl); ?>" class="kn-btn kn-sticky-cta__book">
-        <?php echo knIcon($__stickyBookIcon, array('size' => 17, 'class' => 'kn-sticky-cta__icon', 'fallback' => 'sparkle')); ?>
+    <?php $__stickyRdv = knIsRdv($__stickyBookUrl, isset($booking_url) ? $booking_url : '#'); ?>
+    <a href="<?php echo htmlspecialchars($__stickyBookUrl); ?>" class="kn-btn kn-sticky-cta__book<?php echo $__stickyRdv ? ' kn-rdv' : ''; ?>">
+        <?php echo $__stickyRdv ? knRdvIco(18) : knIcon($__stickyBookIcon, array('size' => 17, 'class' => 'kn-sticky-cta__icon', 'fallback' => 'sparkle')); ?>
         <?php echo htmlspecialchars($__stickyBookLabel); ?>
     </a>
 </div>

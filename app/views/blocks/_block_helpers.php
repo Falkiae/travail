@@ -501,3 +501,22 @@ if (!function_exists('knReviewsFilter')) {
         return $out;
     }
 }
+
+if (!function_exists('knIsRdv')) {
+    /** Le lien mène-t-il à la prise de rendez-vous ? (vide, ou URL de réservation) */
+    function knIsRdv($url, $booking): bool
+    {
+        $u = trim((string) $url);
+        $b = trim((string) $booking);
+        if ($u === '') return true;
+        if ($u === $b) return true;
+        if ($b !== '' && $b !== '#' && strpos($u, $b) === 0) return true;
+        // Pages ou outils de réservation reconnus, même saisis à la main dans un bloc
+        return (bool) preg_match('~(^|[/#])(rendez-vous|reservation|reserver|rdv)([-/?#.]|$)|calendly\.com|planity\.com|setmore\.com|simplybook|booksy\.com~i', $u);
+    }
+    /** Pastille rose + calendrier des boutons RDV. */
+    function knRdvIco(int $size = 18): string
+    {
+        return '<span class="kn-rdv__ico" aria-hidden="true"><svg class="kn-icon" width="' . $size . '" height="' . $size . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M9 14.5l2 2 4-4"/></svg></span>';
+    }
+}

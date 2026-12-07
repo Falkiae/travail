@@ -277,7 +277,8 @@ if (!function_exists('knVpInherited')) {
             </div>
           </details>
           <?php endif; ?>
-          <a href="<?php echo htmlspecialchars($ctaUrl); ?>" class="kn-btn kn-vp-card__cta"><?php echo knIcon('calendar', array('size' => 16)); ?><?php echo htmlspecialchars($ctaText); ?></a>
+          <?php $vpRdv = knIsRdv($ctaUrl, $booking_url); ?>
+          <a href="<?php echo htmlspecialchars($ctaUrl); ?>" class="kn-btn kn-vp-card__cta<?php echo $vpRdv ? ' kn-rdv' : ''; ?>"><?php echo $vpRdv ? knRdvIco(16) : knIcon('calendar', array('size' => 16)); ?><?php echo htmlspecialchars($ctaText); ?></a>
         </div>
       </article>
       <?php endforeach; ?>

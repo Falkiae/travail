@@ -61,7 +61,9 @@ $hasReviews = $showReviews && ($rvRating !== null || $rvPicked);
           <span class="kn-final__rating-text"><strong><?php echo htmlspecialchars(number_format($rvRating, 1, ',', '')); ?>/5</strong><?php if ($rvTotal !== null): ?> · <?php echo htmlspecialchars((string) $rvTotal); ?> avis Google<?php endif; ?></span>
         </div>
         <?php endif; ?>
-        <a href="<?php echo htmlspecialchars(!empty($block['cta_url']) ? $block['cta_url'] : $booking_url); ?>" class="kn-cta-card <?php echo $cardStyle; ?>">
+        <?php $finalCtaUrl = !empty($block['cta_url']) ? $block['cta_url'] : $booking_url; $finalRdv = knIsRdv($finalCtaUrl, $booking_url); ?>
+        <a href="<?php echo htmlspecialchars($finalCtaUrl); ?>" class="kn-cta-card <?php echo $cardStyle; ?><?php echo $finalRdv ? ' kn-rdv' . ($isDark ? ' kn-rdv--on-dark' : '') : ''; ?>">
+          <?php if ($finalRdv) echo knRdvIco(24); ?>
           <div class="kn-cta-card__content">
             <span class="kn-eyebrow"><?php echo knIcon('calendar', array('size' => 14, 'class' => 'kn-icon--eyebrow')); ?>Réservation en ligne</span>
             <p class="kn-cta-card__title"><?php echo htmlspecialchars($ctaText); ?></p>

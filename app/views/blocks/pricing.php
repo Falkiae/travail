@@ -40,7 +40,9 @@ $items = isset($block['items']) && is_array($block['items']) && count($block['it
           <p class="kn-pricing-card__label"><?php echo htmlspecialchars(isset($item['label']) ? $item['label'] : ''); ?></p>
           <p class="kn-pricing-card__price"><?php echo htmlspecialchars(isset($item['price']) ? $item['price'] : ''); ?></p>
           <?php if (!empty($item['cta_url'])): ?>
-          <a href="<?php echo htmlspecialchars($item['cta_url']); ?>" class="kn-btn">
+          <?php $prRdv = knIsRdv($item['cta_url'], (isset($booking_url) ? $booking_url : '#')); ?>
+          <a href="<?php echo htmlspecialchars($item['cta_url']); ?>" class="kn-btn<?php echo $prRdv ? ' kn-rdv' : ''; ?>">
+            <?php if ($prRdv) echo knRdvIco(16); ?>
             <?php echo htmlspecialchars(isset($item['cta_text']) && $item['cta_text'] ? $item['cta_text'] : 'Réserver'); ?>
           </a>
           <?php endif; ?>

@@ -26,7 +26,8 @@ $cards = isset($block['cards']) && is_array($block['cards']) ? $block['cards'] :
           <?php endforeach; ?>
         </ul>
         <?php if (!empty($c['cta_label'])): ?>
-        <a class="kn-btn kn-plans__cta" href="<?php echo htmlspecialchars(!empty($c['cta_url']) ? $c['cta_url'] : '#contact'); ?>"><?php echo htmlspecialchars($c['cta_label']); ?></a>
+        <?php $ptUrl = !empty($c['cta_url']) ? $c['cta_url'] : '#contact'; $ptRdv = knIsRdv($ptUrl, (isset($booking_url) ? $booking_url : '#')); ?>
+        <a class="kn-btn kn-plans__cta<?php echo $ptRdv ? ' kn-rdv' : ''; ?>" href="<?php echo htmlspecialchars($ptUrl); ?>"><?php if ($ptRdv) echo knRdvIco(16); ?><?php echo htmlspecialchars($c['cta_label']); ?></a>
         <?php endif; ?>
       </article>
       <?php endforeach; ?>
