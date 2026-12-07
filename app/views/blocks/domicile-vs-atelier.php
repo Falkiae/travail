@@ -89,7 +89,7 @@ $ctaCardClass   = $isDark ? 'kn-cta-card kn-cta-card--glass' : 'kn-cta-card kn-c
         <p class="kn-dva-card__note"><?php echo htmlspecialchars($homeNote); ?></p>
         <?php endif; ?>
         <?php if ($homeCtaTitle !== ''): ?>
-        <?php $homeHref = $homeCtaUrl !== '' ? $homeCtaUrl : '#'; $homeRdv = $homeHref !== '#' && knIsRdv($homeHref, (isset($booking_url) ? $booking_url : '#')); ?>
+        <?php $homeHref = $homeCtaUrl !== '' ? $homeCtaUrl : (isset($booking_url) ? $booking_url : '#'); $homeRdv = $homeHref !== '#' && knIsRdv($homeHref, (isset($booking_url) ? $booking_url : '#')); if ($homeRdv) $homeCtaEyebrow = trim(preg_replace('/^[\p{So}\x{FE0F}\x{200D}\s]+/u', '', $homeCtaEyebrow)); ?>
         <a href="<?php echo htmlspecialchars($homeHref); ?>" class="<?php echo $ctaCardClass; ?> kn-dva-card__cta<?php echo $homeRdv ? ' kn-rdv' . ($isDark ? ' kn-rdv--on-dark' : '') : ''; ?>">
           <?php if ($homeRdv) echo knRdvIco(22); ?>
           <div class="kn-cta-card__content">
@@ -131,7 +131,7 @@ $ctaCardClass   = $isDark ? 'kn-cta-card kn-cta-card--glass' : 'kn-cta-card kn-c
         <p class="kn-dva-card__note"><?php echo htmlspecialchars($wsNote); ?></p>
         <?php endif; ?>
         <?php if ($wsCtaTitle !== ''): ?>
-        <?php $wsHref = $wsCtaUrl !== '' ? $wsCtaUrl : '#'; $wsRdv = $wsHref !== '#' && knIsRdv($wsHref, (isset($booking_url) ? $booking_url : '#')); ?>
+        <?php $wsHref = $wsCtaUrl !== '' ? $wsCtaUrl : (isset($booking_url) ? $booking_url : '#'); $wsRdv = $wsHref !== '#' && knIsRdv($wsHref, (isset($booking_url) ? $booking_url : '#')); if ($wsRdv) $wsCtaEyebrow = trim(preg_replace('/^[\p{So}\x{FE0F}\x{200D}\s]+/u', '', $wsCtaEyebrow)); ?>
         <a href="<?php echo htmlspecialchars($wsHref); ?>" class="<?php echo $ctaCardClass; ?> kn-dva-card__cta<?php echo $wsRdv ? ' kn-rdv' . ($isDark ? ' kn-rdv--on-dark' : '') : ''; ?>">
           <?php if ($wsRdv) echo knRdvIco(22); ?>
           <div class="kn-cta-card__content">
