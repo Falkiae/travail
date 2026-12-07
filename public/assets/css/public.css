@@ -3129,8 +3129,13 @@ html.kn-ca-lock, html.kn-ca-lock body { overflow: hidden; }
 .kn-pnav__txt { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
 .kn-pnav__txt strong { font-size: .95rem; color: var(--kn-navy); }
 .kn-pnav__txt small { margin-top: .25rem; font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; color: var(--kn-rose-600); }
-.kn-pnav__go { position: absolute; top: .85rem; right: .9rem; width: 26px; height: 26px; border-radius: 50%; background: var(--kn-cream); color: var(--kn-navy); font-size: .85rem; display: inline-flex; align-items: center; justify-content: center; transition: background .15s, color .15s; }
-.kn-pnav__tile:hover .kn-pnav__go { background: var(--kn-navy); color: var(--kn-cream); }
+.kn-pnav__tile { cursor: pointer; border-color: rgba(27,42,74,.22); padding-bottom: .85rem; }
+.kn-pnav__tile:active { transform: scale(.98); }
+.kn-pnav__cta { align-self: stretch; margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: .4rem; padding: .55rem .85rem; border-radius: var(--r-pill); background: var(--kn-navy); color: var(--kn-cream); font-size: .85rem; font-weight: 700; line-height: 1; transition: background .15s; }
+.kn-pnav__arrow { display: inline-block; transition: transform .15s; }
+.kn-pnav__tile:hover .kn-pnav__cta, .kn-pnav__tile:focus-visible .kn-pnav__cta { background: var(--kn-navy-deep); }
+.kn-pnav__tile:hover .kn-pnav__arrow, .kn-pnav__tile:focus-visible .kn-pnav__arrow { transform: translateY(2px); }
+@media (max-width: 600px) { .kn-pnav__cta { font-size: .8rem; padding: .5rem .7rem; } }
 .kn-pnav-bar { position: fixed; left: 0; right: 0; top: 0; z-index: 900; background: rgba(247,244,236,.96); backdrop-filter: blur(6px); border-bottom: 1px solid var(--kn-border); box-shadow: 0 4px 14px rgba(20,31,56,.06); transform: translateY(-110%); opacity: 0; pointer-events: none; transition: transform .25s ease, opacity .25s ease; }
 .kn-pnav-bar.is-visible { transform: none; opacity: 1; pointer-events: auto; }
 .kn-pnav-bar__track { display: flex; gap: .4rem; padding: .55rem 0; overflow-x: auto; scrollbar-width: none; }

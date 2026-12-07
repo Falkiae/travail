@@ -31,7 +31,7 @@ $pnTitle = isset($block['title']) && trim((string) $block['title']) !== '' ? (st
       <a class="kn-pnav__tile" href="#<?php echo htmlspecialchars($it['anchor']); ?>" style="--d:<?php echo $i * 50; ?>ms">
         <span class="kn-pnav__ico" aria-hidden="true"><?php echo knIcon($it['icon'] !== '' ? $it['icon'] : 'sparkles', array('size' => 24, 'fallback' => 'sparkles')); ?></span>
         <span class="kn-pnav__txt"><strong><?php echo htmlspecialchars($it['label']); ?></strong><?php if ($it['price'] !== ''): ?><small><?php echo htmlspecialchars($it['price']); ?></small><?php endif; ?></span>
-        <span class="kn-pnav__go" aria-hidden="true">↓</span>
+        <span class="kn-pnav__cta">Voir les prix <span class="kn-pnav__arrow" aria-hidden="true">↓</span></span>
       </a>
       <?php endforeach; ?>
     </nav>
