@@ -3111,3 +3111,31 @@ html.kn-ca-lock, html.kn-ca-lock body { overflow: hidden; }
 .kn-ca__plus { display: inline; color: var(--kn-rose-600); }
 .kn-ca__points li.kn-ca__addon { padding: .45rem .6rem; margin-left: -.6rem; border-radius: var(--r-md); background: rgba(196,92,108,.08); }
 .kn-ca__points li.kn-ca__addon strong { color: var(--kn-rose-600); }
+
+/* ── Navigation tarifs (price-nav) ─────────────────────────── */
+.kn-pnav { padding-top: 3rem; }
+.kn-pnav__head { text-align: center; max-width: 720px; margin: 0 auto 2rem; }
+.kn-pnav__h1 { margin: .35rem 0 0; font-family: var(--font-display); font-weight: 600; font-size: clamp(2.2rem, 5vw, 3.2rem); line-height: 1.1; color: var(--kn-navy); }
+.kn-pnav__intro { margin: .8rem auto 0; font-size: 1.0625rem; line-height: 1.6; color: var(--kn-muted); }
+.kn-pnav__pills { list-style: none; margin: 1.1rem 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: .45rem; }
+.kn-pnav__pills li { display: inline-flex; align-items: center; gap: .35rem; padding: .4rem .8rem; border-radius: var(--r-pill); background: var(--kn-white); border: 1px solid var(--kn-border); font-size: .8rem; font-weight: 600; color: var(--kn-navy); }
+.kn-pnav__pills .kn-icon { --kn-icon-stroke: var(--kn-rose-600); }
+.kn-pnav__title { margin: 0 0 1rem; text-align: center; font-size: .78rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--kn-muted); }
+.kn-pnav__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; max-width: 1040px; margin: 0 auto; }
+@media (min-width: 900px) { .kn-pnav__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .9rem; } }
+.kn-pnav__tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: .6rem; padding: 1rem 1rem .95rem; min-height: 118px; background: var(--kn-white); border: 1.5px solid var(--kn-border); border-radius: var(--r-card); box-shadow: var(--shadow-card); color: var(--kn-navy-ink); text-decoration: none; transition: transform .15s, border-color .15s, box-shadow .15s; animation: kn-ca-in .4s cubic-bezier(.2,.8,.2,1) both; animation-delay: var(--d, 0ms); }
+.kn-pnav__tile:hover, .kn-pnav__tile:focus-visible { transform: translateY(-3px); border-color: var(--kn-navy); box-shadow: var(--shadow-raised); outline: none; }
+.kn-pnav__ico { width: 44px; height: 44px; border-radius: 12px; background: var(--kn-cream); color: var(--kn-navy); display: inline-flex; align-items: center; justify-content: center; }
+.kn-pnav__txt { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.kn-pnav__txt strong { font-size: .95rem; color: var(--kn-navy); }
+.kn-pnav__txt small { margin-top: .25rem; font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; color: var(--kn-rose-600); }
+.kn-pnav__go { position: absolute; top: .85rem; right: .9rem; width: 26px; height: 26px; border-radius: 50%; background: var(--kn-cream); color: var(--kn-navy); font-size: .85rem; display: inline-flex; align-items: center; justify-content: center; transition: background .15s, color .15s; }
+.kn-pnav__tile:hover .kn-pnav__go { background: var(--kn-navy); color: var(--kn-cream); }
+.kn-pnav-bar { position: fixed; left: 0; right: 0; top: 0; z-index: 900; background: rgba(247,244,236,.96); backdrop-filter: blur(6px); border-bottom: 1px solid var(--kn-border); box-shadow: 0 4px 14px rgba(20,31,56,.06); transform: translateY(-110%); opacity: 0; pointer-events: none; transition: transform .25s ease, opacity .25s ease; }
+.kn-pnav-bar.is-visible { transform: none; opacity: 1; pointer-events: auto; }
+.kn-pnav-bar__track { display: flex; gap: .4rem; padding: .55rem 0; overflow-x: auto; scrollbar-width: none; }
+.kn-pnav-bar__track::-webkit-scrollbar { display: none; }
+.kn-pnav-bar__pill { flex-shrink: 0; padding: .45rem .9rem; border-radius: var(--r-pill); border: 1.5px solid var(--kn-border); background: var(--kn-white); color: var(--kn-navy); font-size: .8rem; font-weight: 600; text-decoration: none; white-space: nowrap; transition: all .15s; }
+.kn-pnav-bar__pill:hover { border-color: var(--kn-navy); }
+.kn-pnav-bar__pill.is-active { background: var(--kn-navy); border-color: var(--kn-navy); color: var(--kn-cream); }
+@media (prefers-reduced-motion: reduce) { .kn-pnav__tile { animation: none; } .kn-pnav-bar { transition: none; } }

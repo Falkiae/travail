@@ -105,6 +105,7 @@ const BLOCK_TYPES = {
   'plan-cards':          'Cartes d\'abonnement',
   'price-table':         'Tableau de tarifs',
   'car-advisor':         'Simulateur auto (conseil & prix)',
+  'price-nav':           'Navigation tarifs (sommaire)',
 };
 
 let dragSrcEl = null;
@@ -872,6 +873,22 @@ function buildBlockForm(type, data) {
         visibilityField(data.visible);
       break;
 
+    case 'price-nav':
+      d.innerHTML =
+        fg('Eyebrow', inp('eyebrow', data.eyebrow, 'TARIFS')) +
+        fg('Titre de la page (H1) <small style="font-weight:400;opacity:.6">(optionnel : laissez vide si la page a déjà un H1)</small>', inp('h1', data.h1, 'Nos tarifs')) +
+        fg('Introduction', ta('intro', data.intro, 'Tous nos prix, sans surprise…', 2)) +
+        fg('Pastilles <small style="font-weight:400;opacity:.6">(une par ligne)</small>', ta('pills_text', data.pills ? data.pills.join('\n') : (data.pills_text || ''), 'Paiement après la prestation', 3)) +
+        fg('Texte au-dessus des tuiles', inp('title', data.title, 'Je cherche le prix pour…')) +
+        '<div class="form-group"><label>Tuiles <small style="font-weight:400;opacity:.6">(ancre = champ « Ancre » de la section ciblée, ex. canape)</small></label><div class="block-repeater" data-repeater="items"></div>'
+        + '<button type="button" class="btn btn-secondary btn-sm block-repeater-add" data-repeater-add="items">+ Ajouter une tuile</button></div>' +
+        bgField(data.bg || 'cream') +
+        visibilityField(data.visible);
+      var pnF = ['icon','label','price','anchor'], pnL = ['Icône','Prestation','Prix d\'appel','Ancre'];
+      (data.items || []).forEach(function(item) { addRepeaterRow(d.querySelector('[data-repeater="items"]'), 'items', pnF, pnL, item); });
+      d.querySelector('[data-repeater-add="items"]').addEventListener('click', function() { addRepeaterRow(d.querySelector('[data-repeater="items"]'), 'items', pnF, pnL, {}); });
+      break;
+
     case 'pricing':
       d.innerHTML =
         fg('Eyebrow <small style="font-weight:400;opacity:.6">(HTML autorisé)</small>', ta('eyebrow', data.eyebrow, 'NOS TARIFS', 1)) +
@@ -1342,6 +1359,7 @@ function serializeBlock(blockItem) {
     'fleet-calculator': ['cats','freqs','engs','reassure'],
     'plan-cards':   'plans',
     'price-table':  'cards',
+    'price-nav':    'items',
     'before-after': 'items',
     'logos':        'items',
     'prestation':   ['items','metas'],

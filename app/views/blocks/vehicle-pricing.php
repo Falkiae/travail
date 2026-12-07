@@ -103,7 +103,8 @@ if (!function_exists('knVpInherited')) {
     }
 }
 ?>
-<section class="<?php echo blockClasses($block, 'cream', 'kn-vp'); ?>" id="<?php echo $uid; ?>" data-vp>
+<?php $vpAnchor = blockAnchor($block); ?>
+<section class="<?php echo blockClasses($block, 'cream', 'kn-vp'); ?>"<?php echo $vpAnchor !== '' ? $vpAnchor : ' id="' . $uid . '"'; ?> data-vp="<?php echo $uid; ?>">
   <div class="container">
     <?php if (!empty($block['eyebrow'])): ?>
     <span class="kn-eyebrow" style="color:<?php echo $eyebrowColor; ?>;"><?php echo $block['eyebrow']; ?></span>
@@ -292,7 +293,7 @@ if (!function_exists('knVpInherited')) {
 </section>
 <script>
 (function () {
-  var root = document.getElementById('<?php echo $uid; ?>');
+  var root = document.querySelector('[data-vp="<?php echo $uid; ?>"]');
   if (!root || root.dataset.vpInit) return;
   root.dataset.vpInit = '1';
 
