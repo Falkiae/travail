@@ -3185,3 +3185,42 @@ a.kn-cta-card.kn-rdv.kn-rdv--on-dark .kn-cta-card__title, a.kn-cta-card.kn-rdv.k
 .kn-sticky-cta:has(.kn-rdv) { background: var(--kn-cream); align-items: center; }
 .kn-sticky-cta a.kn-sticky-cta__book.kn-rdv { margin: .5rem .6rem; padding: .45rem 1.4rem .45rem .45rem; }
 @media (min-width: 900px) { .kn-sticky-cta a.kn-sticky-cta__book.kn-rdv { padding: .45rem 1.6rem .45rem .45rem; } }
+
+/* ── Bloc zone : carte illustrée ──────────────────────────────
+   Couleurs claires par défaut, inversées sur fond foncé. */
+.kn-zmap { --zm-ink: var(--kn-navy); --zm-soft: rgba(36,53,92,.55); --zm-land: rgba(36,53,92,.04); --zm-grid: rgba(36,53,92,.12); --zm-dot: var(--kn-rose-400); --zm-edge: var(--kn-white); --zm-pin: var(--kn-navy); --zm-house: var(--kn-cream); --zm-inset: var(--kn-white); --zm-river: rgba(74,99,231,.35); --zm-halo: #EFC6CB;
+  height: auto; display: block; padding: 1rem 1rem .85rem; background: var(--kn-white); border: 1px solid var(--kn-border); border-radius: var(--r-card); color: var(--zm-ink); }
+.kn-bg--night .kn-zmap, .kn-bg--blue .kn-zmap { --zm-ink: var(--kn-cream); --zm-soft: rgba(247,244,236,.55); --zm-land: rgba(247,244,236,.05); --zm-grid: rgba(247,244,236,.10); --zm-dot: var(--kn-rose-mid); --zm-edge: var(--kn-navy-ink); --zm-pin: var(--kn-cream); --zm-house: var(--kn-navy); --zm-inset: #1E2A47; --zm-river: rgba(120,150,210,.45);
+  background: rgba(255,255,255,.04); border-color: transparent; }
+.kn-zmap__svg { display: block; width: 100%; height: auto; overflow: visible; font-family: var(--font-body); }
+.kn-zmap__grid { fill: var(--zm-grid); }
+.kn-zmap__land { fill: var(--zm-land); stroke: var(--zm-soft); stroke-width: 1.3; stroke-linejoin: round; }
+.kn-zmap__halo-in { stop-color: var(--zm-halo); stop-opacity: .38; }
+.kn-zmap__halo-out { stop-color: var(--zm-halo); stop-opacity: 0; }
+.kn-zmap__city { cursor: default; outline: none; }
+.kn-zmap__dot { fill: var(--zm-dot); stroke: var(--zm-edge); stroke-width: 2; }
+.kn-zmap__pulse { fill: var(--zm-dot); opacity: 0; transform-box: fill-box; transform-origin: center; }
+.kn-zmap__city text { fill: var(--zm-ink); font-size: 11px; font-weight: 600; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.kn-zmap__city.is-labelled text { opacity: .9; font-size: 12.5px; }
+.kn-zmap__city--inset text { font-size: 10.5px; }
+.kn-zmap__city.is-on text { opacity: 1; }
+.kn-zmap__city.is-on .kn-zmap__pulse { animation: kn-zmap-pulse 1.4s ease-out infinite; }
+@keyframes kn-zmap-pulse { 0% { opacity: .55; transform: scale(.6); } 100% { opacity: 0; transform: scale(2.2); } }
+.kn-zmap__ring { fill: var(--zm-pin); opacity: .2; }
+.kn-zmap__pin { fill: var(--zm-pin); }
+.kn-zmap__house { fill: var(--zm-house); }
+.kn-zmap__atelier-t { fill: var(--zm-ink); font-size: 11px; font-weight: 700; }
+.kn-zmap__focus { fill: none; stroke: var(--zm-dot); stroke-width: 1.2; stroke-dasharray: 3 3; }
+.kn-zmap__hub { fill: var(--zm-dot); stroke: var(--zm-edge); stroke-width: 2; }
+.kn-zmap__leader { stroke: var(--zm-dot); stroke-width: 1; stroke-dasharray: 3 3; }
+.kn-zmap__inset { fill: var(--zm-inset); stroke: var(--zm-dot); stroke-width: 1.4; }
+.kn-zmap__river { fill: none; stroke: var(--zm-river); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.kn-zmap__cap { fill: var(--kn-rose-600); font-size: 9.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.kn-bg--night .kn-zmap__cap, .kn-bg--blue .kn-zmap__cap { fill: var(--kn-rose-mid); }
+.kn-zmap__legend { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin: .6rem 0 0; font-size: .78rem; color: var(--zm-soft); }
+.kn-zmap__key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: .4rem; vertical-align: -1px; background: var(--zm-dot); }
+.kn-zmap__key--atelier { background: var(--zm-pin); }
+.kn-zone__pills .kn-pill[data-city] { cursor: default; transition: background .15s, color .15s; }
+.kn-zone__pills .kn-pill.is-on { background: var(--kn-rose-mid); color: var(--kn-navy-ink); border-color: var(--kn-rose-mid); }
+@media (prefers-reduced-motion: reduce) { .kn-zmap__city.is-on .kn-zmap__pulse { animation: none; opacity: .35; } }
+.kn-zmap__atelier .kn-zmap__ring { transition: opacity .2s; } .kn-zmap__atelier.is-on .kn-zmap__ring { opacity: .5; }

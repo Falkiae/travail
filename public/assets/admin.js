@@ -523,14 +523,15 @@ function buildBlockForm(type, data) {
         fg('H2', inp('h2', data.h2, 'Nettoyage à domicile à Liège, Namur, Bruxelles et Luxembourg')) +
         fg('Corps', ta('body', data.body, 'Description de la zone…', 3)) +
         bgField(data.bg || 'night') +
+        fg('Carte illustrée', sel('show_map', [['1','Afficher la carte'],['0','Masquer la carte']], data.show_map || '1')) +
         visibilityField(data.visible) +
-        '<div class="form-group"><label>Zones (pills)</label><div class="block-repeater" data-repeater="pills"></div>'
+        '<div class="form-group"><label>Zones (pills) <small style="font-weight:400;opacity:.6">(les grandes villes et communes de la région sont placées automatiquement sur la carte ; latitude/longitude seulement pour une commune absente)</small></label><div class="block-repeater" data-repeater="pills"></div>'
         + '<button type="button" class="btn btn-secondary btn-sm block-repeater-add" data-repeater-add="pills">+ Ajouter une zone</button></div>';
       (data.pills || []).forEach(function(item) {
-        addRepeaterRow(d.querySelector('[data-repeater="pills"]'), 'pills', ['label'], ['Libellé'], item);
+        addRepeaterRow(d.querySelector('[data-repeater="pills"]'), 'pills', ['label','lat','lng'], ['Libellé','Latitude (option.)','Longitude (option.)'], item);
       });
       d.querySelector('[data-repeater-add="pills"]').addEventListener('click', function() {
-        addRepeaterRow(d.querySelector('[data-repeater="pills"]'), 'pills', ['label'], ['Libellé'], {});
+        addRepeaterRow(d.querySelector('[data-repeater="pills"]'), 'pills', ['label','lat','lng'], ['Libellé','Latitude (option.)','Longitude (option.)'], {});
       });
       break;
 

@@ -520,3 +520,42 @@ if (!function_exists('knIsRdv')) {
         return '<span class="kn-rdv__ico" aria-hidden="true"><svg class="kn-icon" width="' . $size . '" height="' . $size . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M9 14.5l2 2 4-4"/></svg></span>';
     }
 }
+
+if (!function_exists('knZoneNorm')) {
+    /** Clé de ville : minuscules, sans accents ni ponctuation (« Liège » → « liege »). */
+    function knZoneNorm($s): string
+    {
+        $s = trim((string) $s);
+        $s = function_exists('mb_strtolower') ? mb_strtolower($s, 'UTF-8') : strtolower($s);
+        $s = strtr($s, array('à'=>'a','â'=>'a','ä'=>'a','á'=>'a','ç'=>'c','é'=>'e','è'=>'e','ê'=>'e','ë'=>'e','î'=>'i','ï'=>'i','í'=>'i','ô'=>'o','ö'=>'o','ó'=>'o','ù'=>'u','û'=>'u','ü'=>'u','ú'=>'u','ÿ'=>'y','œ'=>'oe'));
+        $s = preg_replace('/[^a-z0-9]+/', '-', $s);
+        return trim($s, '-');
+    }
+    /** Coordonnées [lat, lng, grande ville ?] des communes de la zone, pour la carte du bloc zone. */
+    function knZoneCities(): array
+    {
+        return array(
+            'liege' => array(50.633, 5.567, 1), 'namur' => array(50.466, 4.867, 1), 'bruxelles' => array(50.847, 4.352, 1), 'brussels' => array(50.847, 4.352, 1),
+            'luxembourg' => array(49.95, 5.6, 1), 'province-de-luxembourg' => array(49.95, 5.6, 1), 'arlon' => array(49.683, 5.817, 1),
+            'charleroi' => array(50.411, 4.444, 1), 'mons' => array(50.454, 3.952, 1), 'verviers' => array(50.589, 5.862, 1),
+            'leuven' => array(50.880, 4.700, 1), 'louvain' => array(50.880, 4.700, 1), 'hasselt' => array(50.930, 5.338, 1),
+            'gand' => array(51.054, 3.717, 1), 'gent' => array(51.054, 3.717, 1), 'anvers' => array(51.219, 4.402, 1), 'antwerpen' => array(51.219, 4.402, 1),
+            'bruges' => array(51.209, 3.225, 1), 'brugge' => array(51.209, 3.225, 1), 'tournai' => array(50.606, 3.388, 1),
+            'vise' => array(50.737, 5.698, 0), 'herstal' => array(50.664, 5.623, 0), 'seraing' => array(50.600, 5.500, 0), 'huy' => array(50.519, 5.240, 0),
+            'spa' => array(50.492, 5.864, 0), 'waremme' => array(50.697, 5.255, 0), 'ans' => array(50.660, 5.518, 0), 'chaudfontaine' => array(50.587, 5.640, 0),
+            'esneux' => array(50.533, 5.567, 0), 'flemalle' => array(50.604, 5.457, 0), 'saint-nicolas' => array(50.627, 5.535, 0), 'grace-hollogne' => array(50.640, 5.483, 0),
+            'oupeye' => array(50.708, 5.645, 0), 'dalhem' => array(50.713, 5.727, 0), 'blegny' => array(50.672, 5.723, 0), 'fleron' => array(50.615, 5.682, 0),
+            'soumagne' => array(50.614, 5.746, 0), 'beyne-heusay' => array(50.622, 5.655, 0), 'juprelle' => array(50.709, 5.531, 0), 'awans' => array(50.667, 5.463, 0),
+            'neupre' => array(50.548, 5.488, 0), 'sprimont' => array(50.508, 5.659, 0), 'aywaille' => array(50.473, 5.676, 0), 'theux' => array(50.533, 5.817, 0),
+            'pepinster' => array(50.567, 5.800, 0), 'herve' => array(50.640, 5.794, 0), 'trooz' => array(50.570, 5.690, 0), 'eupen' => array(50.628, 6.036, 0),
+            'malmedy' => array(50.426, 6.028, 0), 'stavelot' => array(50.395, 5.931, 0), 'hannut' => array(50.672, 5.078, 0), 'wanze' => array(50.540, 5.208, 0),
+            'engis' => array(50.582, 5.397, 0), 'amay' => array(50.549, 5.315, 0), 'andenne' => array(50.490, 5.097, 0), 'tongres' => array(50.781, 5.464, 0),
+            'tongeren' => array(50.781, 5.464, 0), 'genk' => array(50.965, 5.500, 0), 'saint-trond' => array(50.816, 5.186, 0), 'sint-truiden' => array(50.816, 5.186, 0),
+            'wavre' => array(50.717, 4.601, 0), 'louvain-la-neuve' => array(50.668, 4.612, 0), 'ottignies' => array(50.668, 4.612, 0), 'nivelles' => array(50.598, 4.328, 0),
+            'waterloo' => array(50.715, 4.399, 0), 'braine-l-alleud' => array(50.683, 4.368, 0), 'gembloux' => array(50.561, 4.698, 0), 'jambes' => array(50.456, 4.875, 0),
+            'dinant' => array(50.261, 4.912, 0), 'ciney' => array(50.295, 5.100, 0), 'marche-en-famenne' => array(50.227, 5.344, 0), 'marche' => array(50.227, 5.344, 0),
+            'durbuy' => array(50.352, 5.456, 0), 'hotton' => array(50.268, 5.446, 0), 'la-roche-en-ardenne' => array(50.183, 5.576, 0), 'bastogne' => array(50.003, 5.720, 0),
+            'libramont' => array(49.920, 5.379, 0), 'neufchateau' => array(49.841, 5.435, 0), 'virton' => array(49.568, 5.533, 0), 'maastricht' => array(50.851, 5.691, 0),
+        );
+    }
+}
