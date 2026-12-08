@@ -19,7 +19,22 @@ class Router
         header('X-Content-Type-Options: nosniff');
         header('X-Frame-Options: DENY');
         header('Referrer-Policy: strict-origin-when-cross-origin');
-        header('X-XSS-Protection: 1; mode=block');
+        header('X-XSS-Protection: 0'); // obsolète, désactivé comme recommandé ; la CSP prend le relais
+        header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()');
+        header_remove('X-Powered-By');
+        $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower((string) $_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https');
+        if ($https) {
+            header('Strict-Transport-Security: max-age=31536000'); // 1 an, sans includeSubDomains ni preload (prudence)
+        }
+        // Politique de contenu en mode observation : ne bloque rien, signale dans la console du navigateur.
+        header("Content-Security-Policy-Report-Only: default-src 'self'; "
+            . "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://*.google-analytics.com https://connect.facebook.net https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; "
+            . "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; "
+            . "font-src 'self' data: https://fonts.gstatic.com; "
+            . "img-src 'self' data: blob: https:; media-src 'self' blob: https:; "
+            . "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://www.facebook.com; "
+            . "frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.googletagmanager.com https://www.google.com https://*.zenbooker.com; "
+            . "frame-ancestors 'none'; base-uri 'self'; form-action 'self' https:; object-src 'none'");
 
         $uri = parse_url($uri, PHP_URL_PATH);
         $uri = rtrim($uri, '/');

@@ -15,6 +15,10 @@
   <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token) ?>">
 
   <div id="tab-html" class="tab-pane">
+    <?php $__codeLocked = !\App\Controllers\BlockController::codeEditAllowed(); ?>
+    <?php if ($__codeLocked): ?>
+    <div class="flash-error" style="margin-bottom:1rem">Lecture seule : pour des raisons de sécurité, la modification du code PHP des blocs est désactivée sur ce serveur. Le CSS reste modifiable. (Développeur : définir <code>ALLOW_CODE_EDIT</code> à <code>true</code> dans <code>config/config.local.php</code>, le temps de la modification.)</div>
+    <?php endif; ?>
     <div class="card">
       <p style="color:var(--color-muted);font-size:.85rem;margin-bottom:.75rem;">
         Variables disponibles : <code>$block</code>, <code>$booking_url</code>, <code>$reviews</code>. La syntaxe PHP est validée avant sauvegarde.
@@ -61,6 +65,7 @@
     value: phpTA.value,
     mode: 'application/x-httpd-php',
     theme: 'dracula',
+    readOnly: <?= !\App\Controllers\BlockController::codeEditAllowed() ? 'true' : 'false' ?>,
     lineNumbers: true,
     matchBrackets: true,
     indentUnit: 4,

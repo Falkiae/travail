@@ -80,8 +80,15 @@ class BlockController extends BaseController
         $pdo->prepare("INSERT INTO kn_settings (`key`,`value`) VALUES (?,?) ON DUPLICATE KEY UPDATE `value`=?")
             ->execute([$cssKey, $css, $css]);
 
-        // Save PHP template
+        // Save PHP template (désactivé par défaut : voir ALLOW_CODE_EDIT dans config.local.php)
         $phpContent = isset($_POST['php_content']) ? $_POST['php_content'] : '';
+        if (trim($phpContent) !== '' && !self::codeEditAllowed()) {
+            $cur = @file_get_contents(APP_PATH . '/views/blocks/' . $type . '.php');
+            Auth::setFlash($cur !== false && $cur === $phpContent ? 'success' : 'error', $cur !== false && $cur === $phpContent
+                ? 'CSS du bloc enregistré.'
+                : 'CSS enregistré. Le code PHP n\'a pas été modifié : l\'édition du code est désactivée sur ce serveur (sécurité).');
+            $this->redirect('/' . ADMIN_PATH . '/blocks/' . $type . '/edit');
+        }
         if (trim($phpContent) !== '') {
             $file    = APP_PATH . '/views/blocks/' . $type . '.php';
             $tmpFile = sys_get_temp_dir() . '/kn_block_' . $type . '_' . time() . '.php';
@@ -118,9 +125,19 @@ class BlockController extends BaseController
         $this->redirect('/' . ADMIN_PATH . '/blocks/' . $type . '/edit');
     }
 
+    /** L'édition du code PHP des blocs n'est possible que si le serveur l'autorise explicitement. */
+    public static function codeEditAllowed(): bool
+    {
+        return defined('ALLOW_CODE_EDIT') && ALLOW_CODE_EDIT === true;
+    }
+
     public function restore(string $type): void
     {
         $this->requireLogin();
+        if (!self::codeEditAllowed()) {
+            Auth::setFlash('error', 'Restauration impossible : l\'édition du code est désactivée sur ce serveur (sécurité).');
+            $this->redirect('/' . ADMIN_PATH . '/blocks/' . $type . '/edit');
+        }
         if (!Auth::verifyCsrfToken(isset($_POST['csrf_token']) ? $_POST['csrf_token'] : '')) {
             Auth::setFlash('error', 'Token CSRF invalide.');
             $this->redirect('/' . ADMIN_PATH . '/blocks/' . $type . '/edit');

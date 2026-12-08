@@ -56,3 +56,24 @@ $errors404     = isset($stats['errors404']) && is_array($stats['errors404']) ? $
     <a href="/admin/error-logs" class="btn btn-secondary">Erreurs 404</a>
   </div>
 </div>
+
+<?php $__logins = isset($stats['logins']) && is_array($stats['logins']) ? $stats['logins'] : array(); ?>
+<?php if ($__logins): ?>
+<div class="card">
+  <div class="card-title">Dernières connexions à l'admin</div>
+  <p style="color:var(--color-muted);font-size:.85rem;margin:-.25rem 0 .75rem">Après 5 échecs en 15 minutes (même adresse IP ou même e-mail), la connexion est bloquée 15 minutes. Un échec que vous ne reconnaissez pas n'est pas grave en soi, mais une longue série indique un robot.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Date</th><th>Résultat</th><th>E-mail saisi</th><th>Adresse IP</th></tr></thead>
+    <tbody>
+    <?php foreach ($__logins as $__l): ?>
+      <tr>
+        <td style="white-space:nowrap"><?= htmlspecialchars(date('d/m/Y H:i', strtotime($__l['created_at']))) ?></td>
+        <td><?= (int) $__l['success'] ? '<span style="color:var(--color-success,#3E7C4F);font-weight:600">Réussie</span>' : '<span style="color:var(--color-danger,#B3453E);font-weight:600">Échec</span>' ?></td>
+        <td><?= htmlspecialchars($__l['email']) ?></td>
+        <td><code><?= htmlspecialchars($__l['ip']) ?></code></td>
+      </tr>
+    <?php endforeach; ?>
+    </tbody>
+  </table></div>
+</div>
+<?php endif; ?>

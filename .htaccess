@@ -12,7 +12,18 @@ RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^ index.php [L]
 
 <IfModule mod_headers.c>
-    Header set X-Frame-Options "DENY"
+    Header always unset X-Powered-By
+    Header unset X-Powered-By
     Header set X-Content-Type-Options "nosniff"
     Header set Referrer-Policy "strict-origin-when-cross-origin"
 </IfModule>
+
+# ── Protection du site de TEST par mot de passe (n'affecte pas keepnew.be) ──
+# 1. Créez le fichier .htpasswd HORS du dossier web (voir database/SECURITE-OVH.md).
+# 2. Remplacez le chemin ci-dessous par le chemin complet réel, puis retirez les « # ».
+# <If "%{HTTP_HOST} == 'test.aforet.be'">
+#     AuthType Basic
+#     AuthName "Site de test Keepnew"
+#     AuthUserFile /homez.XXX/VOTRE_LOGIN/.htpasswd
+#     Require valid-user
+# </If>

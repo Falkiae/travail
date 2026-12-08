@@ -15,7 +15,7 @@ class Auth
                 'lifetime' => 0,
                 'path'     => '/',
                 'domain'   => '',
-                'secure'   => APP_ENV === 'production',
+                'secure'   => APP_ENV === 'production' || (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower((string) $_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https'),
                 'httponly'  => true,
                 'samesite'  => 'Strict',
             ]);
@@ -23,9 +23,19 @@ class Auth
         }
     }
 
+    /** Fenêtre et seuil de blocage des tentatives de connexion. */
+    private const LOCK_MINUTES = 15;
+    private const MAX_FAILS    = 5;
+
+    /** Message d'erreur de la dernière tentative (vide si succès). */
+    public static $lastError = '';
+
     public static function login(string $email, string $password): bool
     {
-        if (self::isRateLimited()) {
+        self::$lastError = '';
+        $email = strtolower(trim($email));
+        if (self::isRateLimited($email)) {
+            self::$lastError = 'Trop de tentatives. Pour votre sécurité, la connexion est bloquée pendant ' . self::LOCK_MINUTES . ' minutes.';
             return false;
         }
 
@@ -35,9 +45,18 @@ class Auth
         $user = $stmt->fetch();
 
         if (!$user || !password_verify($password, $user['password_hash'])) {
-            self::recordFailedAttempt();
+            self::logAttempt($email, false);
+            usleep(900000); // ralentit les essais automatisés
+            self::$lastError = self::isRateLimited($email)
+                ? 'Trop de tentatives. Pour votre sécurité, la connexion est bloquée pendant ' . self::LOCK_MINUTES . ' minutes.'
+                : 'Email ou mot de passe incorrect.';
             return false;
         }
+
+        if (password_needs_rehash($user['password_hash'], PASSWORD_DEFAULT)) {
+            $pdo->prepare('UPDATE kn_users SET password_hash = ? WHERE id = ?')->execute([password_hash($password, PASSWORD_DEFAULT), $user['id']]);
+        }
+        self::logAttempt($email, true);
 
         session_regenerate_id(true);
         $_SESSION['user_id']    = $user['id'];
@@ -98,21 +117,66 @@ class Auth
         return $flash;
     }
 
-    private static function isRateLimited(): bool
+    private static function ip(): string
     {
-        $pdo = Database::getInstance();
-        $ip  = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '0.0.0.0';
-        $stmt = $pdo->prepare(
-            'SELECT COUNT(*) FROM kn_login_attempts WHERE ip = ? AND attempted_at > DATE_SUB(NOW(), INTERVAL 15 MINUTE)'
-        );
-        $stmt->execute([$ip]);
-        return (int) $stmt->fetchColumn() >= 5;
+        return isset($_SERVER['REMOTE_ADDR']) ? substr((string) $_SERVER['REMOTE_ADDR'], 0, 45) : '0.0.0.0';
     }
 
-    private static function recordFailedAttempt(): void
+    /** Journal des connexions (créé à la demande : le déploiement se fait sans migration). */
+    private static function ensureLog(\PDO $pdo): void
     {
-        $pdo = Database::getInstance();
-        $ip  = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '0.0.0.0';
-        $pdo->prepare('INSERT INTO kn_login_attempts (ip) VALUES (?)')->execute([$ip]);
+        static $done = false;
+        if ($done) return;
+        $pdo->exec("CREATE TABLE IF NOT EXISTS `kn_auth_log` (
+            `id` int NOT NULL AUTO_INCREMENT,
+            `ip` varchar(45) NOT NULL,
+            `email` varchar(190) NOT NULL DEFAULT '',
+            `success` tinyint NOT NULL DEFAULT 0,
+            `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (`id`),
+            KEY `idx_ip_time` (`ip`,`created_at`),
+            KEY `idx_email_time` (`email`,`created_at`)
+          ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+        $done = true;
+    }
+
+    /** Bloqué si 5 échecs en 15 min depuis cette IP, ou sur cet e-mail (attaque répartie). */
+    private static function isRateLimited(string $email = ''): bool
+    {
+        try {
+            $pdo = Database::getInstance();
+            self::ensureLog($pdo);
+            $since = date('Y-m-d H:i:s', time() - self::LOCK_MINUTES * 60);
+            $st = $pdo->prepare('SELECT COUNT(*) FROM kn_auth_log WHERE success = 0 AND created_at > ? AND (ip = ? OR (email <> \'\' AND email = ?))');
+            $st->execute([$since, self::ip(), $email]);
+            return (int) $st->fetchColumn() >= self::MAX_FAILS;
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    private static function logAttempt(string $email, bool $success): void
+    {
+        try {
+            $pdo = Database::getInstance();
+            self::ensureLog($pdo);
+            $pdo->prepare('INSERT INTO kn_auth_log (ip, email, success, created_at) VALUES (?, ?, ?, ?)')
+                ->execute([self::ip(), substr($email, 0, 190), $success ? 1 : 0, date('Y-m-d H:i:s')]);
+            if (mt_rand(1, 20) === 1) {
+                $pdo->prepare('DELETE FROM kn_auth_log WHERE created_at < ?')->execute([date('Y-m-d H:i:s', time() - 30 * 86400)]);
+            }
+        } catch (\Throwable $e) {}
+    }
+
+    /** Dernières tentatives (tableau de bord). */
+    public static function recentAttempts(int $limit = 8): array
+    {
+        try {
+            $pdo = Database::getInstance();
+            self::ensureLog($pdo);
+            return $pdo->query('SELECT ip, email, success, created_at FROM kn_auth_log ORDER BY id DESC LIMIT ' . (int) $limit)->fetchAll(\PDO::FETCH_ASSOC);
+        } catch (\Throwable $e) {
+            return array();
+        }
     }
 }

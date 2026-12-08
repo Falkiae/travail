@@ -17,6 +17,7 @@ class AdminController extends BaseController
             'projects' => $pdo->query("SELECT COUNT(*) FROM kn_projects WHERE status = 'published'")->fetchColumn(),
         ];
         $stats['errors404'] = \App\Core\NotFoundLog::summary($pdo);
+        $stats['logins'] = Auth::recentAttempts(8);
         $this->view->render('admin/dashboard', ['title' => 'Dashboard', 'stats' => $stats], 'admin');
     }
 
@@ -47,7 +48,7 @@ class AdminController extends BaseController
         $this->view->render('admin/login', [
             'title'      => 'Connexion',
             'csrf_token' => $csrfToken,
-            'error'      => 'Email ou mot de passe incorrect.',
+            'error'      => Auth::$lastError !== '' ? Auth::$lastError : 'Email ou mot de passe incorrect.',
         ], 'admin');
     }
 

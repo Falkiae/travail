@@ -25,11 +25,13 @@ class Database
                     ]
                 );
             } catch (PDOException $e) {
-                if (APP_ENV === 'development') {
-                    die('DB Error: ' . $e->getMessage());
+                error_log('[Keepnew] Connexion base de données impossible : ' . $e->getMessage());
+                http_response_code(503);
+                header('Retry-After: 120');
+                if (defined('SHOW_ERRORS') && SHOW_ERRORS === true) {
+                    die('DB Error: ' . htmlspecialchars($e->getMessage()));
                 }
-                http_response_code(500);
-                die('Erreur de connexion à la base de données.');
+                die('Le site est momentanément indisponible. Merci de réessayer dans quelques minutes.');
             }
         }
         return self::$instance;

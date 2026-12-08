@@ -55,6 +55,15 @@ class MediaController extends BaseController
             Auth::setFlash('error', 'Type de fichier non autorisé.');
             $this->redirect('/' . ADMIN_PATH . '/media');
         }
+        // SVG : nettoyé avant enregistrement (un SVG peut contenir du JavaScript)
+        if ($mime === 'image/svg+xml') {
+            $clean = self::sanitizeSvg((string) file_get_contents($file['tmp_name']));
+            if ($clean === null) {
+                Auth::setFlash('error', 'Ce fichier SVG contient des éléments non autorisés (scripts, liens externes) et a été refusé. Exportez-le à nouveau ou utilisez un PNG.');
+                $this->redirect('/' . ADMIN_PATH . '/media');
+            }
+            file_put_contents($file['tmp_name'], $clean);
+        }
         switch ($mime) {
             case 'image/jpeg':      $ext = 'jpg';  break;
             case 'image/png':       $ext = 'png';  break;
@@ -366,8 +375,44 @@ class MediaController extends BaseController
         $mime  = $finfo->file($path);
         header('Content-Type: ' . $mime);
         header('Content-Length: ' . filesize($path));
+        header('X-Content-Type-Options: nosniff');
+        // Aucun script ne peut s'exécuter dans un fichier envoyé (SVG, PDF ouverts directement)
+        header("Content-Security-Policy: default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; font-src 'self' data:; sandbox");
+        if (!preg_match('#^(image/(jpeg|png|gif|webp|svg\+xml)|video/|application/pdf)#', $mime)) {
+            header('Content-Disposition: attachment; filename="' . $file . '"');
+        }
         header('Cache-Control: public, max-age=31536000');
         readfile($path);
         exit;
+    }
+
+    /**
+     * Nettoie un SVG : supprime scripts, objets externes, gestionnaires on*, liens javascript:/data: externes.
+     * Retourne null si le fichier n'est pas un SVG valide ou reste dangereux.
+     */
+    public static function sanitizeSvg(string $svg): ?string
+    {
+        if ($svg === '' || stripos($svg, '<!ENTITY') !== false) return null;
+        $prev = libxml_use_internal_errors(true);
+        $dom = new \DOMDocument();
+        $ok = $dom->loadXML($svg, LIBXML_NONET | LIBXML_NOBLANKS);
+        libxml_clear_errors(); libxml_use_internal_errors($prev);
+        if (!$ok || !$dom->documentElement || strtolower($dom->documentElement->localName) !== 'svg') return null;
+
+        $banned = array('script', 'foreignobject', 'iframe', 'embed', 'object', 'audio', 'video', 'handler', 'listener', 'set', 'animate', 'animatemotion', 'animatetransform');
+        $xp = new \DOMXPath($dom);
+        foreach (iterator_to_array($xp->query('//*')) as $el) {
+            if (in_array(strtolower($el->localName), $banned, true)) { $el->parentNode->removeChild($el); continue; }
+            foreach (iterator_to_array($el->attributes) as $attr) {
+                $n = strtolower($attr->nodeName); $v = strtolower(preg_replace('/\s+/', '', $attr->nodeValue));
+                if (strpos($n, 'on') === 0) { $el->removeAttributeNode($attr); continue; }
+                if (in_array($n, array('href', 'xlink:href', 'src'), true) && $v !== '' && $v[0] !== '#' && strpos($v, 'data:image/') !== 0) { $el->removeAttributeNode($attr); continue; }
+                if (strpos($v, 'javascript:') !== false || strpos($v, 'expression(') !== false) { $el->removeAttributeNode($attr); }
+            }
+            if (strtolower($el->localName) === 'style' && preg_match('/@import|url\(\s*[\'"]?\s*(https?:|\/\/|javascript:)/i', $el->textContent)) $el->parentNode->removeChild($el);
+        }
+        $out = $dom->saveXML($dom->documentElement);
+        if ($out === false || preg_match('/<script|javascript:|\son[a-z]+\s*=/i', $out)) return null;
+        return $out;
     }
 }
