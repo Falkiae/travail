@@ -149,7 +149,7 @@ $rugBox = function ($w, $l, $max, $ref = 0) { $s = $max / ($ref > 0 ? $ref : max
   var root = document.querySelector('[data-rug="<?php echo $uid; ?>"]');
   if (!root || root.dataset.init) return; root.dataset.init = '1';
   var form = root.querySelector('[data-rug-form]'), rowsBox = root.querySelector('[data-rug-rows]');
-  var list = [[<?php echo (int) $first['l']; ?>, <?php echo (int) $first['w']; ?>]], prices = [], timer = null, seq = 0;
+  var list = [[<?php echo (int) $first['l']; ?>, <?php echo (int) $first['w']; ?>]], timer = null, seq = 0;
   var MIN = <?php echo $minOrd; ?>;
   function fr(n) { return n.toLocaleString('fr-BE', { maximumFractionDigits: 1 }); }
   function eur(n) { return n.toLocaleString('fr-BE') + ' €'; }
@@ -160,7 +160,6 @@ $rugBox = function ($w, $l, $max, $ref = 0) { $s = $max / ($ref > 0 ? $ref : max
     rowsBox.innerHTML = list.map(function (r, i) {
       return '<div class="kn-rug__row"><div class="kn-rug__field"><label>Longueur</label><div class="kn-rug__in"><input inputmode="numeric" maxlength="4" value="' + (r[0] || '') + '" data-i="' + i + '" data-k="0" aria-label="Longueur du tapis ' + (i + 1) + ' en cm"><span>cm</span></div></div>'
         + '<div class="kn-rug__field"><label>Largeur</label><div class="kn-rug__in"><input inputmode="numeric" maxlength="4" value="' + (r[1] || '') + '" data-i="' + i + '" data-k="1" aria-label="Largeur du tapis ' + (i + 1) + ' en cm"><span>cm</span></div></div>'
-        + '<div class="kn-rug__rowprice" data-rp="' + i + '">–</div>'
         + (list.length > 1 ? '<button type="button" class="kn-rug__del" data-del="' + i + '" aria-label="Retirer ce tapis">×</button>' : '') + '</div>';
     }).join('');
     quote();
@@ -180,11 +179,6 @@ $rugBox = function ($w, $l, $max, $ref = 0) { $s = $max / ($ref > 0 ? $ref : max
       fetch('/tapis/prix?r=' + encodeURIComponent(q), { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
         .then(function (r) { return r.json(); }).then(function (j) {
           if (id !== seq) return;
-          prices = j.lines || [];
-          list.forEach(function (r, i) {
-            var el = root.querySelector('[data-rp="' + i + '"]');
-            if (el) el.innerHTML = prices[i] ? eur(prices[i]) + '<small>' + fr(r[0] * r[1] / 10000) + ' m²</small>' : '–';
-          });
           var n = list.filter(valid).length;
           root.querySelector('[data-rug-total]').textContent = j.total ? eur(j.total) : '—';
           root.querySelector('[data-rug-sub]').textContent = n ? n + ' tapis · ' + fr(j.m2 || 0) + ' m²' : 'Entrez les dimensions de votre tapis';
