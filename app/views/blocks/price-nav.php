@@ -22,7 +22,7 @@ $pnTitle = isset($block['title']) && trim((string) $block['title']) !== '' ? (st
       <?php if (!empty($block['eyebrow'])): ?><span class="kn-eyebrow"><?php echo htmlspecialchars($block['eyebrow']); ?></span><?php endif; ?>
       <h1 class="kn-pnav__h1"><?php echo htmlspecialchars($block['h1']); ?></h1>
       <?php if (!empty($block['intro'])): ?><p class="kn-pnav__intro"><?php echo htmlspecialchars($block['intro']); ?></p><?php endif; ?>
-      <?php if ($pnPills): ?><ul class="kn-pnav__pills"><?php foreach ($pnPills as $pl): ?><li><?php echo knIcon('check', array('size' => 14)); ?><?php echo htmlspecialchars($pl); ?></li><?php endforeach; ?></ul><?php endif; ?>
+      <?php if ($pnPills): ?><ul class="kn-pnav__pills"><?php foreach ($pnPills as $pl): ?><li><?php echo knIcon('check', array('size' => 14)); ?><?php echo htmlspecialchars(knReviewText($pl, isset($reviews) ? $reviews : null)); ?></li><?php endforeach; ?></ul><?php endif; ?>
     </header>
     <?php endif; ?>
     <p class="kn-pnav__title"><?php echo htmlspecialchars($pnTitle); ?></p>

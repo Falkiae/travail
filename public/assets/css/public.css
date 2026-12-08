@@ -3435,3 +3435,11 @@ a.kn-topbar__item:hover { color: var(--kn-white); }
 .kn-mnav__phone .kn-icon { --kn-icon-stroke: var(--kn-navy); }
 .kn-nav--transparent.kn-nav--with-topbar ~ .kn-nav__mobile { top: calc(91px + var(--kn-nav-top, var(--kn-topbar-h))); max-height: calc(100vh - 91px - var(--kn-nav-top, var(--kn-topbar-h))); }
 .kn-nav--scrolled .kn-nav__arrow, .kn-nav--transparent.kn-nav--light.kn-nav--scrolled .kn-nav__arrow { color: var(--kn-navy); }
+
+/* ── Badges (pills) : l'icône prend toujours la couleur du badge, quel que soit le fond de section ── */
+.kn-pill.kn-pill--blue  { --kn-icon-stroke: var(--kn-blue-700); --kn-icon-accent: var(--kn-rose-600); }
+.kn-pill.kn-pill--navy, .kn-pill.kn-pill--night { --kn-icon-stroke: var(--kn-cream); --kn-icon-accent: var(--kn-rose-mid); }
+.kn-pill.kn-pill--rose, .kn-pill.kn-pill--cream { --kn-icon-stroke: var(--kn-navy); --kn-icon-accent: var(--kn-rose-600); }
+.kn-pill.kn-pill--white { --kn-icon-stroke: var(--kn-white); --kn-icon-accent: var(--kn-rose-mid); }
+.kn-pill.kn-pill--gold  { --kn-icon-stroke: #7A5C15; --kn-icon-accent: #7A5C15; }
+.kn-hero .kn-pill.kn-pill--navy, .kn-hero .kn-pill.kn-pill--night { --kn-icon-stroke: var(--kn-navy); --kn-icon-accent: var(--kn-rose-600); }

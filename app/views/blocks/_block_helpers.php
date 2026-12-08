@@ -559,3 +559,53 @@ if (!function_exists('knZoneNorm')) {
         );
     }
 }
+
+if (!function_exists('knReviewStats')) {
+    /**
+     * Note et nombre d'avis Google à jour : depuis les avis chargés pour la page,
+     * sinon depuis les valeurs de secours des Réglages (barre de réassurance).
+     */
+    function knReviewStats($reviews = null): array
+    {
+        static $fallback = null;
+        $rating = is_array($reviews) && !empty($reviews['rating']) ? (float) $reviews['rating'] : null;
+        $total  = is_array($reviews) && !empty($reviews['total']) ? (int) $reviews['total'] : null;
+        if ($rating === null || $total === null) {
+            if ($fallback === null) {
+                $fallback = array();
+                try {
+                    $st = \App\Core\Database::getInstance()->query("SELECT `key`, `value` FROM kn_settings WHERE `key` IN ('topbar_note','topbar_avis','google_reviews_cache')");
+                    foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $r) $fallback[$r['key']] = (string) $r['value'];
+                } catch (\Throwable $e) {}
+            }
+            if (!empty($fallback['google_reviews_cache'])) {
+                $c = json_decode($fallback['google_reviews_cache'], true);
+                if ($rating === null && is_array($c) && !empty($c['rating'])) $rating = (float) $c['rating'];
+                if ($total === null && is_array($c) && !empty($c['total'])) $total = (int) $c['total'];
+            }
+            if ($rating === null && isset($fallback['topbar_note']) && is_numeric(str_replace(',', '.', $fallback['topbar_note']))) $rating = (float) str_replace(',', '.', $fallback['topbar_note']);
+            if ($total === null && isset($fallback['topbar_avis']) && ctype_digit(trim($fallback['topbar_avis']))) $total = (int) $fallback['topbar_avis'];
+        }
+        return array('note' => $rating !== null ? number_format($rating, 1, ',', '') : null, 'avis' => $total);
+    }
+
+    /**
+     * Met à jour un texte qui cite la note ou le nombre d'avis :
+     * champs {note} et {avis}, et anciens textes écrits en dur (« 4,9/5 », « +159 avis »).
+     */
+    function knReviewText($text, $reviews = null): string
+    {
+        $text = (string) $text;
+        if ($text === '' || (strpos($text, 'avis') === false && strpos($text, '/5') === false && strpos($text, '{') === false)) return $text;
+        $s = knReviewStats($reviews);
+        if ($s['note'] !== null) {
+            $text = str_replace('{note}', $s['note'], $text);
+            $text = preg_replace('/\b\d[,.]\d\s*\/\s*5\b/u', $s['note'] . '/5', $text);
+        }
+        if ($s['avis'] !== null) {
+            $text = str_replace('{avis}', (string) $s['avis'], $text);
+            $text = preg_replace('/(\+?\s?)\d{2,6}(\s+avis\b)/u', '${1}' . $s['avis'] . '${2}', $text);
+        }
+        return $text;
+    }
+}

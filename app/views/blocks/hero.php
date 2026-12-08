@@ -59,7 +59,7 @@ $rawPills = isset($block['pills']) && is_array($block['pills']) ? $block['pills'
           <?php echo isset($block['h1']) ? $block['h1'] : 'Nettoyage à domicile de canapé, matelas et voitures.'; ?>
         </h1>
         <?php if (!empty($block['body'])): ?>
-        <p class="kn-hero__body"><?php echo $block['body']; ?></p>
+        <p class="kn-hero__body"><?php echo knReviewText($block['body'], isset($reviews) ? $reviews : null); ?></p>
         <?php endif; ?>
         <div class="kn-hero__pills">
           <?php foreach ($rawPills as $pill):
@@ -73,7 +73,7 @@ $rawPills = isset($block['pills']) && is_array($block['pills']) ? $block['pills'
                 $pillText = $pm[2];
             }
           ?>
-          <span class="kn-pill <?php echo $pillCls; ?>"><?php echo knIcon($pillIcon, array('size' => 15, 'class' => 'kn-icon--pill')); ?><?php echo htmlspecialchars($pillText); ?></span>
+          <span class="kn-pill <?php echo $pillCls; ?>"><?php echo knIcon($pillIcon, array('size' => 15, 'class' => 'kn-icon--pill')); ?><?php echo htmlspecialchars(knReviewText($pillText, isset($reviews) ? $reviews : null)); ?></span>
           <?php endforeach; ?>
         </div>
         <?php $heroCtaUrl = !empty($block['cta_url']) ? $block['cta_url'] : $booking_url; $heroRdv = knIsRdv($heroCtaUrl, $booking_url); ?>
@@ -87,7 +87,7 @@ $rawPills = isset($block['pills']) && is_array($block['pills']) ? $block['pills'
         </a>
         <?php if (!empty($block['social_proof'])): ?>
         <p class="kn-hero__proof" style="color:<?php echo $proofColor; ?>;">
-          <?php echo htmlspecialchars($block['social_proof']); ?>
+          <?php echo htmlspecialchars(knReviewText($block['social_proof'], isset($reviews) ? $reviews : null)); ?>
         </p>
         <?php endif; ?>
       </div>

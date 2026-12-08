@@ -367,6 +367,10 @@ class FrontController extends BaseController
     private function topbarData(array $settings, array $reviews): array
     {
         $g = function ($k, $def) use ($settings) { return isset($settings[$k]) ? (string) $settings[$k] : $def; };
+        if (empty($reviews['rating']) || empty($reviews['total'])) {
+            $c = json_decode($g('google_reviews_cache', ''), true);
+            if (is_array($c)) $reviews = array('rating' => !empty($reviews['rating']) ? $reviews['rating'] : (isset($c['rating']) ? $c['rating'] : null), 'total' => !empty($reviews['total']) ? $reviews['total'] : (isset($c['total']) ? $c['total'] : null));
+        }
         $note = isset($reviews['rating']) && $reviews['rating'] ? number_format((float) $reviews['rating'], 1, ',', '') : $g('topbar_note', '4,9');
         $avis = isset($reviews['total']) && $reviews['total'] ? (string) (int) $reviews['total'] : $g('topbar_avis', '159');
         $phone = $g('footer_phone', '+32 (0)4 55 13 84 19');
