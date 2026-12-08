@@ -152,7 +152,41 @@ if (!empty($blocks) && is_array($blocks)) {
     }
 }
 ?>
-<nav class="<?php echo $__navClass; ?>" aria-label="Navigation principale">
+<?php
+// ── Barre de réassurance (Réglages › Barre de réassurance) ──
+$__tb = isset($topbar) && is_array($topbar) ? $topbar : array('enabled' => false);
+$__tbOn = !empty($__tb['enabled']);
+$__tbIcons = array(
+  'star'  => '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.5 1.1 6.3L12 17.3l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></svg>',
+  'check' => '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+  'phone' => '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
+);
+$__tbIcon = function ($name) use ($__tbIcons) {
+  $name = trim((string) $name);
+  if ($name === '' || $name === 'none') return '';
+  return '<span class="kn-topbar__ico">' . (isset($__tbIcons[$name]) ? $__tbIcons[$name] : knIcon($name, array('size' => 15))) . '</span>';
+};
+$__tbText = function ($t) { return preg_replace('/\*\*(.+?)\*\*/u', '<b>$1</b>', htmlspecialchars((string) $t)); };
+?>
+<?php if ($__tbOn): ?>
+<div class="kn-topbar kn-topbar--m-<?php echo htmlspecialchars($__tb['mobile']); ?>" role="complementary" aria-label="Informations">
+  <div class="container kn-topbar__inner">
+    <?php foreach (array('left', 'center', 'right') as $__z): $__zd = $__tb['zones'][$__z]; if (!$__zd['items']) continue; ?>
+    <div class="kn-topbar__zone kn-topbar__zone--<?php echo $__z; ?>">
+      <?php foreach ($__zd['items'] as $__i => $__it): ?>
+        <?php $__inner = $__tbIcon($__zd['icon']) . '<span>' . $__tbText($__it) . '</span>'; ?>
+        <?php if ($__zd['url'] !== ''): ?>
+        <a class="kn-topbar__item<?php echo $__i > 0 ? ' kn-topbar__item--more' : ''; ?>" href="<?php echo htmlspecialchars($__zd['url']); ?>"<?php echo preg_match('#^https?://#', $__zd['url']) ? ' target="_blank" rel="noopener"' : ''; ?>><?php echo $__inner; ?></a>
+        <?php else: ?>
+        <span class="kn-topbar__item<?php echo $__i > 0 ? ' kn-topbar__item--more' : ''; ?>"><?php echo $__inner; ?></span>
+        <?php endif; ?>
+      <?php endforeach; ?>
+    </div>
+    <?php endforeach; ?>
+  </div>
+</div>
+<?php endif; ?>
+<nav class="<?php echo $__navClass . ($__tbOn ? ' kn-nav--with-topbar' : ''); ?>" aria-label="Navigation principale">
   <div class="container">
     <div class="kn-nav__inner">
       <a class="kn-nav__logo" href="/">
@@ -173,6 +207,16 @@ if (!empty($blocks) && is_array($blocks)) {
           <?php foreach ($nav_items as $item): ?>
             <?php
               $has_children = !empty($item['children']);
+              $has_rich = false;
+              $__curP = strtolower(rtrim((string) parse_url(isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '/', PHP_URL_PATH), '/'));
+              $__isOn = function ($u) use ($__curP) { $u = strtolower(rtrim((string) parse_url((string) $u, PHP_URL_PATH), '/')); return $u !== '' && $u === $__curP; };
+              $is_active = $__isOn(isset($item['url']) ? $item['url'] : '');
+              if ($has_children) {
+                foreach ($item['children'] as $child) {
+                  if (!empty($child['icon']) || !empty($child['desc'])) $has_rich = true;
+                  if ($__isOn(isset($child['url']) ? $child['url'] : '')) $is_active = true;
+                }
+              }
               $has_cols = false;
               if ($has_children) {
                 foreach ($item['children'] as $child) {
@@ -182,7 +226,25 @@ if (!empty($blocks) && is_array($blocks)) {
               $is_cta = !empty($item['cta']);
             ?>
             <?php if ($is_cta): ?>
-              <li><a href="<?php echo htmlspecialchars(isset($item['url']) ? $item['url'] : '#'); ?>" class="kn-btn" target="<?php echo htmlspecialchars(isset($item['target']) ? $item['target'] : '_self'); ?>"><?php echo htmlspecialchars($item['label']); ?></a></li>
+              <li class="kn-nav__pill-li"><a href="<?php echo htmlspecialchars(isset($item['url']) && $item['url'] !== '' ? $item['url'] : (isset($booking_url) ? $booking_url : '#')); ?>" class="kn-btn kn-rdv kn-nav__pill" target="<?php echo htmlspecialchars(isset($item['target']) ? $item['target'] : '_self'); ?>"><?php echo knRdvIco(16); ?><?php echo htmlspecialchars($item['label']); ?></a></li>
+            <?php elseif ($has_children && $has_rich): ?>
+              <!-- PANNEAU SERVICES (sous-items avec icône / description) -->
+              <li class="kn-nav__has-drop kn-nav__has-svc">
+                <a href="<?php echo htmlspecialchars(isset($item['url']) && $item['url'] !== '' ? $item['url'] : '#'); ?>" class="kn-nav__parent<?php echo $is_active ? ' is-active' : ''; ?>" aria-haspopup="true"><?php echo htmlspecialchars($item['label']); ?> <span class="kn-nav__arrow">&#9662;</span></a>
+                <div class="kn-svc">
+                  <div class="kn-svc__grid">
+                  <?php foreach ($item['children'] as $ci): ?>
+                    <a href="<?php echo htmlspecialchars(isset($ci['url']) ? $ci['url'] : '#'); ?>" class="kn-svc__link<?php echo $__isOn(isset($ci['url']) ? $ci['url'] : '') ? ' is-active' : ''; ?>" target="<?php echo htmlspecialchars(isset($ci['target']) ? $ci['target'] : '_self'); ?>">
+                      <span class="kn-svc__ico"><?php echo knIcon(!empty($ci['icon']) ? $ci['icon'] : 'sparkles', array('size' => 26, 'fallback' => 'sparkle')); ?></span>
+                      <span class="kn-svc__txt"><b><?php echo htmlspecialchars($ci['label']); ?><?php if (!empty($ci['badge'])): ?> <span class="kn-mega__badge"><?php echo htmlspecialchars($ci['badge']); ?></span><?php endif; ?></b><?php if (!empty($ci['desc'])): ?><small><?php echo htmlspecialchars($ci['desc']); ?></small><?php endif; ?></span>
+                    </a>
+                  <?php endforeach; ?>
+                  </div>
+                  <?php if (!empty($item['panel_link_label']) && !empty($item['panel_link_url'])): ?>
+                  <a class="kn-svc__all" href="<?php echo htmlspecialchars($item['panel_link_url']); ?>"><span><?php echo htmlspecialchars($item['panel_link_label']); ?></span><span aria-hidden="true">&#8594;</span></a>
+                  <?php endif; ?>
+                </div>
+              </li>
             <?php elseif ($has_children && $has_cols): ?>
               <!-- MEGA MENU -->
               <li class="kn-nav__has-mega">
@@ -232,7 +294,7 @@ if (!empty($blocks) && is_array($blocks)) {
                 </ul>
               </li>
             <?php else: ?>
-              <li><a href="<?php echo htmlspecialchars(isset($item['url']) ? $item['url'] : '#'); ?>" target="<?php echo htmlspecialchars(isset($item['target']) ? $item['target'] : '_self'); ?>"><?php echo htmlspecialchars($item['label']); ?></a></li>
+              <li><a href="<?php echo htmlspecialchars(isset($item['url']) ? $item['url'] : '#'); ?>"<?php echo $is_active ? ' class="is-active" aria-current="page"' : ''; ?> target="<?php echo htmlspecialchars(isset($item['target']) ? $item['target'] : '_self'); ?>"><?php echo htmlspecialchars($item['label']); ?></a></li>
             <?php endif; ?>
           <?php endforeach; ?>
         <?php else: ?>
@@ -252,15 +314,42 @@ if (!empty($blocks) && is_array($blocks)) {
   <!-- mega menu overlay -->
   <div class="kn-mega-overlay"></div>
 </nav>
+<?php if ($__tbOn): ?>
+<script>
+(function () {
+  var tb = document.querySelector('.kn-topbar'), root = document.documentElement;
+  if (!tb) return;
+  function upd() { var h = tb.offsetHeight; root.style.setProperty('--kn-nav-top', Math.max(0, h - window.scrollY) + 'px'); }
+  window.addEventListener('scroll', upd, { passive: true }); window.addEventListener('resize', upd); upd();
+})();
+</script>
+<?php endif; ?>
 <!-- mobile nav: flat list of all links -->
 <div id="mobile-nav" class="kn-nav__mobile" role="navigation">
   <?php if (!empty($nav_items)): ?>
-    <?php foreach ($nav_items as $item): ?>
+    <?php foreach ($nav_items as $item):
+      if (!empty($item['cta'])) continue; // le bouton RDV est affiché en bas du menu
+      $__mRich = false;
+      foreach (isset($item['children']) && is_array($item['children']) ? $item['children'] : array() as $ci) { if (!empty($ci['icon']) || !empty($ci['desc'])) { $__mRich = true; break; } }
+    ?>
+      <?php if ($__mRich): ?>
+      <p class="kn-mnav__title"><?php echo htmlspecialchars($item['label']); ?></p>
+      <div class="kn-mnav__tiles">
+        <?php foreach ($item['children'] as $ci): ?>
+        <a class="kn-mnav__tile" href="<?php echo htmlspecialchars(isset($ci['url']) ? $ci['url'] : '#'); ?>">
+          <span class="kn-mnav__ico"><?php echo knIcon(!empty($ci['icon']) ? $ci['icon'] : 'sparkles', array('size' => 26, 'fallback' => 'sparkle')); ?></span>
+          <b><?php echo htmlspecialchars($ci['label']); ?></b>
+          <?php if (!empty($ci['desc'])): ?><small><?php echo htmlspecialchars($ci['desc']); ?></small><?php endif; ?>
+        </a>
+        <?php endforeach; ?>
+      </div>
+      <?php else: ?>
       <a href="<?php echo htmlspecialchars(isset($item['url']) ? $item['url'] : '#'); ?>"><?php echo htmlspecialchars($item['label']); ?></a>
       <?php if (!empty($item['children'])): ?>
         <?php foreach ($item['children'] as $ci): ?>
           <a href="<?php echo htmlspecialchars(isset($ci['url']) ? $ci['url'] : '#'); ?>" style="padding-left:1.5rem; font-size:.875rem; opacity:.8;"><?php echo htmlspecialchars($ci['label']); ?></a>
         <?php endforeach; ?>
+      <?php endif; ?>
       <?php endif; ?>
     <?php endforeach; ?>
   <?php else: ?>
@@ -271,6 +360,9 @@ if (!empty($blocks) && is_array($blocks)) {
     <a href="/contact">Contact</a>
   <?php endif; ?>
   <a href="<?php echo htmlspecialchars(isset($booking_url) ? $booking_url : '#'); ?>" class="kn-btn kn-nav__mobile-cta kn-rdv"><?php echo knRdvIco(18); ?>Prendre RDV en 2 min</a>
+  <?php $__mPhone = isset($footer_phone) && $footer_phone ? $footer_phone : ''; if ($__mPhone !== ''): ?>
+  <a class="kn-mnav__phone" href="tel:<?php echo htmlspecialchars(preg_replace('/[^+0-9]/', '', $__mPhone)); ?>"><?php echo knIcon('phone', array('size' => 18)); ?><?php echo htmlspecialchars($__mPhone); ?></a>
+  <?php endif; ?>
 </div>
 
 <!-- ── Flash Messages ───────────────────────────────────────── -->

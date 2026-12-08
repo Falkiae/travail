@@ -89,6 +89,7 @@ class FrontController extends BaseController
             'sticky_cta_book_url'     => isset($settings['sticky_cta_book_url']) && $settings['sticky_cta_book_url'] !== '' ? $settings['sticky_cta_book_url'] : (isset($settings['booking_url']) && $settings['booking_url'] ? $settings['booking_url'] : '#'),
             'sticky_cta_book_icon'    => isset($settings['sticky_cta_book_icon']) && $settings['sticky_cta_book_icon'] !== '' ? $settings['sticky_cta_book_icon'] : 'calendar',
             'sticky_cta_mobile_hide'  => isset($settings['sticky_cta_mobile_hide']) ? (string) $settings['sticky_cta_mobile_hide'] : "/tarifs\n/polissage-voiture-liege\n/nettoyage-terrasse\n/nettoyage-tapis",
+            'topbar'                  => $this->topbarData($settings, isset($reviews) && is_array($reviews) ? $reviews : array()),
             'cookie_banner_enabled' => ($settings['cookie_banner_enabled'] ?? '1') === '1',
             'cookie_banner_text'    => $settings['cookie_banner_text'] ?? 'Nous utilisons des cookies pour améliorer votre expérience. Vous pouvez accepter ou refuser les cookies analytiques et publicitaires.',
             'cookie_policy_url'     => $settings['cookie_policy_url'] ?? '/politique-cookies',
@@ -359,6 +360,37 @@ class FrontController extends BaseController
     }
 
     /**
+     * Barre de réassurance au-dessus du menu (Réglages › Barre de réassurance).
+     * Chaque zone : icône, texte (plusieurs éléments séparés par « | », **gras** possible), lien facultatif.
+     * Champs automatiques : {note}, {avis} (avis Google, sinon valeurs de secours), {telephone}.
+     */
+    private function topbarData(array $settings, array $reviews): array
+    {
+        $g = function ($k, $def) use ($settings) { return isset($settings[$k]) ? (string) $settings[$k] : $def; };
+        $note = isset($reviews['rating']) && $reviews['rating'] ? number_format((float) $reviews['rating'], 1, ',', '') : $g('topbar_note', '4,9');
+        $avis = isset($reviews['total']) && $reviews['total'] ? (string) (int) $reviews['total'] : $g('topbar_avis', '159');
+        $phone = $g('footer_phone', '+32 (0)4 55 13 84 19');
+        $vars = array('{note}' => $note, '{avis}' => $avis, '{telephone}' => $phone);
+        $zones = array();
+        $defs = array(
+            'left'   => array('star',  '**{note}/5** · +{avis} avis Google', ''),
+            'center' => array('check', 'Déplacement offert | Paiement après la prestation', ''),
+            'right'  => array('phone', '**{telephone}**', 'tel:{telephone}'),
+        );
+        foreach ($defs as $z => $d) {
+            $text = trim(strtr($g('topbar_' . $z, $d[1]), $vars));
+            $url  = trim(strtr($g('topbar_' . $z . '_url', $d[2]), $vars));
+            if (strpos($url, 'tel:') === 0) $url = 'tel:' . preg_replace('/[^+0-9]/', '', substr($url, 4));
+            $zones[$z] = array('icon' => $g('topbar_' . $z . '_icon', $d[0]), 'items' => array_values(array_filter(array_map('trim', explode('|', $text)), 'strlen')), 'url' => $url);
+        }
+        return array(
+            'enabled' => $g('topbar_enabled', '1') === '1',
+            'mobile'  => in_array($g('topbar_mobile', 'short'), array('short', 'left', 'none'), true) ? $g('topbar_mobile', 'short') : 'short',
+            'zones'   => $zones,
+        );
+    }
+
+    /**
      * Graphe schema.org de la page (entreprise, site, page, fil d'Ariane,
      * FAQ, services/tarifs, note Google…), déduit des blocs présents.
      */
@@ -430,6 +462,7 @@ class FrontController extends BaseController
             'sticky_cta_book_url'     => isset($settings['sticky_cta_book_url']) && $settings['sticky_cta_book_url'] !== '' ? $settings['sticky_cta_book_url'] : (isset($settings['booking_url']) && $settings['booking_url'] ? $settings['booking_url'] : '#'),
             'sticky_cta_book_icon'    => isset($settings['sticky_cta_book_icon']) && $settings['sticky_cta_book_icon'] !== '' ? $settings['sticky_cta_book_icon'] : 'calendar',
             'sticky_cta_mobile_hide'  => isset($settings['sticky_cta_mobile_hide']) ? (string) $settings['sticky_cta_mobile_hide'] : "/tarifs\n/polissage-voiture-liege\n/nettoyage-terrasse\n/nettoyage-tapis",
+            'topbar'                  => $this->topbarData($settings, array()),
             'cookie_banner_enabled' => ($settings['cookie_banner_enabled'] ?? '1') === '1',
             'cookie_banner_text'    => $settings['cookie_banner_text'] ?? 'Nous utilisons des cookies pour améliorer votre expérience. Vous pouvez accepter ou refuser les cookies analytiques et publicitaires.',
             'cookie_policy_url'     => $settings['cookie_policy_url'] ?? '/politique-cookies',
@@ -885,6 +918,7 @@ class FrontController extends BaseController
             'sticky_cta_book_url'     => isset($settings['sticky_cta_book_url']) && $settings['sticky_cta_book_url'] !== '' ? $settings['sticky_cta_book_url'] : (isset($settings['booking_url']) && $settings['booking_url'] ? $settings['booking_url'] : '#'),
             'sticky_cta_book_icon'    => isset($settings['sticky_cta_book_icon']) && $settings['sticky_cta_book_icon'] !== '' ? $settings['sticky_cta_book_icon'] : 'calendar',
             'sticky_cta_mobile_hide'  => isset($settings['sticky_cta_mobile_hide']) ? (string) $settings['sticky_cta_mobile_hide'] : "/tarifs\n/polissage-voiture-liege\n/nettoyage-terrasse\n/nettoyage-tapis",
+            'topbar'                  => $this->topbarData($settings, isset($reviews) && is_array($reviews) ? $reviews : array()),
             'cookie_banner_enabled' => ($settings['cookie_banner_enabled'] ?? '1') === '1',
             'cookie_banner_text'    => $settings['cookie_banner_text'] ?? 'Nous utilisons des cookies pour améliorer votre expérience. Vous pouvez accepter ou refuser les cookies analytiques et publicitaires.',
             'cookie_policy_url'     => $settings['cookie_policy_url'] ?? '/politique-cookies',

@@ -45,7 +45,7 @@
   <div class="card">
     <div class="card-title" style="display:flex;align-items:center;justify-content:space-between;">
       <span>Items du menu</span>
-      <small class="text-muted">Si des sous-items ont une colonne &rarr; mega menu. Sinon &rarr; dropdown.</small>
+      <small class="text-muted">Sous-items avec icône ou description &rarr; panneau « services » (tuiles sur mobile). Avec une colonne &rarr; mega menu. Sinon &rarr; dropdown.</small>
     </div>
 
     <div class="menu-builder" id="menu-builder"></div>
@@ -61,6 +61,13 @@
   </div>
 </form>
 
+<style>
+.menu-child-row { flex-wrap: wrap; }
+.menu-child-row .icon-input { width: 120px; flex: none; }
+.menu-child-row .desc-input { flex: 1 1 220px; min-width: 180px; }
+.menu-panel-link { display: flex; gap: .5rem; margin: .5rem 0; }
+.menu-panel-link input { flex: 1; }
+</style>
 <script>
 (function () {
   var ITEMS = <?= json_encode($items, JSON_UNESCAPED_UNICODE) ?>;
@@ -131,7 +138,8 @@
     ctaCheck.checked = !!item.cta;
     ctaCheck.addEventListener('change', function () { ITEMS[idx].cta = ctaCheck.checked; });
     ctaLabel.appendChild(ctaCheck);
-    ctaLabel.appendChild(document.createTextNode(' CTA'));
+    ctaLabel.appendChild(document.createTextNode(' Bouton RDV'));
+    ctaLabel.title = 'Affiche ce lien comme le bouton pilule « Prendre RDV » (lien vide = URL de réservation des Réglages)';
 
     var expandBtn = document.createElement('button');
     expandBtn.type = 'button';
@@ -177,7 +185,7 @@
     addChildBtn.addEventListener('click', (function (i) {
       return function () {
         if (!ITEMS[i].children) ITEMS[i].children = [];
-        ITEMS[i].children.push({ label: '', url: '', target: '_self', col: null, badge: '' });
+        ITEMS[i].children.push({ label: '', url: '', target: '_self', col: null, badge: '', icon: '', desc: '' });
         render();
         // Re-open children panel
         var panels = builder.querySelectorAll('.menu-top-item');
@@ -188,7 +196,20 @@
       };
     })(idx));
 
+    var panelRow = document.createElement('div');
+    panelRow.className = 'menu-panel-link';
+    var plLabel = document.createElement('input');
+    plLabel.type = 'text'; plLabel.className = 'form-control'; plLabel.placeholder = 'Lien en bas du panneau (ex. Voir tous nos tarifs)';
+    plLabel.value = item.panel_link_label || '';
+    plLabel.addEventListener('input', function () { ITEMS[idx].panel_link_label = plLabel.value; });
+    var plUrl = document.createElement('input');
+    plUrl.type = 'text'; plUrl.className = 'form-control'; plUrl.placeholder = 'URL du lien (ex. /tarifs)'; plUrl.setAttribute('list', 'kn-pages-list');
+    plUrl.value = item.panel_link_url || '';
+    plUrl.addEventListener('input', function () { ITEMS[idx].panel_link_url = plUrl.value; });
+    panelRow.appendChild(plLabel); panelRow.appendChild(plUrl);
+
     childrenDiv.appendChild(childList);
+    childrenDiv.appendChild(panelRow);
     childrenDiv.appendChild(addChildBtn);
 
     div.appendChild(hdr);
@@ -274,6 +295,22 @@
     badgeIn.value = child.badge || '';
     badgeIn.addEventListener('input', function () { ITEMS[parentIdx].children[childIdx].badge = badgeIn.value; });
 
+    var iconIn = document.createElement('input');
+    iconIn.type = 'text';
+    iconIn.className = 'form-control icon-input';
+    iconIn.placeholder = 'Icône';
+    iconIn.title = 'Icône (ex. canape, matelas, voiture, polissage, tapis, terrasse)';
+    iconIn.setAttribute('list', 'kn-icon-list');
+    iconIn.value = child.icon || '';
+    iconIn.addEventListener('input', function () { ITEMS[parentIdx].children[childIdx].icon = iconIn.value; });
+
+    var descIn = document.createElement('input');
+    descIn.type = 'text';
+    descIn.className = 'form-control desc-input';
+    descIn.placeholder = 'Description courte';
+    descIn.value = child.desc || '';
+    descIn.addEventListener('input', function () { ITEMS[parentIdx].children[childIdx].desc = descIn.value; });
+
     var delBtn = document.createElement('button');
     delBtn.type = 'button';
     delBtn.className = 'btn btn-danger btn-sm';
@@ -295,6 +332,8 @@
     row.appendChild(targetSel);
     row.appendChild(colSel);
     row.appendChild(badgeIn);
+    row.appendChild(iconIn);
+    row.appendChild(descIn);
     row.appendChild(delBtn);
 
     // ── Drag events (children) ──

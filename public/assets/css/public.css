@@ -3368,3 +3368,70 @@ button.kn-btn.kn-rdv.kn-rug__submit.is-loading { opacity: .7; cursor: progress; 
 
 /* CTA sticky masqué sur mobile pour certaines pages (Réglages › CTA sticky) */
 @media (max-width: 899px) { .kn-sticky-cta--no-mobile { display: none !important; } }
+
+/* ── Barre de réassurance (au-dessus du menu) ───────────────── */
+:root { --kn-topbar-h: 38px; }
+@media (max-width: 767px) { :root { --kn-topbar-h: 34px; } }
+.kn-topbar { position: relative; z-index: 1001; height: var(--kn-topbar-h); background: #101833; color: #C9D1E4; font-size: .84rem; line-height: 1; }
+.kn-topbar__inner { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.kn-topbar__zone { display: flex; align-items: center; gap: 1.1rem; min-width: 0; }
+.kn-topbar__item { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; color: inherit; text-decoration: none; }
+a.kn-topbar__item:hover { color: var(--kn-white); }
+.kn-topbar__item b { color: var(--kn-rose-mid); font-weight: 700; }
+.kn-topbar__zone--right .kn-topbar__item, .kn-topbar__zone--right .kn-topbar__item b { color: var(--kn-white); }
+.kn-topbar__ico { display: inline-flex; color: var(--kn-rose-mid); --kn-icon-stroke: var(--kn-rose-mid); }
+.kn-topbar__zone--right .kn-topbar__ico { color: var(--kn-white); --kn-icon-stroke: var(--kn-white); }
+@media (max-width: 767px) {
+  .kn-topbar { font-size: .78rem; }
+  .kn-topbar__inner { justify-content: center; gap: .9rem; }
+  .kn-topbar__zone--right, .kn-topbar__item--more { display: none; }
+  .kn-topbar--m-left .kn-topbar__zone--center { display: none; }
+  .kn-topbar--m-none { display: none; }
+}
+/* Menu transparent (fixe) : il démarre sous la barre puis remonte au défilement */
+.kn-nav--transparent.kn-nav--with-topbar { top: var(--kn-nav-top, var(--kn-topbar-h)); }
+@media (max-width: 767px) { .kn-topbar--m-none ~ .kn-nav--transparent.kn-nav--with-topbar { top: 0; } }
+
+/* ── Menu : page active, flèche, bouton RDV ─────────────────── */
+.kn-nav__menu a.is-active, .kn-nav__menu a.kn-nav__parent.is-active { position: relative; }
+.kn-nav__menu a.is-active::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 2px; border-radius: 2px; background: var(--kn-rose-mid); }
+.kn-nav__menu a.kn-nav__parent.is-active .kn-nav__arrow { opacity: 1; }
+.kn-nav__arrow { font-size: .7em; opacity: .75; margin-left: .2em; }
+.kn-nav .kn-nav__menu a.kn-nav__pill.kn-rdv { display: inline-flex; align-items: center; gap: .6rem; padding: .35em 1.2em .35em .35em; font-size: 1rem; color: var(--kn-cream); background: var(--kn-navy); }
+.kn-nav .kn-nav__menu a.kn-nav__pill.kn-rdv::after { content: none; }
+.kn-nav .kn-nav__menu a.kn-nav__pill.kn-rdv:hover { background: var(--kn-navy-deep); color: var(--kn-white); }
+.kn-nav--light:not(.kn-nav--scrolled) .kn-nav__menu a.kn-nav__pill.kn-rdv { background: var(--kn-cream); color: var(--kn-navy); }
+.kn-nav--light:not(.kn-nav--scrolled) .kn-nav__menu a.kn-nav__pill.kn-rdv:hover { background: var(--kn-white); color: var(--kn-navy-ink); }
+.kn-nav__menu a.kn-nav__pill .kn-rdv__ico { width: 30px; height: 30px; }
+
+/* ── Panneau « Nos services » ───────────────────────────────── */
+.kn-nav__has-svc { position: relative; }
+.kn-svc { display: none; position: absolute; top: calc(100% + 14px); left: 50%; transform: translateX(-50%); width: 560px; padding: 1rem; background: var(--kn-white); border-radius: 16px; box-shadow: 0 22px 50px rgba(20,31,56,.28); z-index: 300; }
+.kn-svc::before { content: ""; position: absolute; top: -16px; left: 0; right: 0; height: 16px; } /* pont de survol */
+.kn-svc::after { content: ""; position: absolute; top: -7px; left: 50%; width: 14px; height: 14px; margin-left: -7px; background: var(--kn-white); transform: rotate(45deg); }
+.kn-nav__has-svc:hover .kn-svc, .kn-nav__has-svc.open .kn-svc, .kn-nav__has-svc:focus-within .kn-svc { display: block; }
+.kn-svc__grid { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem; }
+.kn-nav .kn-nav__menu .kn-svc a.kn-svc__link { display: flex; align-items: center; gap: .75rem; padding: .6rem .7rem; border-radius: 12px; color: var(--kn-navy); font-size: 1rem; transition: background .15s; }
+.kn-nav .kn-nav__menu .kn-svc a.kn-svc__link:hover, .kn-nav .kn-nav__menu .kn-svc a.kn-svc__link.is-active { background: var(--kn-cream); color: var(--kn-navy); }
+.kn-nav .kn-nav__menu .kn-svc a.kn-svc__link::after { content: none; }
+.kn-svc__ico { flex: none; width: 42px; height: 42px; border-radius: 12px; background: var(--kn-cream); display: inline-flex; align-items: center; justify-content: center; --kn-icon-stroke: var(--kn-navy); color: var(--kn-navy); }
+.kn-svc__link:hover .kn-svc__ico { background: var(--kn-white); }
+.kn-svc__txt { display: flex; flex-direction: column; gap: .1rem; min-width: 0; }
+.kn-svc__txt b { font-weight: 700; font-size: .95rem; line-height: 1.25; }
+.kn-svc__txt small { font-size: .8rem; font-weight: 400; color: var(--kn-muted); line-height: 1.3; }
+.kn-nav .kn-nav__menu .kn-svc a.kn-svc__all { display: flex; justify-content: space-between; margin-top: .5rem; padding: .8rem .7rem .2rem; border-top: 1px solid var(--kn-border); font-size: .9rem; font-weight: 600; color: var(--kn-rose-600); }
+.kn-nav .kn-nav__menu .kn-svc a.kn-svc__all:hover { color: var(--kn-navy); }
+@media (min-width: 768px) and (max-width: 1100px) { .kn-svc { width: 480px; } }
+
+/* ── Menu mobile : tuiles services + téléphone ──────────────── */
+.kn-mnav__title { margin: 0 0 .6rem; font-size: .72rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--kn-muted); }
+.kn-mnav__tiles { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-bottom: 1rem; }
+.kn-nav__mobile a.kn-mnav__tile { display: flex; flex-direction: column; gap: .3rem; padding: .8rem; border: 1px solid var(--kn-border); border-radius: 12px; background: var(--kn-white); color: var(--kn-navy); }
+.kn-nav__mobile a.kn-mnav__tile:last-child { border-bottom: 1px solid var(--kn-border); }
+.kn-mnav__tile b { font-size: .95rem; line-height: 1.25; }
+.kn-mnav__tile small { font-size: .74rem; font-weight: 400; color: var(--kn-muted); line-height: 1.3; }
+.kn-mnav__ico { display: inline-flex; --kn-icon-stroke: var(--kn-navy); color: var(--kn-navy); }
+.kn-nav__mobile a.kn-mnav__phone { display: flex; justify-content: center; align-items: center; gap: .5rem; margin-top: .9rem; border: 0; color: var(--kn-navy); font-weight: 700; }
+.kn-mnav__phone .kn-icon { --kn-icon-stroke: var(--kn-navy); }
+.kn-nav--transparent.kn-nav--with-topbar ~ .kn-nav__mobile { top: calc(91px + var(--kn-nav-top, var(--kn-topbar-h))); max-height: calc(100vh - 91px - var(--kn-nav-top, var(--kn-topbar-h))); }
+.kn-nav--scrolled .kn-nav__arrow, .kn-nav--transparent.kn-nav--light.kn-nav--scrolled .kn-nav__arrow { color: var(--kn-navy); }

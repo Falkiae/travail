@@ -335,6 +335,84 @@ function s(array $settings, string $key, string $default = ''): string {
     <p class="help-text">Les listes de liens (Services, Zones, etc.) se gèrent dans <a href="/admin/menus">Menus</a> en créant des menus avec l'emplacement « Footer ». Nommez-les <code>Services</code>, <code>Zones</code>, ou <code>Légal</code>.</p>
   </div>
 
+  <!-- Barre de réassurance -->
+  <div class="card" id="topbar">
+    <div class="card-title">Barre de réassurance (au-dessus du menu)</div>
+    <p class="help-text">Fine barre bleu nuit en haut de toutes les pages, qui disparaît au défilement. Champs automatiques : <code>{note}</code> et <code>{avis}</code> (note et nombre d'avis Google), <code>{telephone}</code> (téléphone du pied de page). Laissez un texte vide pour masquer une zone.</p>
+    <div class="form-group">
+      <label style="display:flex; align-items:center; gap:.75rem; cursor:pointer; font-weight:600;">
+        <input type="hidden" name="topbar_enabled" value="0">
+        <input type="checkbox" name="topbar_enabled" value="1" <?= ($settings['topbar_enabled'] ?? '1') === '1' ? 'checked' : '' ?> style="width:1.25rem;height:1.25rem;">
+        Afficher la barre de réassurance
+      </label>
+    </div>
+    <h4 style="margin:1.2rem 0 .6rem">Zone gauche</h4>
+    <div class="form-row">
+      <div class="form-group" style="flex:2">
+        <label for="topbar_left">Texte <small style="font-weight:400;opacity:.6">(plusieurs éléments séparés par « | », **gras**)</small></label>
+        <input type="text" id="topbar_left" name="topbar_left" value="<?= s($settings, 'topbar_left', '**{note}/5** · +{avis} avis Google') ?>">
+      </div>
+      <div class="form-group">
+        <label for="topbar_left_icon">Icône <small style="font-weight:400;opacity:.6">(star, check, phone, none ou une icône du site)</small></label>
+        <input type="text" list="kn-icon-list" id="topbar_left_icon" name="topbar_left_icon" value="<?= s($settings, 'topbar_left_icon', 'star') ?>">
+      </div>
+      <div class="form-group">
+        <label for="topbar_left_url">Lien <small style="font-weight:400;opacity:.6">(facultatif)</small></label>
+        <input type="text" id="topbar_left_url" name="topbar_left_url" value="<?= s($settings, 'topbar_left_url', '') ?>" placeholder="/avis ou tel:…">
+      </div>
+    </div>
+    <h4 style="margin:1.2rem 0 .6rem">Zone centre</h4>
+    <div class="form-row">
+      <div class="form-group" style="flex:2">
+        <label for="topbar_center">Texte <small style="font-weight:400;opacity:.6">(plusieurs éléments séparés par « | », **gras**)</small></label>
+        <input type="text" id="topbar_center" name="topbar_center" value="<?= s($settings, 'topbar_center', 'Déplacement offert | Paiement après la prestation') ?>">
+      </div>
+      <div class="form-group">
+        <label for="topbar_center_icon">Icône <small style="font-weight:400;opacity:.6">(star, check, phone, none ou une icône du site)</small></label>
+        <input type="text" list="kn-icon-list" id="topbar_center_icon" name="topbar_center_icon" value="<?= s($settings, 'topbar_center_icon', 'check') ?>">
+      </div>
+      <div class="form-group">
+        <label for="topbar_center_url">Lien <small style="font-weight:400;opacity:.6">(facultatif)</small></label>
+        <input type="text" id="topbar_center_url" name="topbar_center_url" value="<?= s($settings, 'topbar_center_url', '') ?>" placeholder="/avis ou tel:…">
+      </div>
+    </div>
+    <h4 style="margin:1.2rem 0 .6rem">Zone droite</h4>
+    <div class="form-row">
+      <div class="form-group" style="flex:2">
+        <label for="topbar_right">Texte <small style="font-weight:400;opacity:.6">(plusieurs éléments séparés par « | », **gras**)</small></label>
+        <input type="text" id="topbar_right" name="topbar_right" value="<?= s($settings, 'topbar_right', '**{telephone}**') ?>">
+      </div>
+      <div class="form-group">
+        <label for="topbar_right_icon">Icône <small style="font-weight:400;opacity:.6">(star, check, phone, none ou une icône du site)</small></label>
+        <input type="text" list="kn-icon-list" id="topbar_right_icon" name="topbar_right_icon" value="<?= s($settings, 'topbar_right_icon', 'phone') ?>">
+      </div>
+      <div class="form-group">
+        <label for="topbar_right_url">Lien <small style="font-weight:400;opacity:.6">(facultatif)</small></label>
+        <input type="text" id="topbar_right_url" name="topbar_right_url" value="<?= s($settings, 'topbar_right_url', 'tel:{telephone}') ?>" placeholder="/avis ou tel:…">
+      </div>
+    </div>
+    <hr style="margin:1.5rem 0;border:none;border-top:1px solid #e5e7eb">
+    <div class="form-row">
+      <div class="form-group">
+        <label for="topbar_mobile">Sur mobile</label>
+        <select id="topbar_mobile" name="topbar_mobile">
+          <?php $__tm = $settings['topbar_mobile'] ?? 'short'; ?>
+          <option value="short" <?= $__tm === 'short' ? 'selected' : '' ?>>Gauche + 1er élément du centre</option>
+          <option value="left" <?= $__tm === 'left' ? 'selected' : '' ?>>Zone gauche seulement</option>
+          <option value="none" <?= $__tm === 'none' ? 'selected' : '' ?>>Masquer sur mobile</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="topbar_note">Note de secours <small style="font-weight:400;opacity:.6">(si Google indisponible)</small></label>
+        <input type="text" id="topbar_note" name="topbar_note" value="<?= s($settings, 'topbar_note', '4,9') ?>" style="max-width:120px">
+      </div>
+      <div class="form-group">
+        <label for="topbar_avis">Nombre d'avis de secours</label>
+        <input type="text" id="topbar_avis" name="topbar_avis" value="<?= s($settings, 'topbar_avis', '159') ?>" style="max-width:120px">
+      </div>
+    </div>
+  </div>
+
   <!-- CTA sticky -->
   <div class="card">
     <div class="card-title">CTA sticky (barre flottante)</div>
