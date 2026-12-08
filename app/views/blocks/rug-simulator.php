@@ -32,7 +32,7 @@ $rugBox = function ($w, $l, $max, $ref = 0) { $s = $max / ($ref > 0 ? $ref : max
       <h2 class="kn-section__title"><?php echo $e($t('sizes_h2', "Le prix de votre tapis, en un coup d'œil")); ?></h2>
       <p class="kn-rug__intro"><?php echo $e($t('sizes_intro', "Repérez la taille de votre tapis (elle figure souvent sur l'étiquette). Le prix comprend l'enlèvement chez vous, le traitement complet, l'emballage et le retour.")); ?></p>
     </header>
-    <div class="kn-rug__sizes">
+    <div class="kn-rug__sizes" style="--n:<?php echo count($cfg['sizes']); ?>">
       <?php foreach ($cfg['sizes'] as $i => $s): $p = knRugPrice($cfg, $s['l'], $s['w']); ?>
       <button type="button" class="kn-rug__size<?php echo $s['badge'] !== '' ? ' has-badge' : ''; ?>" data-rug-size="<?php echo (int) $s['l']; ?>x<?php echo (int) $s['w']; ?>" style="--d:<?php echo $i * 60; ?>ms">
         <?php if ($s['badge'] !== ''): ?><span class="kn-rug__badge"><?php echo $e($s['badge']); ?></span><?php endif; ?>
@@ -43,10 +43,10 @@ $rugBox = function ($w, $l, $max, $ref = 0) { $s = $max / ($ref > 0 ? $ref : max
         <span class="kn-rug__pick">Choisir cette taille</span>
       </button>
       <?php endforeach; ?>
-      <a class="kn-rug__size kn-rug__size--other" href="#simulateur">
-        <span class="kn-rug__dim">Autre taille ?</span>
-        <span class="kn-rug__price kn-rug__price--sm">Prix exact en 10 s →</span>
-        <span class="kn-rug__m2">Ronds, couloirs, petits tapis</span>
+      <a class="kn-rug__other" href="#simulateur" data-rug-other>
+        <span class="kn-rug__other-ico" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.4 2.4 0 0 1 0-3.4l2.6-2.6a2.4 2.4 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2M11.5 9.5l2-2M8.5 6.5l2-2M17.5 15.5l2-2"/></svg></span>
+        <span class="kn-rug__other-txt"><strong>Votre tapis a une autre taille&nbsp;?</strong><small>Rond, couloir, petit ou très grand tapis : prix exact en 10&nbsp;secondes.</small></span>
+        <span class="kn-rug__other-btn">Calculer mon prix <span aria-hidden="true">→</span></span>
       </a>
     </div>
     <p class="kn-rug__degr"><?php echo $e($cfg['txt']['degressive']); ?> Petit tapis ? Forfait <strong>dès <?php echo $eur($minOrd); ?></strong>, enlèvement et retour compris.</p>
@@ -208,6 +208,14 @@ $rugBox = function ($w, $l, $max, $ref = 0) { $s = $max / ($ref > 0 ? $ref : max
       list = [[+p[0], +p[1]]]; render();
       root.scrollIntoView({ behavior: 'smooth', block: 'start' });
       track('simulateur_tapis_taille', { taille: b.dataset.rugSize });
+    });
+  });
+  document.querySelectorAll('[data-rug-other]').forEach(function (a) {
+    a.addEventListener('click', function (ev) {
+      ev.preventDefault(); ev.stopImmediatePropagation();
+      root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setTimeout(function () { var f = rowsBox.querySelector('input'); if (f) { f.focus({ preventScroll: true }); f.select(); } }, 500);
+      track('simulateur_tapis_autre_taille', {});
     });
   });
   root.querySelector('.kn-rug__go').addEventListener('click', function (ev) {
