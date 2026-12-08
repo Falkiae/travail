@@ -11,7 +11,7 @@ class BlockController extends BaseController
         'hero', 'services', 'two-col', 'how', 'reviews', 'zone',
         'accordion', 'cta-final', 'heading', 'text', 'image',
         'cta', 'html', 'video', 'file', 'quote', 'domicile-vs-atelier', 'sofa-simulator',
-        'prestation', 'blog-latest', 'vehicle-pricing', 'contact', 'terrace-calculator', 'fleet-calculator', 'plan-cards', 'price-table', 'car-advisor', 'price-nav',
+        'prestation', 'blog-latest', 'vehicle-pricing', 'contact', 'terrace-calculator', 'fleet-calculator', 'plan-cards', 'price-table', 'car-advisor', 'price-nav', 'rug-simulator',
     ];
 
     public function index(): void

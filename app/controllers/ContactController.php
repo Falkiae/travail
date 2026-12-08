@@ -136,6 +136,10 @@ class ContactController extends BaseController
             $this->reply(false, array('error' => 'Vous avez envoyé plusieurs messages à la suite. Merci de réessayer un peu plus tard, ou appelez-nous directement.'), 429);
         }
 
+        if (isset($_POST['form']) && $_POST['form'] === 'rug') {
+            $this->sendRug($pdo, $ipHash);
+        }
+
         $name    = $this->clean(isset($_POST['name']) ? (string) $_POST['name'] : '', 100);
         $email   = trim(isset($_POST['email']) ? (string) $_POST['email'] : '');
         $phone   = $this->clean(isset($_POST['phone']) ? (string) $_POST['phone'] : '', 30);
@@ -167,6 +171,79 @@ class ContactController extends BaseController
             $pdo->prepare("UPDATE kn_contact_messages SET mail_sent = 1 WHERE id = ?")->execute(array($id));
         }
 
+        $this->reply(true, array('message' => 'ok'));
+    }
+
+    /**
+     * Demande d'enlèvement de tapis (bloc rug-simulator) : prix recalculé côté serveur,
+     * jour et créneau vérifiés parmi ceux proposés, engagement de présence obligatoire.
+     */
+    private function sendRug(\PDO $pdo, string $ipHash): void
+    {
+        require_once APP_PATH . '/views/blocks/_rug_config.php';
+        $cfg = knRugLoad();
+
+        $name    = $this->clean(isset($_POST['name']) ? (string) $_POST['name'] : '', 100);
+        $email   = trim(isset($_POST['email']) ? (string) $_POST['email'] : '');
+        $phone   = $this->clean(isset($_POST['phone']) ? (string) $_POST['phone'] : '', 30);
+        $address = $this->clean(isset($_POST['address']) ? (string) $_POST['address'] : '', 200);
+        $notes   = isset($_POST['notes']) ? trim(mb_substr(str_replace("\0", '', (string) $_POST['notes']), 0, 1500)) : '';
+        $date    = isset($_POST['date']) ? (string) $_POST['date'] : '';
+        $slot    = $this->clean(isset($_POST['slot']) ? (string) $_POST['slot'] : '', 40);
+        $page    = $this->clean(isset($_POST['page']) ? (string) $_POST['page'] : '', 255);
+
+        $rugs = array();
+        foreach (array_slice(explode(',', isset($_POST['rugs']) ? (string) $_POST['rugs'] : ''), 0, 10) as $part) {
+            if (preg_match('/^\s*(\d{2,4})\s*x\s*(\d{2,4})\s*$/i', $part, $m) && (int) $m[1] <= 2000 && (int) $m[2] <= 2000) $rugs[] = array((int) $m[1], (int) $m[2]);
+        }
+        $q = knRugQuote($cfg, $rugs);
+
+        $errors = array();
+        if (!$rugs || $q['total'] <= 0) $errors['rugs'] = 'Indiquez les dimensions de votre tapis.';
+        if (mb_strlen($name) < 2) $errors['name'] = 'Indiquez votre nom.';
+        if ($email === '' || strlen($email) > 190 || !filter_var($email, FILTER_VALIDATE_EMAIL)) $errors['email'] = 'Indiquez une adresse e-mail valide.';
+        if (!preg_match('/^[0-9 +().\-]{6,30}$/', $phone)) $errors['phone'] = 'Indiquez un numéro de téléphone.';
+        if (mb_strlen($address) < 8) $errors['address'] = "Indiquez l'adresse d'enlèvement complète.";
+        $dates = knRugDates($cfg);
+        $okDate = null;
+        foreach ($dates as $d) if ($d['date'] === $date) $okDate = $d;
+        if ($dates) {
+            if ($okDate === null) $errors['date'] = 'Choisissez un jour de passage parmi ceux proposés.';
+            elseif (!in_array($slot, $okDate['slots'], true)) $errors['slot'] = 'Choisissez un créneau parmi ceux proposés.';
+        }
+        if (empty($_POST['engagement'])) $errors['engagement'] = "Cette case est nécessaire pour confirmer l'enlèvement.";
+        if (empty($_POST['consent'])) $errors['consent'] = 'Merci de cocher la case pour que nous puissions traiter votre demande.';
+        if ($errors) {
+            $this->reply(false, array('errors' => $errors, 'error' => isset($errors['rugs']) ? $errors['rugs'] : 'Merci de vérifier les champs signalés.'), 422);
+        }
+
+        $lines = array();
+        foreach ($rugs as $i => $r) {
+            $lines[] = '- Tapis ' . ($i + 1) . ' : ' . min($r) . ' × ' . max($r) . ' cm (' . number_format($r[0] * $r[1] / 10000, 2, ',', '') . ' m²) : ' . $q['lines'][$i] . ' €';
+        }
+        if ($okDate) {
+            $ts = strtotime($okDate['date']);
+            $when = ucfirst(knRugDayName($okDate['dow'])) . ' ' . (int) date('j', $ts) . ' ' . knRugMonth((int) date('n', $ts)) . ' ' . date('Y', $ts) . ', ' . $slot;
+        } else {
+            $when = 'à convenir par téléphone (aucune date proposée en ligne)';
+        }
+        $message = "DEMANDE D'ENLÈVEMENT DE TAPIS\n\n"
+                 . implode("\n", $lines) . "\n"
+                 . 'Total TVAC : ' . $q['total'] . ' €' . ($q['min_applied'] ? ' (forfait minimum appliqué)' : '') . "\n\n"
+                 . 'Adresse : ' . $address . "\n"
+                 . 'Passage souhaité : ' . $when . "\n\n"
+                 . 'Remarques : ' . ($notes !== '' ? $notes : '—') . "\n\n"
+                 . 'Engagement de présence accepté le ' . date('d/m/Y à H:i') . ' : « ' . $cfg['txt']['engagement'] . ' »';
+        $subject = 'Nettoyage tapis';
+
+        $pdo->prepare(
+            "INSERT INTO kn_contact_messages (name, email, phone, subject, message, page_url, ip_hash, mail_sent, status, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, 0, 'new', ?)"
+        )->execute(array($name, $email, $phone, $subject, $message, $page === '' ? null : $page, $ipHash, date('Y-m-d H:i:s')));
+        $id = (int) $pdo->lastInsertId();
+        if ($this->notify($pdo, $name, $email, $phone, $subject, $message, $page)) {
+            $pdo->prepare("UPDATE kn_contact_messages SET mail_sent = 1 WHERE id = ?")->execute(array($id));
+        }
         $this->reply(true, array('message' => 'ok'));
     }
 

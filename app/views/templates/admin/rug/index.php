@@ -1,0 +1,261 @@
+<?php
+$cfg = isset($config) && is_array($config) ? $config : knRugNormalize(knRugDefaultConfig());
+$h   = function ($v) { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8'); };
+$fmt = function ($v) { return $v === '' || $v === null ? '' : rtrim(rtrim(number_format((float) $v, 2, '.', ''), '0'), '.'); };
+$dayNames = array(1 => 'Lundi', 2 => 'Mardi', 3 => 'Mercredi', 4 => 'Jeudi', 5 => 'Vendredi', 6 => 'Samedi', 7 => 'Dimanche');
+
+$tierRow = function ($i, $t, $from) use ($h, $fmt) {
+    ob_start(); ?>
+    <tr class="rg-item" data-i="<?= $h($i) ?>">
+      <td class="rg-from"><?= $h($from) ?></td>
+      <td><input type="text" inputmode="decimal" name="tiers[<?= $h($i) ?>][to]" value="<?= $h($fmt($t['to'])) ?>" placeholder="au-delà" data-to></td>
+      <td><input type="text" inputmode="decimal" name="tiers[<?= $h($i) ?>][rate]" value="<?= $h($fmt($t['rate'])) ?>" required data-rate></td>
+      <td class="rg-tools"><button type="button" class="btn btn-danger btn-sm" data-remove title="Supprimer">×</button></td>
+    </tr>
+    <?php return ob_get_clean();
+};
+$sizeRow = function ($i, $s) use ($h) {
+    ob_start(); ?>
+    <tr class="rg-item" data-i="<?= $h($i) ?>">
+      <td><input type="number" min="20" max="2000" name="sizes[<?= $h($i) ?>][w]" value="<?= $h($s['w']) ?>" required data-sw></td>
+      <td><input type="number" min="20" max="2000" name="sizes[<?= $h($i) ?>][l]" value="<?= $h($s['l']) ?>" required data-sl></td>
+      <td><input type="text" name="sizes[<?= $h($i) ?>][badge]" value="<?= $h($s['badge']) ?>" maxlength="30" placeholder="Le plus courant"></td>
+      <td class="rg-price" data-sp>—</td>
+      <td class="rg-tools"><button type="button" class="btn btn-secondary btn-sm" data-up>↑</button> <button type="button" class="btn btn-secondary btn-sm" data-down>↓</button> <button type="button" class="btn btn-danger btn-sm" data-remove>×</button></td>
+    </tr>
+    <?php return ob_get_clean();
+};
+$slotRow = function ($i, $s) use ($h, $dayNames) {
+    ob_start(); ?>
+    <div class="card rg-item rg-slot" data-i="<?= $h($i) ?>">
+      <div class="rg-slot__bar">
+        <input type="text" name="slots[<?= $h($i) ?>][label]" value="<?= $h($s['label']) ?>" maxlength="40" required placeholder="8 h – 12 h" aria-label="Libellé du créneau">
+        <span class="rg-tools"><button type="button" class="btn btn-secondary btn-sm" data-up>↑</button> <button type="button" class="btn btn-secondary btn-sm" data-down>↓</button> <button type="button" class="btn btn-danger btn-sm" data-remove>×</button></span>
+      </div>
+      <div class="rg-checks"><span class="rg-mini">Seulement le :</span>
+        <?php foreach ($dayNames as $dk => $dl): if ($dk === 7) continue; ?>
+        <label><input type="checkbox" name="slots[<?= $h($i) ?>][days][]" value="<?= $dk ?>"<?= in_array($dk, $s['days'], true) ? ' checked' : '' ?>> <?= $h(mb_substr($dl, 0, 3)) ?>.</label>
+        <?php endforeach; ?>
+        <span class="rg-mini">(rien de coché = tous les jours de tournée)</span>
+      </div>
+    </div>
+    <?php return ob_get_clean();
+};
+$txtLabels = array(
+    'included'   => array('Ce qui est compris (un point par ligne)', 6),
+    'reserves'   => array('Réserves « Bon à savoir » (une par ligne)', 3),
+    'degressive' => array('Phrase sur le dégressif (affichée sous les tailles)', 2),
+    'engagement' => array("Case d'engagement de présence (obligatoire dans le formulaire)", 3),
+    'cgv_url'    => array('Lien vers les conditions générales', 0),
+    'return'     => array('Délai / date de retour (affiché dans le formulaire)', 0),
+    'cta'        => array("Texte du bouton d'envoi", 0),
+    'success'    => array("Message affiché après l'envoi", 2),
+);
+?>
+<div class="page-header">
+  <h1>Simulateur tapis</h1>
+  <?php if (!empty($preview_url)): ?><a class="btn btn-secondary" href="<?= $h($preview_url) ?>" target="_blank" rel="noopener">Voir sur le site ↗</a><?php endif; ?>
+</div>
+<p style="color:var(--color-muted);margin:-.5rem 0 1rem">Ces réglages s'appliquent à tous les blocs « Simulateur tapis » du site. La grille au m² reste privée : le site n'affiche que des prix calculés.</p>
+<?php if ($source === 'default'): ?>
+<div class="flash-success">Valeurs par défaut chargées (grille 27 / 20 / 17 / 16 €/m², minimum 39 € par tapis et 89 € par demande). Vérifiez-les puis enregistrez.</div>
+<?php endif; ?>
+
+<form method="POST" action="/admin/rug" id="rg-form">
+  <input type="hidden" name="csrf_token" value="<?= $h($csrf_token) ?>">
+  <input type="hidden" name="tab" value="prix" data-tabfield>
+
+  <nav class="ca-tabs" role="tablist">
+    <?php foreach (array('prix' => 'Prix', 'tailles' => 'Tailles affichées', 'passages' => 'Jours & créneaux', 'textes' => 'Textes') as $tk => $tl): ?>
+    <button type="button" role="tab" class="ca-tab" data-tab="<?= $tk ?>"><?= $h($tl) ?></button>
+    <?php endforeach; ?>
+  </nav>
+
+  <section data-panel="prix">
+    <div class="card">
+      <div class="card-title">Prix au m², par tranche</div>
+      <p class="ca-help">Dégressif par paliers : chaque m² est payé au tarif de sa tranche (les 4 premiers m² à 27 €, du 5e au 8e à 20 €, etc.). Laissez « jusqu'à » vide pour la dernière tranche. Prix TVAC, arrondis à l'euro.</p>
+      <div class="ca-table-wrap"><table class="ca-table rg-table" style="min-width:0">
+        <thead><tr><th>De (m²)</th><th>Jusqu'à (m²)</th><th>Prix client €/m²</th><th></th></tr></thead>
+        <tbody data-list="tiers">
+        <?php $from = 0; foreach ($cfg['tiers'] as $i => $t) { echo $tierRow($i, $t, $fmt($from)); $from = $t['to']; } ?>
+        </tbody>
+      </table></div>
+      <button type="button" class="btn btn-secondary btn-sm" data-add="tiers" style="margin-top:.6rem">+ Ajouter une tranche</button>
+    </div>
+    <div class="card">
+      <div class="card-title">Minimums</div>
+      <div class="form-row">
+        <div class="form-group"><label>Minimum par tapis (€)</label><input type="text" inputmode="decimal" name="min_rug" value="<?= $h($fmt($cfg['min_rug'])) ?>" data-minrug></div>
+        <div class="form-group"><label>Forfait minimum par demande (€) <small>(couvre l'enlèvement et le retour)</small></label><input type="text" inputmode="decimal" name="min_order" value="<?= $h($fmt($cfg['min_order'])) ?>" data-minorder></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Tester un prix</div>
+      <div class="form-row" style="align-items:end">
+        <div class="form-group"><label>Largeur (cm)</label><input type="number" value="200" data-tw></div>
+        <div class="form-group"><label>Longueur (cm)</label><input type="number" value="300" data-tl></div>
+        <div class="form-group"><label>Prix client</label><div class="rg-test" data-tp>—</div></div>
+      </div>
+      <p class="ca-help" style="margin:0">Calcul en direct avec les valeurs saisies ci-dessus (avant enregistrement).</p>
+    </div>
+  </section>
+
+  <section data-panel="tailles" hidden>
+    <div class="card">
+      <div class="card-title">Tailles affichées sur la page</div>
+      <p class="ca-help">Les formats que vos clients reconnaissent. Le prix est calculé automatiquement avec la grille (jamais saisi à la main), il est donc toujours identique à celui du simulateur. 6 tailles maximum.</p>
+      <div class="ca-table-wrap"><table class="ca-table rg-table" style="min-width:0">
+        <thead><tr><th>Largeur (cm)</th><th>Longueur (cm)</th><th>Badge <small>(optionnel)</small></th><th>Prix</th><th></th></tr></thead>
+        <tbody data-list="sizes"><?php foreach ($cfg['sizes'] as $i => $s) echo $sizeRow($i, $s); ?></tbody>
+      </table></div>
+      <button type="button" class="btn btn-secondary btn-sm" data-add="sizes" style="margin-top:.6rem">+ Ajouter une taille</button>
+    </div>
+  </section>
+
+  <section data-panel="passages" hidden>
+    <div class="card">
+      <div class="card-title">Jours de tournée</div>
+      <div class="rg-checks rg-checks--big">
+        <?php foreach ($dayNames as $dk => $dl): ?>
+        <label><input type="checkbox" name="days[]" value="<?= $dk ?>"<?= in_array($dk, $cfg['days'], true) ? ' checked' : '' ?>> <?= $h($dl) ?></label>
+        <?php endforeach; ?>
+      </div>
+      <div class="form-row" style="margin-top:1rem">
+        <div class="form-group"><label>Délai minimum avant le premier passage (jours)</label><input type="number" min="0" max="60" name="lead_days" value="<?= $h($cfg['lead_days']) ?>"></div>
+        <div class="form-group"><label>Nombre de dates proposées</label><input type="number" min="1" max="30" name="count" value="<?= $h($cfg['count']) ?>"></div>
+      </div>
+      <div class="form-group"><label>Dates bloquées <small>(congés, jours fériés… une par ligne, format JJ/MM/AAAA)</small></label>
+        <textarea name="blocked" rows="4" placeholder="25/12/2026&#10;01/01/2027"><?= $h(implode("\n", array_map(function ($d) { return date('d/m/Y', strtotime($d)); }, $cfg['blocked']))) ?></textarea></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Créneaux horaires proposés</div>
+      <p class="ca-help">Ajoutez, renommez, réordonnez ou supprimez les créneaux. Cochez des jours pour réserver un créneau à certains jours seulement (ex. « 16 h – 19 h » uniquement le jeudi).</p>
+      <div data-list="slots"><?php foreach ($cfg['slots'] as $i => $s) echo $slotRow($i, $s); ?></div>
+      <button type="button" class="btn btn-secondary btn-sm" data-add="slots">+ Ajouter un créneau</button>
+    </div>
+    <div class="card">
+      <div class="card-title">Aperçu des prochaines dates</div>
+      <ul class="rg-preview">
+        <?php foreach (knRugDates($cfg) as $d): $t = strtotime($d['date']); ?>
+        <li><strong><?= $h(ucfirst(knRugDayName($d['dow'])) . ' ' . (int) date('j', $t) . ' ' . knRugMonth((int) date('n', $t))) ?></strong> : <?= $h(implode(' · ', $d['slots'])) ?></li>
+        <?php endforeach; ?>
+      </ul>
+      <p class="ca-help" style="margin:0">Aperçu des réglages enregistrés : enregistrez pour mettre à jour.</p>
+    </div>
+  </section>
+
+  <section data-panel="textes" hidden>
+    <div class="card">
+      <?php foreach ($txtLabels as $k => $l): ?>
+      <div class="form-group"><label><?= $h($l[0]) ?></label>
+        <?php if ($l[1] > 0): ?><textarea name="txt[<?= $k ?>]" rows="<?= $l[1] ?>"><?= $h($cfg['txt'][$k]) ?></textarea>
+        <?php else: ?><input type="text" name="txt[<?= $k ?>]" value="<?= $h($cfg['txt'][$k]) ?>" maxlength="300"><?php endif; ?>
+      </div>
+      <?php endforeach; ?>
+    </div>
+  </section>
+
+  <div class="ca-savebar"><button type="submit" class="btn btn-primary">Enregistrer</button></div>
+</form>
+
+<template id="rg-tpl-tiers"><?= $tierRow('__I__', array('to' => '', 'rate' => ''), '') ?></template>
+<template id="rg-tpl-sizes"><?= $sizeRow('__I__', array('w' => '', 'l' => '', 'badge' => '')) ?></template>
+<template id="rg-tpl-slots"><?= $slotRow('__I__', array('label' => '', 'days' => array())) ?></template>
+
+<style>
+.ca-tabs { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: 1rem; border-bottom: 1px solid var(--color-border); }
+.ca-tab { appearance: none; border: 0; background: none; font: inherit; font-weight: 600; padding: .6rem .9rem; border-bottom: 3px solid transparent; cursor: pointer; color: var(--color-muted); }
+.ca-tab.is-active { color: inherit; border-bottom-color: currentColor; }
+.ca-help { color: var(--color-muted); font-size: .875rem; margin: 0 0 1rem; }
+.ca-table-wrap { overflow-x: auto; }
+.ca-table { border-collapse: collapse; width: 100%; font-size: .875rem; }
+.ca-table th, .ca-table td { border: 1px solid var(--color-border); padding: .4rem .5rem; text-align: left; }
+.ca-table thead th { background: rgba(0,0,0,.03); white-space: nowrap; }
+.rg-table td input { width: 7rem; }
+.rg-table td input[name$="[badge]"] { width: 12rem; }
+.rg-from { color: var(--color-muted); white-space: nowrap; }
+.rg-price { font-weight: 700; white-space: nowrap; }
+.rg-tools { white-space: nowrap; text-align: right; }
+.rg-test { font-size: 1.5rem; font-weight: 700; padding: .3rem 0; }
+.rg-checks { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 1rem; }
+.rg-checks label { display: inline-flex; align-items: center; gap: .3rem; font-weight: 400; margin: 0; }
+.rg-checks--big label { font-weight: 600; }
+.rg-mini { font-size: .78rem; color: var(--color-muted); }
+.rg-slot { padding: .8rem 1rem; margin-bottom: .6rem; }
+.rg-slot__bar { display: flex; gap: .6rem; align-items: center; margin-bottom: .5rem; }
+.rg-slot__bar input { flex: 1; max-width: 260px; }
+.rg-preview { margin: 0 0 .75rem; padding-left: 1.1rem; line-height: 1.8; }
+.ca-savebar { position: sticky; bottom: 0; padding: .9rem 0; background: var(--color-bg, #fff); border-top: 1px solid var(--color-border); margin-top: 1rem; z-index: 5; }
+</style>
+<script>
+(function () {
+  var form = document.getElementById('rg-form');
+  var tabs = form.querySelectorAll('[data-tab]'), panels = form.querySelectorAll('[data-panel]'), tabField = form.querySelector('[data-tabfield]');
+  function show(name) {
+    var ok = false; tabs.forEach(function (t) { if (t.dataset.tab === name) ok = true; });
+    if (!ok) name = 'prix';
+    tabs.forEach(function (t) { var on = t.dataset.tab === name; t.classList.toggle('is-active', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    panels.forEach(function (p) { p.hidden = p.dataset.panel !== name; });
+    tabField.value = name;
+  }
+  tabs.forEach(function (t) { t.addEventListener('click', function () { show(t.dataset.tab); history.replaceState(null, '', '#' + t.dataset.tab); }); });
+  show((location.hash || '').slice(1));
+
+  function num(v) { v = String(v || '').replace(',', '.').trim(); return v === '' ? null : parseFloat(v); }
+  // Même calcul que knRugPrice() (PHP), pour l'aperçu dans l'admin
+  function tiers() {
+    var out = [];
+    form.querySelectorAll('[data-list="tiers"] .rg-item').forEach(function (r) {
+      var rate = num(r.querySelector('[data-rate]').value), to = num(r.querySelector('[data-to]').value);
+      if (rate !== null) out.push({ to: to === null ? Infinity : to, rate: rate });
+    });
+    out.sort(function (a, b) { return a.to - b.to; });
+    return out;
+  }
+  function price(w, l) {
+    var m2 = Math.max(0, w) * Math.max(0, l) / 10000, t = tiers(), tot = 0, from = 0;
+    if (m2 <= 0) return 0;
+    for (var i = 0; i < t.length && m2 > from; i++) { tot += (Math.min(m2, t[i].to) - from) * t[i].rate; from = t[i].to; }
+    return Math.max(Math.round(tot), num(form.querySelector('[data-minrug]').value) || 0);
+  }
+  function refresh() {
+    var from = 0;
+    form.querySelectorAll('[data-list="tiers"] .rg-item').forEach(function (r) {
+      r.querySelector('.rg-from').textContent = String(from).replace('.', ',');
+      var to = num(r.querySelector('[data-to]').value); if (to !== null) from = to;
+    });
+    form.querySelectorAll('[data-list="sizes"] .rg-item').forEach(function (r) {
+      var w = parseInt(r.querySelector('[data-sw]').value, 10) || 0, l = parseInt(r.querySelector('[data-sl]').value, 10) || 0;
+      r.querySelector('[data-sp]').textContent = w && l ? price(w, l) + ' €' : '—';
+    });
+    var tw = parseInt(form.querySelector('[data-tw]').value, 10) || 0, tl = parseInt(form.querySelector('[data-tl]').value, 10) || 0;
+    var p = price(tw, tl), mo = num(form.querySelector('[data-minorder]').value) || 0;
+    form.querySelector('[data-tp]').textContent = p ? p + ' €' + (p < mo ? ' (seul : ' + mo + ' € avec le forfait)' : '') : '—';
+  }
+  form.addEventListener('input', refresh);
+
+  var seq = Date.now();
+  function wire(item) {
+    var up = item.querySelector('[data-up]'), down = item.querySelector('[data-down]'), rm = item.querySelector('[data-remove]');
+    if (up) up.addEventListener('click', function () { var p = item.previousElementSibling; if (p) item.parentNode.insertBefore(item, p); });
+    if (down) down.addEventListener('click', function () { var n = item.nextElementSibling; if (n) item.parentNode.insertBefore(n, item); });
+    if (rm) rm.addEventListener('click', function () {
+      var list = item.parentNode;
+      if (list.dataset.list !== 'sizes' && list.querySelectorAll('.rg-item').length <= 1) { alert('Il faut garder au moins un élément.'); return; }
+      if (!confirm('Supprimer cet élément ?')) return;
+      item.remove(); refresh();
+    });
+  }
+  ['tiers', 'sizes', 'slots'].forEach(function (list) {
+    var box = form.querySelector('[data-list="' + list + '"]');
+    box.querySelectorAll('.rg-item').forEach(wire);
+    form.querySelector('[data-add="' + list + '"]').addEventListener('click', function () {
+      if (list === 'sizes' && box.querySelectorAll('.rg-item').length >= 6) { alert('6 tailles maximum.'); return; }
+      box.insertAdjacentHTML('beforeend', document.getElementById('rg-tpl-' + list).innerHTML.replace(/__I__/g, 'n' + (seq++)));
+      var it = box.lastElementChild; wire(it); var f = it.querySelector('input'); if (f) f.focus(); refresh();
+    });
+  });
+  refresh();
+})();
+</script>

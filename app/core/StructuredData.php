@@ -276,6 +276,14 @@ class StructuredData
                     $name = $this->text($b['h2'] ?? '') ?: 'Nettoyage de canapé à domicile';
                     foreach ($this->sofaShapes() as $sh) $offers[] = $this->offer($sh['label'] ?? '', $sh['base_price'] ?? '', true);
                     break;
+                case 'rug-simulator':
+                    require_once APP_PATH . '/views/blocks/_rug_config.php';
+                    $rc = knRugLoad();
+                    $name = 'Nettoyage de tapis avec enlèvement et retour à domicile';
+                    $desc = 'Traitement complet du tapis, enlèvement et retour à domicile inclus, dès ' . $this->fmt((float) $rc['min_order']) . ' € TVAC.';
+                    $vat = true;
+                    foreach ($rc['sizes'] as $sz) $offers[] = $this->offer('Tapis ' . $sz['w'] . ' × ' . $sz['l'] . ' cm', knRugPrice($rc, $sz['l'], $sz['w']), false);
+                    break;
                 default:
                     continue 2;
             }

@@ -35,7 +35,7 @@ class FrontController extends BaseController
             $blocks = array();
         }
 
-        $block_types = ['hero','services','two-col','how','reviews','zone','accordion','cta-final','heading','text','image','cta','html','video','file','quote','pricing','before-after','logos','seo-content','domicile-vs-atelier','sofa-simulator','prestation','blog-latest','vehicle-pricing','contact','terrace-calculator','fleet-calculator','plan-cards','price-table','car-advisor','price-nav'];
+        $block_types = ['hero','services','two-col','how','reviews','zone','accordion','cta-final','heading','text','image','cta','html','video','file','quote','pricing','before-after','logos','seo-content','domicile-vs-atelier','sofa-simulator','prestation','blog-latest','vehicle-pricing','contact','terrace-calculator','fleet-calculator','plan-cards','price-table','car-advisor','price-nav','rug-simulator'];
         $block_styles = '';
         foreach ($block_types as $bt) {
             $css_key = 'block_css_' . $bt;
@@ -623,7 +623,7 @@ class FrontController extends BaseController
     /** CSS personnalisé par type de bloc (Réglages), pour les articles. */
     private function blockStylesFor(array $settings): string
     {
-        $types = ['hero','services','two-col','how','reviews','zone','accordion','cta-final','heading','text','image','cta','html','video','file','quote','pricing','before-after','logos','seo-content','domicile-vs-atelier','sofa-simulator','prestation','blog-latest','vehicle-pricing','contact','terrace-calculator','fleet-calculator','plan-cards','price-table','car-advisor','price-nav'];
+        $types = ['hero','services','two-col','how','reviews','zone','accordion','cta-final','heading','text','image','cta','html','video','file','quote','pricing','before-after','logos','seo-content','domicile-vs-atelier','sofa-simulator','prestation','blog-latest','vehicle-pricing','contact','terrace-calculator','fleet-calculator','plan-cards','price-table','car-advisor','price-nav','rug-simulator'];
         $css = '';
         foreach ($types as $bt) {
             $key = 'block_css_' . $bt;
@@ -822,7 +822,7 @@ class FrontController extends BaseController
             $blocks = array();
         }
 
-        $block_types = ['hero','services','two-col','how','reviews','zone','accordion','cta-final','heading','text','image','cta','html','video','file','quote','pricing','before-after','logos','seo-content','domicile-vs-atelier','sofa-simulator','prestation','blog-latest','vehicle-pricing','contact','terrace-calculator','fleet-calculator','plan-cards','price-table','car-advisor','price-nav'];
+        $block_types = ['hero','services','two-col','how','reviews','zone','accordion','cta-final','heading','text','image','cta','html','video','file','quote','pricing','before-after','logos','seo-content','domicile-vs-atelier','sofa-simulator','prestation','blog-latest','vehicle-pricing','contact','terrace-calculator','fleet-calculator','plan-cards','price-table','car-advisor','price-nav','rug-simulator'];
         $block_styles = '';
         foreach ($block_types as $bt) {
             $css_key = 'block_css_' . $bt;

@@ -81,6 +81,10 @@ return [
     'GET /admin/car-advisor'                    => ['CarAdvisorController', 'index'],
     'POST /admin/car-advisor'                   => ['CarAdvisorController', 'update'],
 
+    'GET /admin/rug'                            => ['RugController', 'index'],
+    'POST /admin/rug'                           => ['RugController', 'update'],
+    'GET /tapis/prix'                           => ['RugController', 'quote'],
+
     'GET /admin/redirections'                   => ['RedirectionController', 'index'],
     'POST /admin/redirections'                  => ['RedirectionController', 'store'],
     'POST /admin/redirections/{id}/delete'      => ['RedirectionController', 'deleteRedirection'],

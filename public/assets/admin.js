@@ -106,6 +106,7 @@ const BLOCK_TYPES = {
   'price-table':         'Tableau de tarifs',
   'car-advisor':         'Simulateur auto (conseil & prix)',
   'price-nav':           'Navigation tarifs (sommaire)',
+  'rug-simulator':       'Simulateur tapis (prix & enlèvement)',
 };
 
 let dragSrcEl = null;
@@ -872,6 +873,20 @@ function buildBlockForm(type, data) {
         fg('Titre (H2)', inp('h2', data.h2, 'Trouvez le nettoyage idéal pour votre voiture')) +
         fg('Introduction', ta('intro', data.intro, 'Répondez à quelques questions…', 2)) +
         bgField(data.bg || 'cream') +
+        visibilityField(data.visible);
+      break;
+
+    case 'rug-simulator':
+      d.innerHTML =
+        '<div class="form-group"><p style="margin:0;color:var(--color-muted);font-size:.875rem">Prix, tailles affichées, jours et créneaux de passage, textes : tout se règle dans l\'écran dédié.</p>'
+        + '<a href="/admin/rug" target="_blank" class="btn btn-secondary btn-sm" style="margin-top:.5rem">Gérer le simulateur tapis →</a></div>' +
+        fg('Afficher les tailles courantes', sel('show_sizes', [['1','Oui, au-dessus du simulateur'],['0','Non, simulateur seul']], data.show_sizes || '1')) +
+        fg('Tailles : eyebrow', inp('sizes_eyebrow', data.sizes_eyebrow, 'PRIX FIXES · ENLÈVEMENT ET RETOUR INCLUS')) +
+        fg('Tailles : titre (H2)', inp('sizes_h2', data.sizes_h2, 'Le prix de votre tapis, en un coup d\'œil')) +
+        fg('Tailles : introduction', ta('sizes_intro', data.sizes_intro, 'Repérez la taille de votre tapis…', 2)) +
+        fg('Simulateur : eyebrow', inp('sim_eyebrow', data.sim_eyebrow, 'SIMULATEUR · DEMANDE D\'ENLÈVEMENT')) +
+        fg('Simulateur : titre (H2)', inp('sim_h2', data.sim_h2, 'Votre prix exact, puis on passe le chercher')) +
+        fg('Simulateur : introduction', ta('sim_intro', data.sim_intro, 'Entrez les dimensions de vos tapis…', 2)) +
         visibilityField(data.visible);
       break;
 
