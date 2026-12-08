@@ -244,7 +244,58 @@ class ContactController extends BaseController
         if ($this->notify($pdo, $name, $email, $phone, $subject, $message, $page)) {
             $pdo->prepare("UPDATE kn_contact_messages SET mail_sent = 1 WHERE id = ?")->execute(array($id));
         }
+
+        // E-mail de confirmation au client (texte modifiable dans Admin › Simulateur tapis)
+        if ($cfg['txt']['mail_enabled'] === '1') {
+            $first = preg_split('/\s+/u', $name);
+            $vars = array(
+                '{prenom}'    => $first ? $first[0] : $name,
+                '{nom}'       => $name,
+                '{tapis}'     => implode("\n", $lines),
+                '{total}'     => $q['total'] . ' €',
+                '{passage}'   => $when,
+                '{adresse}'   => $address,
+                '{telephone}' => $phone,
+                '{remarques}' => $notes !== '' ? $notes : '—',
+            );
+            $this->mailCustomer($pdo, $email, strtr($cfg['txt']['mail_subject'], $vars), strtr($cfg['txt']['mail_body'], $vars));
+        }
         $this->reply(true, array('message' => 'ok'));
+    }
+
+    /** Nom du site, adresse d'expédition et adresse de réponse (celle qui reçoit les notifications). */
+    private function mailIdentity(\PDO $pdo): array
+    {
+        $set = array();
+        try {
+            foreach ($pdo->query("SELECT `key`, `value` FROM kn_settings WHERE `key` IN ('contact_notify_email','contact_from_email','site_name')")->fetchAll(\PDO::FETCH_ASSOC) as $r) $set[$r['key']] = (string) $r['value'];
+        } catch (\Throwable $e) {}
+        $site = isset($set['site_name']) && $set['site_name'] !== '' ? $set['site_name'] : 'Keepnew';
+        $site = trim(preg_replace('/[\x00-\x1F\x7F"<>]+/u', ' ', $site));
+        $from = isset($set['contact_from_email']) ? trim($set['contact_from_email']) : '';
+        if ($from === '' || !filter_var($from, FILTER_VALIDATE_EMAIL)) {
+            $h = preg_replace('/[^a-z0-9.\-]/', '', $this->host());
+            $from = 'no-reply@' . ($h !== '' ? $h : 'localhost');
+        }
+        $to = isset($set['contact_notify_email']) ? trim($set['contact_notify_email']) : '';
+        return array('site' => $site, 'from' => $from, 'notify' => filter_var($to, FILTER_VALIDATE_EMAIL) ? $to : '');
+    }
+
+    private function mailCustomer(\PDO $pdo, string $to, string $subject, string $body): bool
+    {
+        if (!filter_var($to, FILTER_VALIDATE_EMAIL)) return false;
+        $id = $this->mailIdentity($pdo);
+        $subject = trim(preg_replace('/[\x00-\x1F\x7F]+/u', ' ', $subject));
+        $headers = array(
+            'From: ' . mb_encode_mimeheader($id['site'], 'UTF-8', 'B', "\r\n") . ' <' . $id['from'] . '>',
+            'MIME-Version: 1.0',
+            'Content-Type: text/plain; charset=UTF-8',
+            'Content-Transfer-Encoding: 8bit',
+            'X-Mailer: Keepnew-contact',
+        );
+        if ($id['notify'] !== '') $headers[] = 'Reply-To: ' . $id['notify'];
+        $body = str_replace(array("\r\n", "\r", "\n"), "\r\n", $body);
+        return (bool) @mail($to, mb_encode_mimeheader($subject, 'UTF-8', 'B', "\r\n"), $body, implode("\r\n", $headers));
     }
 
     private function notify(\PDO $pdo, string $name, string $email, string $phone, string $subject, string $message, string $page): bool

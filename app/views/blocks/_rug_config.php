@@ -45,6 +45,10 @@ function knRugDefaultConfig(): array
             'return'     => "La date de retour est convenue avec vous lors de l'enlèvement.",
             'cta'        => "Demander l'enlèvement de mon tapis",
             'success'    => "Merci ! Votre demande d'enlèvement est bien reçue. Nous vous contactons rapidement pour confirmer le passage.",
+            // E-mail de confirmation envoyé au client
+            'mail_enabled' => '1',
+            'mail_subject' => "Votre demande d'enlèvement de tapis est bien reçue",
+            'mail_body'    => "Bonjour {prenom},\n\nMerci pour votre confiance ! Nous avons bien reçu votre demande de nettoyage de tapis.\n\nRécapitulatif :\n{tapis}\nTotal TVAC : {total}\n\nEnlèvement souhaité : {passage}\nAdresse : {adresse}\n\nNous vous contactons rapidement pour confirmer ce passage.\n\nRappel : votre présence est requise lors de l'enlèvement et de la remise du tapis. En cas d'absence, des frais de déplacement seront facturés, conformément à nos conditions générales.\n\nBon à savoir :\n- Le plastique d'emballage n'est pas adapté à la conservation de votre tapis : déballez-le au maximum 3 semaines après le traitement.\n- Pas de garantie de résultat pour les taches d'urine, de café ou de vin.\n\nUne question ? Répondez simplement à cet e-mail ou appelez-nous au +32 (0)4 55 13 84 19.\n\nÀ bientôt,\nL'équipe Keepnew",
         ),
     );
 }
@@ -135,8 +139,9 @@ function knRugNormalize(array $in): array
 
     $c['txt'] = array();
     foreach ($def['txt'] as $k => $v) {
-        $c['txt'][$k] = isset($in['txt'][$k]) && trim((string) $in['txt'][$k]) !== '' ? knRugStr($in['txt'][$k], 1200) : $v;
+        $c['txt'][$k] = isset($in['txt'][$k]) && trim((string) $in['txt'][$k]) !== '' ? knRugStr($in['txt'][$k], $k === 'mail_body' ? 5000 : 1200) : $v;
     }
+    $c['txt']['mail_enabled'] = $c['txt']['mail_enabled'] === '0' ? '0' : '1';
     return $c;
 }
 

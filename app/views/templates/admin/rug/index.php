@@ -66,7 +66,7 @@ $txtLabels = array(
   <input type="hidden" name="tab" value="prix" data-tabfield>
 
   <nav class="ca-tabs" role="tablist">
-    <?php foreach (array('prix' => 'Prix', 'tailles' => 'Tailles affichées', 'passages' => 'Jours & créneaux', 'textes' => 'Textes') as $tk => $tl): ?>
+    <?php foreach (array('prix' => 'Prix', 'tailles' => 'Tailles affichées', 'passages' => 'Jours & créneaux', 'textes' => 'Textes', 'email' => 'E-mail client') as $tk => $tl): ?>
     <button type="button" role="tab" class="ca-tab" data-tab="<?= $tk ?>"><?= $h($tl) ?></button>
     <?php endforeach; ?>
   </nav>
@@ -156,6 +156,27 @@ $txtLabels = array(
     </div>
   </section>
 
+  <section data-panel="email" hidden>
+    <div class="card">
+      <div class="card-title">E-mail de confirmation envoyé au client</div>
+      <p class="ca-help">Envoyé automatiquement à l'adresse saisie par le client, juste après sa demande. Il part de l'adresse d'expédition des Réglages (Formulaire de contact) ; si le client répond, sa réponse arrive sur l'adresse qui reçoit les notifications.</p>
+      <div class="form-group" style="max-width:320px"><label>Envoi</label>
+        <select name="txt[mail_enabled]"><option value="1"<?= $cfg['txt']['mail_enabled'] === '1' ? ' selected' : '' ?>>Activé</option><option value="0"<?= $cfg['txt']['mail_enabled'] === '0' ? ' selected' : '' ?>>Désactivé</option></select></div>
+      <div class="form-group"><label>Objet</label><input type="text" name="txt[mail_subject]" value="<?= $h($cfg['txt']['mail_subject']) ?>" maxlength="200" data-mail-subject></div>
+      <div class="form-group"><label>Message</label><textarea name="txt[mail_body]" rows="18" data-mail-body style="font-family:inherit;line-height:1.5"><?= $h($cfg['txt']['mail_body']) ?></textarea></div>
+      <p class="ca-help" style="margin-bottom:.5rem">Champs remplis automatiquement (cliquez pour insérer à l'endroit du curseur) :</p>
+      <div class="rg-vars">
+        <?php foreach (array('{prenom}' => 'Prénom', '{nom}' => 'Nom complet', '{tapis}' => 'Liste des tapis et prix', '{total}' => 'Total TVAC', '{passage}' => 'Jour et créneau', '{adresse}' => "Adresse d'enlèvement", '{telephone}' => 'Téléphone', '{remarques}' => 'Remarques du client') as $vk => $vl): ?>
+        <button type="button" class="btn btn-secondary btn-sm" data-var="<?= $h($vk) ?>" title="<?= $h($vl) ?>"><?= $h($vk) ?> <small>· <?= $h($vl) ?></small></button>
+        <?php endforeach; ?>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Aperçu avec un exemple</div>
+      <div class="rg-mail"><p class="rg-mail__subj" data-mail-prev-subj></p><pre class="rg-mail__body" data-mail-prev></pre></div>
+    </div>
+  </section>
+
   <div class="ca-savebar"><button type="submit" class="btn btn-primary">Enregistrer</button></div>
 </form>
 
@@ -186,6 +207,11 @@ $txtLabels = array(
 .rg-slot__bar { display: flex; gap: .6rem; align-items: center; margin-bottom: .5rem; }
 .rg-slot__bar input { flex: 1; max-width: 260px; }
 .rg-preview { margin: 0 0 .75rem; padding-left: 1.1rem; line-height: 1.8; }
+.rg-vars { display: flex; flex-wrap: wrap; gap: .35rem; }
+.rg-vars small { font-weight: 400; opacity: .7; }
+.rg-mail { border: 1px solid var(--color-border); border-radius: 8px; background: #fff; }
+.rg-mail__subj { margin: 0; padding: .7rem 1rem; border-bottom: 1px solid var(--color-border); font-weight: 700; }
+.rg-mail__body { margin: 0; padding: 1rem; white-space: pre-wrap; font-family: inherit; font-size: .9rem; line-height: 1.55; }
 .ca-savebar { position: sticky; bottom: 0; padding: .9rem 0; background: var(--color-bg, #fff); border-top: 1px solid var(--color-border); margin-top: 1rem; z-index: 5; }
 </style>
 <script>
@@ -234,6 +260,20 @@ $txtLabels = array(
     form.querySelector('[data-tp]').textContent = p ? p + ' €' + (p < mo ? ' (seul : ' + mo + ' € avec le forfait)' : '') : '—';
   }
   form.addEventListener('input', refresh);
+
+  // E-mail client : insertion des champs et aperçu
+  var mb = form.querySelector('[data-mail-body]'), ms = form.querySelector('[data-mail-subject]'), lastField = mb;
+  [mb, ms].forEach(function (el) { el.addEventListener('focus', function () { lastField = el; }); });
+  form.querySelectorAll('[data-var]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var el = lastField, v = b.dataset.var, a = el.selectionStart != null ? el.selectionStart : el.value.length, z = el.selectionEnd != null ? el.selectionEnd : a;
+      el.value = el.value.slice(0, a) + v + el.value.slice(z); el.focus(); el.selectionStart = el.selectionEnd = a + v.length; mailPrev();
+    });
+  });
+  var demo = { '{prenom}': 'Marie', '{nom}': 'Marie Dupont', '{tapis}': '- Tapis 1 : 200 × 290 cm (5,80 m²) : 144 €', '{total}': '144 €', '{passage}': 'Jeudi 17 décembre 2026, 12 h – 16 h', '{adresse}': 'Rue de la Station 12, 4600 Visé', '{telephone}': '0470 12 34 56', '{remarques}': 'Tapis en laine, une tache de café' };
+  function fill(t) { return t.replace(/\{[a-z]+\}/g, function (m) { return demo[m] !== undefined ? demo[m] : m; }); }
+  function mailPrev() { form.querySelector('[data-mail-prev-subj]').textContent = fill(ms.value); form.querySelector('[data-mail-prev]').textContent = fill(mb.value); }
+  mb.addEventListener('input', mailPrev); ms.addEventListener('input', mailPrev); mailPrev();
 
   var seq = Date.now();
   function wire(item) {
