@@ -3365,3 +3365,6 @@ button.kn-btn.kn-rdv.kn-rug__submit.is-loading { opacity: .7; cursor: progress; 
 .kn-legal__table th, .kn-legal__table td { border: 1px solid var(--kn-border); padding: .6rem .75rem; text-align: left; vertical-align: top; }
 .kn-legal__table th { background: var(--kn-cream); color: var(--kn-navy); }
 .kn-legal__form { padding: 1.2rem 1.4rem; border: 1.5px dashed var(--kn-navy-muted); border-radius: var(--r-card); background: var(--kn-white); }
+
+/* CTA sticky masqué sur mobile pour certaines pages (Réglages › CTA sticky) */
+@media (max-width: 899px) { .kn-sticky-cta--no-mobile { display: none !important; } }

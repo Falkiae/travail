@@ -400,7 +400,17 @@ $__stickyBookIcon    = isset($sticky_cta_book_icon) && $sticky_cta_book_icon !==
 $__stickyThreshold   = isset($sticky_cta_threshold) ? max(0, min(100, (float) $sticky_cta_threshold)) : 40;
 ?>
 <?php if ($__stickyEnabled): ?>
-<div id="kn-sticky-cta" class="kn-sticky-cta" data-threshold="<?php echo htmlspecialchars((string) ($__stickyThreshold / 100)); ?>" aria-hidden="true">
+<?php
+// Pages où la barre est masquée sur mobile (Réglages › CTA sticky)
+$__stickyNoMobile = false;
+$__curPath = strtolower(rtrim((string) parse_url(isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '/', PHP_URL_PATH), '/'));
+foreach (preg_split('/\R/', isset($sticky_cta_mobile_hide) ? (string) $sticky_cta_mobile_hide : '') as $__h) {
+    $__h = trim($__h); if ($__h === '') continue;
+    $__hp = strtolower(rtrim((string) parse_url(preg_match('#^https?://#i', $__h) ? $__h : '/' . ltrim($__h, '/'), PHP_URL_PATH), '/'));
+    if ($__hp !== '' && $__hp === $__curPath) { $__stickyNoMobile = true; break; }
+}
+?>
+<div id="kn-sticky-cta" class="kn-sticky-cta<?php echo $__stickyNoMobile ? ' kn-sticky-cta--no-mobile' : ''; ?>" data-threshold="<?php echo htmlspecialchars((string) ($__stickyThreshold / 100)); ?>" aria-hidden="true">
     <?php if ($__stickyHasPhone): ?>
     <a href="tel:<?php echo htmlspecialchars($__stickyPhoneDigits); ?>" class="kn-sticky-cta__phone" aria-label="Appeler <?php echo htmlspecialchars($__stickyPhone); ?>">
         <?php echo knIcon($__stickyPhoneIcon, array('size' => 18, 'class' => 'kn-sticky-cta__icon', 'fallback' => 'sparkle')); ?>

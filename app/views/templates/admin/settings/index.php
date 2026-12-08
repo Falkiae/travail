@@ -353,6 +353,11 @@ function s(array $settings, string $key, string $default = ''): string {
       <input type="number" id="sticky_cta_threshold" name="sticky_cta_threshold" min="0" max="100" step="5" value="<?= s($settings, 'sticky_cta_threshold', '40') ?>" style="max-width:140px">
     </div>
 
+    <div class="form-group">
+      <label for="sticky_cta_mobile_hide">Masquer sur mobile pour ces pages <small style="font-weight:400;opacity:.6">(une adresse par ligne, ex. /tarifs — la barre reste visible sur ordinateur)</small></label>
+      <textarea id="sticky_cta_mobile_hide" name="sticky_cta_mobile_hide" rows="4" placeholder="/tarifs"><?= htmlspecialchars(isset($settings['sticky_cta_mobile_hide']) ? (string) $settings['sticky_cta_mobile_hide'] : "/tarifs\n/polissage-voiture-liege\n/nettoyage-terrasse\n/nettoyage-tapis") ?></textarea>
+    </div>
+
     <hr style="margin:1.5rem 0;border:none;border-top:1px solid #e5e7eb">
     <h4 style="margin:.5rem 0 1rem">Bouton téléphone</h4>
     <div class="form-row">

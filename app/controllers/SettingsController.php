@@ -69,7 +69,7 @@ class SettingsController extends BaseController
             'footer_tagline', 'footer_phone', 'footer_legal_text',
             'sticky_cta_enabled', 'sticky_cta_threshold',
             'sticky_cta_phone_label', 'sticky_cta_phone_number', 'sticky_cta_phone_icon',
-            'sticky_cta_book_label', 'sticky_cta_book_url', 'sticky_cta_book_icon',
+            'sticky_cta_book_label', 'sticky_cta_book_url', 'sticky_cta_book_icon', 'sticky_cta_mobile_hide',
             'business_type', 'business_email', 'business_street', 'business_postal_code', 'business_city',
             'business_region', 'business_country', 'business_lat', 'business_lng', 'business_price_range',
             'business_opening_hours', 'business_area_served',
