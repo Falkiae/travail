@@ -3188,9 +3188,9 @@ a.kn-cta-card.kn-rdv.kn-rdv--on-dark .kn-cta-card__title, a.kn-cta-card.kn-rdv.k
 
 /* ── Bloc zone : carte illustrée ──────────────────────────────
    Couleurs claires par défaut, inversées sur fond foncé. */
-.kn-zmap { --zm-ink: var(--kn-navy); --zm-soft: rgba(36,53,92,.55); --zm-land: rgba(36,53,92,.04); --zm-grid: rgba(36,53,92,.12); --zm-dot: var(--kn-rose-400); --zm-edge: var(--kn-white); --zm-pin: var(--kn-navy); --zm-house: var(--kn-cream); --zm-inset: var(--kn-white); --zm-river: rgba(74,99,231,.35); --zm-prov: rgba(228,174,183,.42); --zm-prov-edge: var(--kn-rose-400);
+.kn-zmap { --zm-ink: var(--kn-navy); --zm-soft: rgba(36,53,92,.55); --zm-land: rgba(36,53,92,.04); --zm-grid: rgba(36,53,92,.12); --zm-dot: var(--kn-navy); --zm-accent: var(--kn-rose-400); --zm-edge: var(--kn-white); --zm-pin: var(--kn-navy); --zm-house: var(--kn-cream); --zm-inset: var(--kn-white); --zm-river: rgba(74,99,231,.35); --zm-prov: rgba(228,174,183,.42); --zm-prov-edge: var(--kn-rose-400);
   height: auto; display: block; padding: 1rem 1rem .85rem; background: var(--kn-white); border: 1px solid var(--kn-border); border-radius: var(--r-card); color: var(--zm-ink); }
-.kn-bg--night .kn-zmap, .kn-bg--blue .kn-zmap { --zm-ink: var(--kn-cream); --zm-soft: rgba(247,244,236,.55); --zm-land: rgba(247,244,236,.05); --zm-grid: rgba(247,244,236,.10); --zm-dot: var(--kn-rose-mid); --zm-edge: var(--kn-navy-ink); --zm-pin: var(--kn-cream); --zm-house: var(--kn-navy); --zm-inset: #1E2A47; --zm-river: rgba(120,150,210,.45); --zm-prov: rgba(239,198,203,.34); --zm-prov-edge: #EFC6CB;
+.kn-bg--night .kn-zmap, .kn-bg--blue .kn-zmap { --zm-ink: var(--kn-cream); --zm-soft: rgba(247,244,236,.55); --zm-land: rgba(247,244,236,.05); --zm-grid: rgba(247,244,236,.10); --zm-dot: var(--kn-cream); --zm-accent: var(--kn-rose-mid); --zm-edge: var(--kn-navy-ink); --zm-pin: var(--kn-cream); --zm-house: var(--kn-navy); --zm-inset: #1E2A47; --zm-river: rgba(120,150,210,.45); --zm-prov: rgba(239,198,203,.34); --zm-prov-edge: #EFC6CB;
   background: rgba(255,255,255,.04); border-color: transparent; }
 .kn-zmap__svg { display: block; width: 100%; height: auto; overflow: visible; font-family: var(--font-body); }
 .kn-zmap__grid { fill: var(--zm-grid); }
@@ -3209,16 +3209,17 @@ a.kn-cta-card.kn-rdv.kn-rdv--on-dark .kn-cta-card__title, a.kn-cta-card.kn-rdv.k
 .kn-zmap__pin { fill: var(--zm-pin); }
 .kn-zmap__house { fill: var(--zm-house); }
 .kn-zmap__atelier-t { fill: var(--zm-ink); font-size: 11px; font-weight: 700; }
-.kn-zmap__focus { fill: none; stroke: var(--zm-dot); stroke-width: 1.2; stroke-dasharray: 3 3; }
+.kn-zmap__focus { fill: none; stroke: var(--zm-accent); stroke-width: 1.2; stroke-dasharray: 3 3; }
 .kn-zmap__hub { fill: var(--zm-dot); stroke: var(--zm-edge); stroke-width: 2; }
-.kn-zmap__leader { stroke: var(--zm-dot); stroke-width: 1; stroke-dasharray: 3 3; }
-.kn-zmap__inset { fill: var(--zm-inset); stroke: var(--zm-dot); stroke-width: 1.4; }
+.kn-zmap__leader { stroke: var(--zm-accent); stroke-width: 1; stroke-dasharray: 3 3; }
+.kn-zmap__inset { fill: var(--zm-inset); stroke: var(--zm-accent); stroke-width: 1.4; }
 .kn-zmap__river { fill: none; stroke: var(--zm-river); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
 .kn-zmap__cap { fill: var(--kn-rose-600); font-size: 9.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
 .kn-bg--night .kn-zmap__cap, .kn-bg--blue .kn-zmap__cap { fill: var(--kn-rose-mid); }
 .kn-zmap__legend { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin: .6rem 0 0; font-size: .78rem; color: var(--zm-soft); }
 .kn-zmap__key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: .4rem; vertical-align: -1px; background: var(--zm-dot); }
-.kn-zmap__key--atelier { background: var(--zm-pin); }
+.kn-zmap__key--city { width: 7px; height: 7px; margin-left: 1.5px; margin-right: calc(.4rem + 1.5px); vertical-align: 0; box-shadow: 0 0 0 1.5px var(--zm-edge); }
+.kn-zmap__key--atelier { width: 12px; height: 12px; vertical-align: -2px; background: var(--zm-pin); box-shadow: inset 0 0 0 3px var(--zm-pin), inset 0 0 0 6px var(--zm-house); }
 .kn-zmap__key--prov { border-radius: 3px; background: var(--zm-prov); box-shadow: inset 0 0 0 1.2px var(--zm-prov-edge); }
 .kn-zone__pills .kn-pill[data-city] { cursor: default; transition: background .15s, color .15s; }
 .kn-zone__pills .kn-pill.is-on { background: var(--kn-rose-mid); color: var(--kn-navy-ink); border-color: var(--kn-rose-mid); }

@@ -139,7 +139,7 @@ if ($showMap) {
       <?php if ($showMap): ?>
       <div class="kn-zone__map kn-zmap">
         <?php echo $mapSvg; ?>
-        <p class="kn-zmap__legend"><?php if ($provHl !== ''): ?><span><i class="kn-zmap__key kn-zmap__key--prov"></i>Provinces couvertes</span><?php endif; ?><span><i class="kn-zmap__key"></i>Intervention à domicile</span><span><i class="kn-zmap__key kn-zmap__key--atelier"></i>Atelier de dépôt</span></p>
+        <p class="kn-zmap__legend"><?php if ($provHl !== ''): ?><span><i class="kn-zmap__key kn-zmap__key--prov"></i>Intervention à domicile dans toute la province</span><?php endif; ?><span><i class="kn-zmap__key kn-zmap__key--city"></i>Villes repères</span><span><i class="kn-zmap__key kn-zmap__key--atelier"></i>Atelier de dépôt</span></p>
       </div>
       <?php endif; ?>
     </div>
