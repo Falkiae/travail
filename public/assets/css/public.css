@@ -3334,3 +3334,20 @@ button.kn-btn.kn-rdv.kn-rug__submit.is-loading { opacity: .7; cursor: progress; 
   .kn-rug__card { padding: 1.2rem; }
 }
 @media (prefers-reduced-motion: reduce) { .kn-rug__size { animation: none; } }
+
+/* ── Pages légales (CGV, confidentialité) ───────────────────── */
+.kn-legal { max-width: 820px; }
+.kn-legal .kn-section__title { margin: .3rem 0 .8rem; }
+.kn-legal ul { list-style: disc; }
+.kn-legal ul ul { list-style: circle; }
+.kn-legal li::marker { color: var(--kn-rose-400); }
+.kn-legal h2.kn-subtitle { scroll-margin-top: 140px; margin-top: 2.2rem; }
+.kn-legal a { color: var(--kn-rose-600); text-decoration: underline; text-underline-offset: 2px; }
+.kn-legal ul ul { margin: .4rem 0 .2rem; }
+.kn-legal__toc { padding: 1rem 1.2rem; background: var(--kn-cream); border-radius: var(--r-card); font-size: .92rem; line-height: 1.9; }
+.kn-legal__toc a { text-decoration: none; white-space: nowrap; }
+.kn-legal__table { overflow-x: auto; margin: 0 0 1rem; }
+.kn-legal__table table { width: 100%; border-collapse: collapse; font-size: .93rem; }
+.kn-legal__table th, .kn-legal__table td { border: 1px solid var(--kn-border); padding: .6rem .75rem; text-align: left; vertical-align: top; }
+.kn-legal__table th { background: var(--kn-cream); color: var(--kn-navy); }
+.kn-legal__form { padding: 1.2rem 1.4rem; border: 1.5px dashed var(--kn-navy-muted); border-radius: var(--r-card); background: var(--kn-white); }
