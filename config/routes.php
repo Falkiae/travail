@@ -10,6 +10,12 @@ return [
     'GET /admin/login'                => ['AdminController', 'loginForm'],
     'POST /admin/login'               => ['AdminController', 'loginPost'],
     'GET /admin/logout'               => ['AdminController', 'logout'],
+    'GET /admin/account'              => ['AccountController', 'index'],
+    'POST /admin/account'             => ['AccountController', 'update'],
+    'GET /admin/forgot'               => ['AccountController', 'forgotForm'],
+    'POST /admin/forgot'              => ['AccountController', 'forgotPost'],
+    'GET /admin/reset'                => ['AccountController', 'resetForm'],
+    'POST /admin/reset'               => ['AccountController', 'resetPost'],
 
     'POST /admin/pages/seed'           => ['PageController', 'seed'],
     'GET /admin/pages'                => ['PageController', 'index'],

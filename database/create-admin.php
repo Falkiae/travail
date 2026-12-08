@@ -2,7 +2,8 @@
 <?php
 define('ROOT_PATH', dirname(__DIR__));
 define('CONFIG_PATH', ROOT_PATH . '/config');
-require_once CONFIG_PATH . '/config.php';
+if (is_file(CONFIG_PATH . '/config.local.php')) require_once CONFIG_PATH . '/config.local.php';
+@require_once CONFIG_PATH . '/config.php';
 
 if (PHP_SAPI !== 'cli') {
     die('Ce script ne peut être exécuté qu\'en ligne de commande.');

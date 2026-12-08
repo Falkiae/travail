@@ -30,7 +30,7 @@ try { $__newMessages = (int) \App\Core\Database::getInstance()->query("SELECT CO
     <a href="/admin/settings">Réglages</a>
     <a href="/admin/error-logs">Erreurs 404</a>
   </nav>
-  <div class="sidebar-footer"><a href="/admin/logout">Déconnexion</a></div>
+  <div class="sidebar-footer"><a href="/admin/account">Mon compte</a> · <a href="/admin/logout">Déconnexion</a></div>
 </aside>
 <?php endif; ?>
 <main class="admin-main">

@@ -63,8 +63,116 @@ class Auth
         $_SESSION['user_email'] = $user['email'];
         $_SESSION['user_role']  = $user['role'];
         $_SESSION['logged_in']  = true;
+        $_SESSION['login_at']   = microtime(true);
 
         return true;
+    }
+
+    /** Date (timestamp) avant laquelle les sessions de cet utilisateur ne sont plus valables. */
+    private static function sessionEpoch(int $userId): float
+    {
+        try {
+            $st = Database::getInstance()->prepare("SELECT `value` FROM kn_settings WHERE `key` = ? LIMIT 1");
+            $st->execute(array('auth_epoch_' . $userId));
+            return (float) $st->fetchColumn();
+        } catch (\Throwable $e) {
+            return 0.0;
+        }
+    }
+
+    /** Déconnecte toutes les sessions de l'utilisateur (sauf la session en cours si $keepCurrent). */
+    public static function revokeSessions(int $userId, bool $keepCurrent = true): void
+    {
+        $now = microtime(true);
+        try {
+            Database::getInstance()->prepare("INSERT INTO kn_settings (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = ?")
+                ->execute(array('auth_epoch_' . $userId, sprintf('%.4f', $now), sprintf('%.4f', $now)));
+        } catch (\Throwable $e) {}
+        if ($keepCurrent && !empty($_SESSION['user_id']) && (int) $_SESSION['user_id'] === $userId) {
+            session_regenerate_id(true);
+            $_SESSION['login_at'] = $now + 0.001;
+        }
+    }
+
+    /** Valide un mot de passe : 8 caractères minimum. Renvoie un message d'erreur ou ''. */
+    public static function passwordError(string $pw): string
+    {
+        if (mb_strlen($pw) < 8) return 'Le mot de passe doit contenir au moins 8 caractères.';
+        if (mb_strlen($pw) > 200) return 'Le mot de passe est trop long.';
+        return '';
+    }
+
+    public static function setPassword(int $userId, string $pw): void
+    {
+        Database::getInstance()->prepare('UPDATE kn_users SET password_hash = ? WHERE id = ?')
+            ->execute(array(password_hash($pw, PASSWORD_DEFAULT), $userId));
+    }
+
+    // ── Mot de passe oublié ─────────────────────────────────────
+    private static function ensureResets(\PDO $pdo): void
+    {
+        $pdo->exec("CREATE TABLE IF NOT EXISTS `kn_password_resets` (
+            `id` int NOT NULL AUTO_INCREMENT,
+            `user_id` int NOT NULL,
+            `token_hash` char(64) NOT NULL,
+            `ip` varchar(45) NOT NULL DEFAULT '',
+            `expires_at` datetime NOT NULL,
+            `used_at` datetime DEFAULT NULL,
+            `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (`id`),
+            UNIQUE KEY `uniq_token` (`token_hash`)
+          ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    }
+
+    /** Crée un jeton (30 min, usage unique). Renvoie [token, email] ou null (compte inconnu / trop de demandes). */
+    public static function createResetToken(string $email): ?array
+    {
+        try {
+            $pdo = Database::getInstance();
+            self::ensureResets($pdo);
+            // Limite : 3 demandes par heure et par adresse IP
+            $st = $pdo->prepare('SELECT COUNT(*) FROM kn_password_resets WHERE ip = ? AND created_at > ?');
+            $st->execute(array(self::ip(), date('Y-m-d H:i:s', time() - 3600)));
+            if ((int) $st->fetchColumn() >= 3) return null;
+            $st = $pdo->prepare('SELECT id, email FROM kn_users WHERE email = ? LIMIT 1');
+            $st->execute(array(strtolower(trim($email))));
+            $user = $st->fetch(\PDO::FETCH_ASSOC);
+            if (!$user) {
+                $pdo->prepare('INSERT INTO kn_password_resets (user_id, token_hash, ip, expires_at, used_at, created_at) VALUES (0, ?, ?, ?, ?, ?)')
+                    ->execute(array(hash('sha256', random_bytes(32)), self::ip(), date('Y-m-d H:i:s'), date('Y-m-d H:i:s'), date('Y-m-d H:i:s')));
+                return null;
+            }
+            $token = bin2hex(random_bytes(32));
+            $pdo->prepare('UPDATE kn_password_resets SET used_at = ? WHERE user_id = ? AND used_at IS NULL')->execute(array(date('Y-m-d H:i:s'), $user['id']));
+            $pdo->prepare('INSERT INTO kn_password_resets (user_id, token_hash, ip, expires_at, created_at) VALUES (?, ?, ?, ?, ?)')
+                ->execute(array($user['id'], hash('sha256', $token), self::ip(), date('Y-m-d H:i:s', time() + 1800), date('Y-m-d H:i:s')));
+            return array($token, $user['email']);
+        } catch (\Throwable $e) {
+            error_log('[Keepnew] Réinitialisation mot de passe : ' . $e->getMessage());
+            return null;
+        }
+    }
+
+    /** Renvoie l'id utilisateur si le jeton est valide (non expiré, non utilisé), sinon 0. */
+    public static function checkResetToken(string $token): int
+    {
+        if (!preg_match('/^[a-f0-9]{64}$/', $token)) return 0;
+        try {
+            $pdo = Database::getInstance();
+            self::ensureResets($pdo);
+            $st = $pdo->prepare('SELECT user_id FROM kn_password_resets WHERE token_hash = ? AND used_at IS NULL AND expires_at > ? AND user_id > 0 LIMIT 1');
+            $st->execute(array(hash('sha256', $token), date('Y-m-d H:i:s')));
+            return (int) $st->fetchColumn();
+        } catch (\Throwable $e) {
+            return 0;
+        }
+    }
+
+    public static function consumeResetToken(string $token): void
+    {
+        try {
+            Database::getInstance()->prepare('UPDATE kn_password_resets SET used_at = ? WHERE token_hash = ?')->execute(array(date('Y-m-d H:i:s'), hash('sha256', $token)));
+        } catch (\Throwable $e) {}
     }
 
     public static function logout(): void
@@ -79,7 +187,16 @@ class Auth
 
     public static function isLoggedIn(): bool
     {
-        return !empty($_SESSION['logged_in']) && $_SESSION['logged_in'] === true;
+        if (empty($_SESSION['logged_in']) || $_SESSION['logged_in'] !== true) return false;
+        // Session révoquée (mot de passe changé ailleurs) ?
+        static $checked = null;
+        if ($checked === null) {
+            $uid = isset($_SESSION['user_id']) ? (int) $_SESSION['user_id'] : 0;
+            $epoch = $uid ? self::sessionEpoch($uid) : 0;
+            $checked = !($epoch > 0 && (float) ($_SESSION['login_at'] ?? 0) <= $epoch);
+            if (!$checked) { $_SESSION = []; }
+        }
+        return $checked;
     }
 
     public static function requireLogin(): void
