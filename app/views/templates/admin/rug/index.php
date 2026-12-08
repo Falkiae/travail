@@ -163,17 +163,27 @@ $txtLabels = array(
       <div class="form-group" style="max-width:320px"><label>Envoi</label>
         <select name="txt[mail_enabled]"><option value="1"<?= $cfg['txt']['mail_enabled'] === '1' ? ' selected' : '' ?>>Activé</option><option value="0"<?= $cfg['txt']['mail_enabled'] === '0' ? ' selected' : '' ?>>Désactivé</option></select></div>
       <div class="form-group"><label>Objet</label><input type="text" name="txt[mail_subject]" value="<?= $h($cfg['txt']['mail_subject']) ?>" maxlength="200" data-mail-subject></div>
-      <div class="form-group"><label>Message</label><textarea name="txt[mail_body]" rows="18" data-mail-body style="font-family:inherit;line-height:1.5"><?= $h($cfg['txt']['mail_body']) ?></textarea></div>
+      <div class="form-group"><label>Message</label><textarea name="txt[mail_body]" rows="18" data-mail-body style="font-family:ui-monospace,Menlo,monospace;font-size:.85rem;line-height:1.55"><?= $h($cfg['txt']['mail_body']) ?></textarea></div>
+      <div class="rg-howto">
+        <strong>Mise en forme</strong> : l'e-mail est envoyé dans le gabarit Keepnew (bandeau bleu nuit, carte blanche, pied de page).
+        <ul>
+          <li><b>Texte simple</b> : une ligne vide = nouveau paragraphe, une ligne qui commence par <code>- </code> = liste à puces, <code>**texte**</code> = gras.</li>
+          <li><b>HTML</b> : vous pouvez aussi écrire directement du HTML (<code>&lt;p&gt;</code>, <code>&lt;strong&gt;</code>, <code>&lt;a href="…"&gt;</code>, <code>&lt;h2&gt;</code>, <code>&lt;img&gt;</code>…). Il est alors utilisé tel quel, avec des styles en ligne de préférence (<code>style="color:#A15D69"</code>).</li>
+          <li><code>{recapitulatif}</code> seul sur sa ligne affiche l'encadré crème avec les tapis, le total, le jour de passage et l'adresse.</li>
+        </ul>
+      </div>
       <p class="ca-help" style="margin-bottom:.5rem">Champs remplis automatiquement (cliquez pour insérer à l'endroit du curseur) :</p>
       <div class="rg-vars">
-        <?php foreach (array('{prenom}' => 'Prénom', '{nom}' => 'Nom complet', '{tapis}' => 'Liste des tapis et prix', '{total}' => 'Total TVAC', '{passage}' => 'Jour et créneau', '{adresse}' => "Adresse d'enlèvement", '{telephone}' => 'Téléphone', '{remarques}' => 'Remarques du client') as $vk => $vl): ?>
+        <?php foreach (array('{recapitulatif}' => 'Encadré récapitulatif', '{prenom}' => 'Prénom', '{nom}' => 'Nom complet', '{tapis}' => 'Liste des tapis et prix', '{total}' => 'Total TVAC', '{passage}' => 'Jour et créneau', '{adresse}' => "Adresse d'enlèvement", '{telephone}' => 'Téléphone', '{remarques}' => 'Remarques du client') as $vk => $vl): ?>
         <button type="button" class="btn btn-secondary btn-sm" data-var="<?= $h($vk) ?>" title="<?= $h($vl) ?>"><?= $h($vk) ?> <small>· <?= $h($vl) ?></small></button>
         <?php endforeach; ?>
       </div>
     </div>
     <div class="card">
       <div class="card-title">Aperçu avec un exemple</div>
-      <div class="rg-mail"><p class="rg-mail__subj" data-mail-prev-subj></p><pre class="rg-mail__body" data-mail-prev></pre></div>
+      <div class="rg-mail"><p class="rg-mail__subj" data-mail-prev-subj></p><iframe class="rg-mail__frame" data-mail-frame title="Aperçu de l'e-mail" sandbox=""></iframe></div>
+      <div class="rg-test-row"><button type="button" class="btn btn-secondary" data-mail-test>M'envoyer un e-mail de test</button><span class="rg-test-msg" data-mail-test-msg></span></div>
+      <p class="ca-help" style="margin:.5rem 0 0">L'aperçu et le test utilisent le texte affiché ci-dessus, même avant l'enregistrement. Le test part vers l'adresse qui reçoit les notifications (Réglages).</p>
     </div>
   </section>
 
@@ -211,7 +221,12 @@ $txtLabels = array(
 .rg-vars small { font-weight: 400; opacity: .7; }
 .rg-mail { border: 1px solid var(--color-border); border-radius: 8px; background: #fff; }
 .rg-mail__subj { margin: 0; padding: .7rem 1rem; border-bottom: 1px solid var(--color-border); font-weight: 700; }
-.rg-mail__body { margin: 0; padding: 1rem; white-space: pre-wrap; font-family: inherit; font-size: .9rem; line-height: 1.55; }
+.rg-mail__frame { display: block; width: 100%; height: 720px; border: 0; border-radius: 0 0 8px 8px; background: #F7F4EC; }
+.rg-howto { font-size: .85rem; color: var(--color-muted); background: rgba(0,0,0,.025); border-radius: 8px; padding: .75rem 1rem; margin: -.25rem 0 1rem; line-height: 1.55; }
+.rg-howto ul { margin: .35rem 0 0; padding-left: 1.1rem; }
+.rg-howto code { font-size: .8rem; background: rgba(0,0,0,.05); padding: 0 .25rem; border-radius: 3px; }
+.rg-test-row { display: flex; align-items: center; gap: .75rem; margin-top: .9rem; flex-wrap: wrap; }
+.rg-test-msg { font-size: .875rem; }
 .ca-savebar { position: sticky; bottom: 0; padding: .9rem 0; background: var(--color-bg, #fff); border-top: 1px solid var(--color-border); margin-top: 1rem; z-index: 5; }
 </style>
 <script>
@@ -270,10 +285,27 @@ $txtLabels = array(
       el.value = el.value.slice(0, a) + v + el.value.slice(z); el.focus(); el.selectionStart = el.selectionEnd = a + v.length; mailPrev();
     });
   });
-  var demo = { '{prenom}': 'Marie', '{nom}': 'Marie Dupont', '{tapis}': '- Tapis 1 : 200 × 290 cm (5,80 m²) : 144 €', '{total}': '144 €', '{passage}': 'Jeudi 17 décembre 2026, 12 h – 16 h', '{adresse}': 'Rue de la Station 12, 4600 Visé', '{telephone}': '0470 12 34 56', '{remarques}': 'Tapis en laine, une tache de café' };
-  function fill(t) { return t.replace(/\{[a-z]+\}/g, function (m) { return demo[m] !== undefined ? demo[m] : m; }); }
-  function mailPrev() { form.querySelector('[data-mail-prev-subj]').textContent = fill(ms.value); form.querySelector('[data-mail-prev]').textContent = fill(mb.value); }
+  var frame = form.querySelector('[data-mail-frame]'), pt = null, pseq = 0;
+  function draft() { var fd = new FormData(); fd.append('mail_subject', ms.value); fd.append('mail_body', mb.value); fd.append('csrf_token', form.querySelector('[name="csrf_token"]').value); return fd; }
+  function mailPrev() {
+    clearTimeout(pt);
+    pt = setTimeout(function () {
+      var id = ++pseq;
+      fetch('/admin/rug/mail-preview', { method: 'POST', body: draft(), credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+        if (id !== pseq) return;
+        form.querySelector('[data-mail-prev-subj]').textContent = j.subject || '';
+        frame.srcdoc = j.html || '';
+      }).catch(function () {});
+    }, 300);
+  }
   mb.addEventListener('input', mailPrev); ms.addEventListener('input', mailPrev); mailPrev();
+  var tb = form.querySelector('[data-mail-test]'), tm = form.querySelector('[data-mail-test-msg]');
+  tb.addEventListener('click', function () {
+    tb.disabled = true; tm.textContent = 'Envoi…'; tm.style.color = '';
+    fetch('/admin/rug/mail-test', { method: 'POST', body: draft(), credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+      tm.textContent = j.ok ? j.message : j.error; tm.style.color = j.ok ? '#3E7C4F' : '#B3453E';
+    }).catch(function () { tm.textContent = 'Erreur réseau.'; tm.style.color = '#B3453E'; }).then(function () { tb.disabled = false; });
+  });
 
   var seq = Date.now();
   function wire(item) {

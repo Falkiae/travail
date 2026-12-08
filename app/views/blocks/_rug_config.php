@@ -48,7 +48,7 @@ function knRugDefaultConfig(): array
             // E-mail de confirmation envoyé au client
             'mail_enabled' => '1',
             'mail_subject' => "Votre demande d'enlèvement de tapis est bien reçue",
-            'mail_body'    => "Bonjour {prenom},\n\nMerci pour votre confiance ! Nous avons bien reçu votre demande de nettoyage de tapis.\n\nRécapitulatif :\n{tapis}\nTotal TVAC : {total}\n\nEnlèvement souhaité : {passage}\nAdresse : {adresse}\n\nNous vous contactons rapidement pour confirmer ce passage.\n\nRappel : votre présence est requise lors de l'enlèvement et de la remise du tapis. En cas d'absence, des frais de déplacement seront facturés, conformément à nos conditions générales.\n\nBon à savoir :\n- Le plastique d'emballage n'est pas adapté à la conservation de votre tapis : déballez-le au maximum 3 semaines après le traitement.\n- Pas de garantie de résultat pour les taches d'urine, de café ou de vin.\n\nUne question ? Répondez simplement à cet e-mail ou appelez-nous au +32 (0)4 55 13 84 19.\n\nÀ bientôt,\nL'équipe Keepnew",
+            'mail_body'    => "Bonjour {prenom},\n\nMerci pour votre confiance ! Nous avons bien reçu votre demande de nettoyage de tapis.\n\n{recapitulatif}\n\nNous vous contactons rapidement pour **confirmer ce passage**.\n\n**Rappel :** votre présence est requise lors de l'enlèvement et de la remise du tapis. En cas d'absence, des frais de déplacement seront facturés, conformément à nos conditions générales.\n\n**Bon à savoir**\n- Le plastique d'emballage n'est pas adapté à la conservation de votre tapis : déballez-le au maximum 3 semaines après le traitement.\n- Pas de garantie de résultat pour les taches d'urine, de café ou de vin.\n\nUne question ? Répondez simplement à cet e-mail ou appelez-nous.\n\nÀ bientôt,\nL'équipe Keepnew",
         ),
     );
 }
@@ -217,6 +217,98 @@ function knRugMonth(int $m, bool $short = false): string
     $l = array(1 => 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre');
     $s = array(1 => 'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.');
     return $short ? $s[$m] : $l[$m];
+}
+
+/**
+ * E-mail de confirmation client : objet, version HTML aux couleurs Keepnew et version texte.
+ * Le message accepte du texte simple (lignes vides = paragraphes, « - » = liste, **gras**)
+ * ou du HTML. Les valeurs saisies par le client sont toujours échappées.
+ *
+ * $v : prenom, nom, rugs [[libellé, prix]], total, passage, adresse, telephone, remarques
+ * $id : site, phone, url
+ */
+function knRugMail(array $cfg, array $v, array $id): array
+{
+    $esc = function ($x) { return htmlspecialchars((string) $x, ENT_QUOTES, 'UTF-8'); };
+    $navy = '#24355C'; $cream = '#F7F4EC'; $rose = '#EFC6CB'; $rose6 = '#A15D69'; $muted = '#6E7891'; $border = '#E4DECF';
+
+    $rugsTxt = array(); $rugsHtml = '';
+    foreach ($v['rugs'] as $r) {
+        $rugsTxt[] = '- ' . $r[0] . ' : ' . $r[1];
+        $rugsHtml .= '<tr><td style="padding:6px 0;color:' . $navy . ';font-size:15px">' . $esc($r[0]) . '</td><td align="right" style="padding:6px 0;color:' . $navy . ';font-size:15px;white-space:nowrap">' . $esc($r[1]) . '</td></tr>';
+    }
+    $plain = array(
+        '{prenom}' => $v['prenom'], '{nom}' => $v['nom'], '{tapis}' => implode("\n", $rugsTxt), '{total}' => $v['total'],
+        '{passage}' => $v['passage'], '{adresse}' => $v['adresse'], '{telephone}' => $v['telephone'], '{remarques}' => $v['remarques'],
+        '{recapitulatif}' => "Récapitulatif\n" . implode("\n", $rugsTxt) . "\nTotal TVAC : " . $v['total'] . "\n\nEnlèvement souhaité : " . $v['passage'] . "\nAdresse : " . $v['adresse'],
+    );
+    $recap = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:' . $cream . ';border-radius:12px;margin:6px 0 18px"><tr><td style="padding:18px 20px">'
+        . '<p style="margin:0 0 8px;font-size:11px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:' . $rose6 . '">Votre demande</p>'
+        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' . $rugsHtml
+        . '<tr><td style="padding:10px 0 0;border-top:1px solid ' . $border . ';font-weight:bold;color:' . $navy . ';font-size:15px">Total TVAC</td><td align="right" style="padding:10px 0 0;border-top:1px solid ' . $border . ';font-family:Georgia,serif;font-size:22px;font-weight:bold;color:' . $navy . '">' . $esc($v['total']) . '</td></tr></table>'
+        . '<p style="margin:14px 0 0;font-size:14px;line-height:1.6;color:' . $navy . '"><strong>Enlèvement souhaité :</strong> ' . $esc($v['passage']) . '<br><strong>Adresse :</strong> ' . $esc($v['adresse']) . '</p>'
+        . '</td></tr></table>';
+    $html = array(
+        '{prenom}' => $esc($v['prenom']), '{nom}' => $esc($v['nom']), '{total}' => $esc($v['total']), '{passage}' => $esc($v['passage']),
+        '{adresse}' => $esc($v['adresse']), '{telephone}' => $esc($v['telephone']), '{remarques}' => nl2br($esc($v['remarques'])),
+        '{tapis}' => '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' . $rugsHtml . '</table>',
+        '{recapitulatif}' => $recap,
+    );
+
+    $body = str_replace(array("\r\n", "\r"), "\n", (string) $cfg['txt']['mail_body']);
+    $pStyle = 'margin:0 0 16px;font-size:15px;line-height:1.65;color:' . $navy;
+    if (preg_match('/<\/?(p|br|div|table|strong|b|em|a|ul|ol|li|h[1-6]|span|img)\b/i', $body)) {
+        // HTML saisi dans l'admin : utilisé tel quel (contenu de confiance), champs client échappés
+        $content = strtr($body, $html);
+        $text = strtr($body, $plain);
+        $text = preg_replace('/<br\s*\/?>/i', "\n", $text);
+        $text = preg_replace('/<\/(p|div|h[1-6]|li|tr)>/i', "\n", $text);
+        $text = html_entity_decode(strip_tags($text), ENT_QUOTES, 'UTF-8');
+    } else {
+        // Texte simple mis en forme : paragraphes, listes « - », **gras**
+        $content = '';
+        foreach (preg_split('/\n\s*\n/', trim($body)) as $para) {
+            $para = trim($para);
+            if ($para === '') continue;
+            if (isset($html[$para])) { $content .= $html[$para]; continue; } // champ seul (ex. {recapitulatif})
+            $lines = explode("\n", $para); $buf = ''; $list = '';
+            foreach ($lines as $ln) {
+                $e = preg_replace('/\*\*(.+?)\*\*/u', '<strong>$1</strong>', $esc($ln));
+                $e = strtr($e, $html);
+                if (preg_match('/^\s*[-•]\s+(.*)$/u', $e, $m)) { $list .= '<li style="margin:0 0 6px">' . $m[1] . '</li>'; continue; }
+                if ($list !== '') { $buf .= '<ul style="margin:0 0 16px;padding-left:20px;font-size:15px;line-height:1.6;color:' . $navy . '">' . $list . '</ul>'; $list = ''; }
+                $buf .= ($buf !== '' && substr($buf, -5) !== '</ul>' ? '<br>' : '') . $e;
+            }
+            if ($list !== '') $buf .= '<ul style="margin:0 0 16px;padding-left:20px;font-size:15px;line-height:1.6;color:' . $navy . '">' . $list . '</ul>';
+            $content .= preg_match('/^<(ul|table)/', $buf) ? $buf : (strpos($buf, '<ul') !== false ? '<div style="' . $pStyle . '">' . $buf . '</div>' : '<p style="' . $pStyle . '">' . $buf . '</p>');
+        }
+        $text = str_replace('**', '', strtr($body, $plain));
+    }
+
+    $site = $id['site'] !== '' ? $id['site'] : 'Keepnew';
+    $foot = $esc($site) . ($id['phone'] !== '' ? ' · ' . $esc($id['phone']) : '') . ($id['url'] !== '' ? ' · <a href="' . $esc($id['url']) . '" style="color:' . $muted . '">' . $esc(preg_replace('#^https?://#', '', $id['url'])) . '</a>' : '');
+    $subject = strtr((string) $cfg['txt']['mail_subject'], $plain);
+    $page = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' . $esc($subject) . '</title></head>'
+        . '<body style="margin:0;padding:0;background:' . $cream . '">'
+        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:' . $cream . '"><tr><td align="center" style="padding:28px 12px">'
+        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;font-family:Helvetica,Arial,sans-serif">'
+        . '<tr><td style="background:' . $navy . ';border-radius:14px 14px 0 0;padding:26px 32px;text-align:center">'
+        . '<span style="font-family:Georgia,\'Times New Roman\',serif;font-size:24px;letter-spacing:7px;color:' . $cream . '">KEEPNEW</span>'
+        . '<div style="width:40px;height:3px;background:' . $rose . ';margin:12px auto 0;border-radius:2px"></div></td></tr>'
+        . '<tr><td style="background:#ffffff;padding:32px 32px 18px;border-left:1px solid ' . $border . ';border-right:1px solid ' . $border . ';color:' . $navy . ';font-size:15px;line-height:1.65">' . $content . '</td></tr>'
+        . '<tr><td style="background:#ffffff;border:1px solid ' . $border . ';border-top:0;border-radius:0 0 14px 14px;padding:0 32px 26px">'
+        . '<p style="margin:0;padding-top:16px;border-top:1px solid ' . $border . ';font-size:12px;line-height:1.6;color:' . $muted . ';text-align:center">' . $foot . '</p></td></tr>'
+        . '</table></td></tr></table></body></html>';
+
+    return array('subject' => $subject, 'html' => $page, 'text' => trim(preg_replace("/\n{3,}/", "\n\n", $text)));
+}
+
+/** Valeurs d'exemple pour l'aperçu et l'e-mail de test dans l'admin. */
+function knRugMailDemo(): array
+{
+    return array('prenom' => 'Marie', 'nom' => 'Marie Dupont', 'rugs' => array(array('200 × 290 cm (5,80 m²)', '144 €'), array('60 × 100 cm (0,60 m²)', '39 €')),
+        'total' => '183 €', 'passage' => 'Jeudi 17 décembre 2026, 12 h – 16 h', 'adresse' => 'Rue de la Station 12, 4600 Visé',
+        'telephone' => '0470 12 34 56', 'remarques' => 'Tapis en laine, une tache de café');
 }
 
 function knRugLines(string $txt): array

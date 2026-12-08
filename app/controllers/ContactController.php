@@ -248,17 +248,13 @@ class ContactController extends BaseController
         // E-mail de confirmation au client (texte modifiable dans Admin › Simulateur tapis)
         if ($cfg['txt']['mail_enabled'] === '1') {
             $first = preg_split('/\s+/u', $name);
-            $vars = array(
-                '{prenom}'    => $first ? $first[0] : $name,
-                '{nom}'       => $name,
-                '{tapis}'     => implode("\n", $lines),
-                '{total}'     => $q['total'] . ' €',
-                '{passage}'   => $when,
-                '{adresse}'   => $address,
-                '{telephone}' => $phone,
-                '{remarques}' => $notes !== '' ? $notes : '—',
-            );
-            $this->mailCustomer($pdo, $email, strtr($cfg['txt']['mail_subject'], $vars), strtr($cfg['txt']['mail_body'], $vars));
+            $rugLabels = array();
+            foreach ($rugs as $i => $r) $rugLabels[] = array(min($r) . ' × ' . max($r) . ' cm (' . number_format($r[0] * $r[1] / 10000, 2, ',', '') . ' m²)', $q['lines'][$i] . ' €');
+            $mail = knRugMail($cfg, array(
+                'prenom' => $first ? $first[0] : $name, 'nom' => $name, 'rugs' => $rugLabels, 'total' => $q['total'] . ' €',
+                'passage' => $when, 'adresse' => $address, 'telephone' => $phone, 'remarques' => $notes !== '' ? $notes : '—',
+            ), $this->mailIdentity($pdo));
+            $this->sendHtmlMail($pdo, $email, $mail['subject'], $mail['html'], $mail['text']);
         }
         $this->reply(true, array('message' => 'ok'));
     }
@@ -268,7 +264,7 @@ class ContactController extends BaseController
     {
         $set = array();
         try {
-            foreach ($pdo->query("SELECT `key`, `value` FROM kn_settings WHERE `key` IN ('contact_notify_email','contact_from_email','site_name')")->fetchAll(\PDO::FETCH_ASSOC) as $r) $set[$r['key']] = (string) $r['value'];
+            foreach ($pdo->query("SELECT `key`, `value` FROM kn_settings WHERE `key` IN ('contact_notify_email','contact_from_email','site_name','footer_phone')")->fetchAll(\PDO::FETCH_ASSOC) as $r) $set[$r['key']] = (string) $r['value'];
         } catch (\Throwable $e) {}
         $site = isset($set['site_name']) && $set['site_name'] !== '' ? $set['site_name'] : 'Keepnew';
         $site = trim(preg_replace('/[\x00-\x1F\x7F"<>]+/u', ' ', $site));
@@ -278,25 +274,36 @@ class ContactController extends BaseController
             $from = 'no-reply@' . ($h !== '' ? $h : 'localhost');
         }
         $to = isset($set['contact_notify_email']) ? trim($set['contact_notify_email']) : '';
-        return array('site' => $site, 'from' => $from, 'notify' => filter_var($to, FILTER_VALIDATE_EMAIL) ? $to : '');
+        $host = preg_replace('/[^a-z0-9.\-]/', '', $this->host());
+        return array('site' => $site, 'from' => $from, 'notify' => filter_var($to, FILTER_VALIDATE_EMAIL) ? $to : '',
+            'phone' => isset($set['footer_phone']) ? trim($set['footer_phone']) : '', 'url' => $host !== '' ? 'https://' . $host : '');
     }
 
-    private function mailCustomer(\PDO $pdo, string $to, string $subject, string $body): bool
+    /** E-mail HTML avec version texte (multipart/alternative). */
+    public function sendHtmlMail(\PDO $pdo, string $to, string $subject, string $html, string $text): bool
     {
         if (!filter_var($to, FILTER_VALIDATE_EMAIL)) return false;
         $id = $this->mailIdentity($pdo);
         $subject = trim(preg_replace('/[\x00-\x1F\x7F]+/u', ' ', $subject));
+        $boundary = 'kn_' . bin2hex(random_bytes(12));
         $headers = array(
             'From: ' . mb_encode_mimeheader($id['site'], 'UTF-8', 'B', "\r\n") . ' <' . $id['from'] . '>',
             'MIME-Version: 1.0',
-            'Content-Type: text/plain; charset=UTF-8',
-            'Content-Transfer-Encoding: 8bit',
+            'Content-Type: multipart/alternative; boundary="' . $boundary . '"',
             'X-Mailer: Keepnew-contact',
         );
         if ($id['notify'] !== '') $headers[] = 'Reply-To: ' . $id['notify'];
-        $body = str_replace(array("\r\n", "\r", "\n"), "\r\n", $body);
+        $nl = function ($t) { return str_replace(array("\r\n", "\r", "\n"), "\r\n", $t); };
+        $body = '--' . $boundary . "\r\n" . "Content-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n"
+              . chunk_split(base64_encode($nl($text)))
+              . '--' . $boundary . "\r\n" . "Content-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n"
+              . chunk_split(base64_encode($html))
+              . '--' . $boundary . "--\r\n";
         return (bool) @mail($to, mb_encode_mimeheader($subject, 'UTF-8', 'B', "\r\n"), $body, implode("\r\n", $headers));
     }
+
+    /** Identité d'envoi, réutilisée par l'admin (aperçu et e-mail de test). */
+    public function identity(\PDO $pdo): array { return $this->mailIdentity($pdo); }
 
     private function notify(\PDO $pdo, string $name, string $email, string $phone, string $subject, string $message, string $page): bool
     {

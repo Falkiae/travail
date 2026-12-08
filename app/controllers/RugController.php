@@ -77,6 +77,46 @@ class RugController extends BaseController
         $this->redirect('/' . ADMIN_PATH . '/rug' . ($tab ? '#' . $tab : ''));
     }
 
+    /** Admin : aperçu HTML de l'e-mail client avec le texte en cours de saisie (non enregistré). */
+    public function mailPreview(): void
+    {
+        $this->requireLogin();
+        $cfg = $this->draftMailConfig();
+        $mail = knRugMail($cfg, knRugMailDemo(), (new ContactController())->identity($this->db()));
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array('subject' => $mail['subject'], 'html' => $mail['html']), JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    /** Admin : envoie l'e-mail (texte en cours) avec un exemple à l'adresse qui reçoit les notifications. */
+    public function mailTest(): void
+    {
+        $this->requireLogin();
+        header('Content-Type: application/json; charset=utf-8');
+        if (!Auth::verifyCsrfToken(isset($_POST['csrf_token']) ? (string) $_POST['csrf_token'] : '')) {
+            echo json_encode(array('ok' => false, 'error' => 'Session expirée : rechargez la page.')); exit;
+        }
+        $pdo = $this->db();
+        $contact = new ContactController();
+        $id = $contact->identity($pdo);
+        if ($id['notify'] === '') {
+            echo json_encode(array('ok' => false, 'error' => "Aucune adresse de notification : renseignez-la dans Réglages › Formulaire de contact.")); exit;
+        }
+        $mail = knRugMail($this->draftMailConfig(), knRugMailDemo(), $id);
+        $ok = $contact->sendHtmlMail($pdo, $id['notify'], '[Test] ' . $mail['subject'], $mail['html'], $mail['text']);
+        echo json_encode($ok ? array('ok' => true, 'message' => 'E-mail de test envoyé à ' . $id['notify'] . '.') : array('ok' => false, 'error' => "L'envoi a échoué (fonction mail du serveur)."), JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    private function draftMailConfig(): array
+    {
+        $cfg = knRugLoad();
+        foreach (array('mail_subject', 'mail_body') as $k) {
+            if (isset($_POST[$k]) && trim((string) $_POST[$k]) !== '') $cfg['txt'][$k] = knRugStr((string) $_POST[$k], $k === 'mail_body' ? 5000 : 1200);
+        }
+        return $cfg;
+    }
+
     /** Public : GET /tapis/prix?r=LxW,LxW → prix calculés (aucune donnée de grille). */
     public function quote(): void
     {

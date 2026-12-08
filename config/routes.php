@@ -83,6 +83,8 @@ return [
 
     'GET /admin/rug'                            => ['RugController', 'index'],
     'POST /admin/rug'                           => ['RugController', 'update'],
+    'POST /admin/rug/mail-preview'              => ['RugController', 'mailPreview'],
+    'POST /admin/rug/mail-test'                 => ['RugController', 'mailTest'],
     'GET /tapis/prix'                           => ['RugController', 'quote'],
 
     'GET /admin/redirections'                   => ['RedirectionController', 'index'],
