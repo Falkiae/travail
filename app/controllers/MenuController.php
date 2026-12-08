@@ -45,7 +45,7 @@ class MenuController extends BaseController
             $this->redirect('/' . ADMIN_PATH . '/menus/new');
         }
 
-        if (!in_array($location, array('header', 'footer'), true)) {
+        if (!in_array($location, array('header', 'footer', 'footer_legal'), true)) {
             $location = 'header';
         }
         if (!in_array($lang, array('fr', 'nl'), true)) {
@@ -122,7 +122,7 @@ class MenuController extends BaseController
 
         $name     = trim(isset($_POST['name']) ? $_POST['name'] : '');
         $location = isset($_POST['location']) ? $_POST['location'] : 'header';
-        if (!in_array($location, array('header', 'footer'), true)) {
+        if (!in_array($location, array('header', 'footer', 'footer_legal'), true)) {
             $location = 'header';
         }
         if ($name === '') {

@@ -609,3 +609,26 @@ if (!function_exists('knReviewStats')) {
         return $text;
     }
 }
+
+if (!function_exists('knSettings')) {
+    /** Tous les réglages (kn_settings), lus une seule fois par page. */
+    function knSettings(): array
+    {
+        static $s = null;
+        if ($s !== null) return $s;
+        $s = array();
+        try { foreach (\App\Core\Database::getInstance()->query("SELECT `key`, `value` FROM kn_settings")->fetchAll(\PDO::FETCH_ASSOC) as $r) $s[$r['key']] = (string) $r['value']; } catch (\Throwable $e) {}
+        return $s;
+    }
+    /** Menus d'un emplacement (footer, footer_legal…). */
+    function knMenus(string $location, string $lang = 'fr'): array
+    {
+        $out = array();
+        try {
+            $st = \App\Core\Database::getInstance()->prepare("SELECT name, items FROM kn_menus WHERE location = ? AND lang = ? ORDER BY id");
+            $st->execute(array($location, $lang));
+            foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $r) { $i = json_decode((string) $r['items'], true); $out[] = array('name' => $r['name'], 'items' => is_array($i) ? $i : array()); }
+        } catch (\Throwable $e) {}
+        return $out;
+    }
+}

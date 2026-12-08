@@ -36,7 +36,8 @@
         <label for="menu_location">Emplacement</label>
         <select id="menu_location" name="location">
           <option value="header" <?= $menu['location'] === 'header' ? 'selected' : '' ?>>Header</option>
-          <option value="footer" <?= $menu['location'] === 'footer' ? 'selected' : '' ?>>Footer</option>
+          <option value="footer" <?= $menu['location'] === 'footer' ? 'selected' : '' ?>>Footer (colonne)</option>
+          <option value="footer_legal" <?= $menu['location'] === 'footer_legal' ? 'selected' : '' ?>>Footer : liens légaux (barre du bas)</option>
         </select>
       </div>
     </div>

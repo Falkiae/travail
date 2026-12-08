@@ -332,7 +332,34 @@ function s(array $settings, string $key, string $default = ''): string {
         <input type="text" id="footer_legal_text" name="footer_legal_text" value="<?= s($settings, 'footer_legal_text') ?>" placeholder="Tous droits réservés.">
       </div>
     </div>
-    <p class="help-text">Les listes de liens (Services, Zones, etc.) se gèrent dans <a href="/admin/menus">Menus</a> en créant des menus avec l'emplacement « Footer ». Nommez-les <code>Services</code>, <code>Zones</code>, ou <code>Légal</code>.</p>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="footer_company">Société (bas de page)</label>
+        <input type="text" id="footer_company" name="footer_company" value="<?= s($settings, 'footer_company', 'Keepnew SRL') ?>">
+      </div>
+      <div class="form-group">
+        <label for="footer_vat">N° d'entreprise (BCE)</label>
+        <input type="text" id="footer_vat" name="footer_vat" value="<?= s($settings, 'footer_vat', 'BE 1009.875.116') ?>">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="footer_address">Adresse affichée <small style="font-weight:400;opacity:.6">(vide = adresse des données d'entreprise)</small></label>
+        <input type="text" id="footer_address" name="footer_address" value="<?= s($settings, 'footer_address') ?>" placeholder="Atelier : Rue des Cyclistes Frontières 24, 4600 Visé">
+      </div>
+      <div class="form-group">
+        <label for="footer_hours">Horaires <small style="font-weight:400;opacity:.6">(facultatif, une ligne par plage)</small></label>
+        <textarea id="footer_hours" name="footer_hours" rows="2" placeholder="Lun–Sam : 8 h – 19 h"><?= s($settings, 'footer_hours') ?></textarea>
+      </div>
+    </div>
+    <div class="form-group">
+      <label style="display:flex; align-items:center; gap:.75rem; cursor:pointer; font-weight:600;">
+        <input type="hidden" name="footer_show_rating" value="0">
+        <input type="checkbox" name="footer_show_rating" value="1" <?= ($settings['footer_show_rating'] ?? '1') === '1' ? 'checked' : '' ?> style="width:1.25rem;height:1.25rem;">
+        Afficher la note Google sous le logo
+      </label>
+    </div>
+    <p class="help-text">E-mail, WhatsApp et réseaux sociaux reprennent les champs déjà présents plus haut (un réseau sans lien n'est pas affiché). Les colonnes de liens se gèrent dans <a href="/admin/menus">Menus</a> avec l'emplacement « Footer (colonne) » (une colonne par menu, son nom sert de titre). Les liens de la barre du bas (CGV, confidentialité…) : emplacement « Footer : liens légaux ».</p>
   </div>
 
   <!-- Barre de réassurance -->

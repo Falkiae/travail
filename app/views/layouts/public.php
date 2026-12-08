@@ -380,61 +380,83 @@ $__tbText = function ($t) { return preg_replace('/\*\*(.+?)\*\*/u', '<b>$1</b>',
 
 <!-- ── Footer ───────────────────────────────────────────────── -->
 <?php
+$__fs            = knSettings();
+$__fg            = function ($k, $d = '') use ($__fs) { return isset($__fs[$k]) && trim($__fs[$k]) !== '' ? trim($__fs[$k]) : $d; };
 $__footerMenus   = isset($footer_menus) && is_array($footer_menus) ? $footer_menus : [];
-$__footerTag     = isset($footer_tagline) && $footer_tagline ? $footer_tagline : 'Service de nettoyage professionnel à domicile ou en atelier. Liège · Namur · Bruxelles · Luxembourg.';
+$__footerTag     = isset($footer_tagline) && $footer_tagline ? $footer_tagline : 'Nettoyage professionnel à domicile et en atelier : canapés, matelas, véhicules, tapis et terrasses. Liège, Namur, Luxembourg et Bruxelles.';
 $__footerPhone   = isset($footer_phone) && $footer_phone ? $footer_phone : '+32 (0)4 55 13 84 19';
 $__footerLegalTx = isset($footer_legal_text) && $footer_legal_text ? $footer_legal_text : 'Tous droits réservés.';
 $__siteName      = isset($site_name) && $site_name ? $site_name : 'Keepnew';
+$__fEmail        = $__fg('business_email', 'info@keepnew.be');
+$__fWa           = preg_replace('/[^0-9]/', '', $__fg('whatsapp_number'));
+$__fAddr         = $__fg('footer_address', trim($__fg('business_street') . ($__fg('business_street') !== '' ? ', ' : '') . trim($__fg('business_postal_code') . ' ' . $__fg('business_city'))));
+$__fHours        = $__fg('footer_hours');
+$__fCompany      = $__fg('footer_company', 'Keepnew SRL');
+$__fVat          = $__fg('footer_vat', 'BE 1009.875.116');
+$__fLogo         = isset($logo_light_url) && $logo_light_url ? $logo_light_url : '';
+$__fRev          = knReviewStats(isset($reviews) ? $reviews : null);
+if ($__fRev['note'] === null) { $__fRev['note'] = '4,9'; } if (!$__fRev['avis']) { $__fRev['avis'] = 159; }
+$__fShowRate     = $__fg('footer_show_rating', '1') === '1' && $__fRev['note'] !== null;
+$__fSocial       = array();
+foreach (array('facebook' => 'Facebook', 'instagram' => 'Instagram', 'linkedin' => 'LinkedIn', 'twitter' => 'X') as $__sk => $__sl) { $__u = $__fg('social_' . $__sk); if ($__u !== '') $__fSocial[$__sk] = array($__sl, $__u); }
+$__fSocIco = array(
+  'facebook'  => '<path d="M14 8.5h2.5V5.2H14c-2.3 0-3.8 1.6-3.8 3.9v1.8H8v3.3h2.2V21h3.3v-6.8h2.6l.5-3.3h-3.1V9.4c0-.5.3-.9.5-.9z" fill="currentColor"/>',
+  'instagram' => '<rect x="3.5" y="3.5" width="17" height="17" rx="4.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3.8" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor"/>',
+  'linkedin'  => '<path d="M5 9h3v10H5zM6.5 4.3a1.7 1.7 0 1 1 0 3.4 1.7 1.7 0 0 1 0-3.4zM10.3 9h2.9v1.4c.4-.8 1.4-1.6 2.9-1.6 3.1 0 3.6 2 3.6 4.6V19h-3v-4.9c0-1.2 0-2.6-1.6-2.6s-1.8 1.2-1.8 2.5v5h-3z" fill="currentColor"/>',
+  'twitter'   => '<path d="M4 4h4.3l4 5.6L17 4h2.8l-6.3 7.3L20 20h-4.3l-4.3-6-5.2 6H3.4l6.8-7.8z" fill="currentColor"/>',
+);
+$__fLegal = knMenus('footer_legal', isset($lang) ? $lang : 'fr');
+$__fLegalItems = $__fLegal ? $__fLegal[0]['items'] : array(array('label' => 'Conditions générales', 'url' => '/conditions-generales'), array('label' => 'Confidentialité & cookies', 'url' => '/politique-confidentialite'));
 ?>
-<footer class="kn-footer" aria-label="Pied de page">
+<footer class="kn-footer" aria-label="Pied de page" style="--kn-fcols:<?php echo max(1, count($__footerMenus)); ?>">
     <div class="container">
         <div class="kn-footer__grid">
-            <div>
-                <a class="kn-footer__logo" href="/"><?php echo htmlspecialchars($__siteName); ?></a>
+            <div class="kn-footer__brand">
+                <a class="kn-footer__logo" href="/"><?php if ($__fLogo !== ''): ?><img src="<?php echo htmlspecialchars($__fLogo); ?>" alt="<?php echo htmlspecialchars($__siteName); ?>" loading="lazy"><?php else: echo htmlspecialchars($__siteName); endif; ?></a>
                 <p class="kn-footer__tagline"><?php echo htmlspecialchars($__footerTag); ?></p>
+                <?php if ($__fShowRate): ?>
+                <p class="kn-footer__rating"><span aria-hidden="true">★</span> <b><?php echo $__fRev['note']; ?>/5</b><?php if ($__fRev['avis']): ?> · <?php echo (int) $__fRev['avis']; ?> avis Google<?php endif; ?></p>
+                <?php endif; ?>
+                <?php if ($__fSocial): ?>
+                <div class="kn-footer__social">
+                    <?php foreach ($__fSocial as $__sk => $__sv): ?>
+                    <a href="<?php echo htmlspecialchars($__sv[1]); ?>" target="_blank" rel="noopener" aria-label="<?php echo htmlspecialchars($__sv[0]); ?>"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><?php echo $__fSocIco[$__sk]; ?></svg></a>
+                    <?php endforeach; ?>
+                </div>
+                <?php endif; ?>
             </div>
 
-            <?php if (!empty($__footerMenus)): ?>
-                <?php foreach ($__footerMenus as $menu): ?>
-                <div>
-                    <p class="kn-footer__heading"><?php echo htmlspecialchars($menu['name']); ?></p>
-                    <nav class="kn-footer__links" aria-label="<?php echo htmlspecialchars($menu['name']); ?>">
-                        <?php foreach ($menu['items'] as $item): ?>
-                        <a href="<?php echo htmlspecialchars(isset($item['url']) ? $item['url'] : '#'); ?>"><?php echo htmlspecialchars(isset($item['label']) ? $item['label'] : ''); ?></a>
-                        <?php endforeach; ?>
-                    </nav>
-                </div>
-                <?php endforeach; ?>
-            <?php else: ?>
-                <div>
-                    <p class="kn-footer__heading">Services</p>
-                    <nav class="kn-footer__links" aria-label="Services">
-                        <a href="/services/canape">Canapé</a>
-                        <a href="/services/matelas">Matelas</a>
-                        <a href="/services/voiture">Voiture</a>
-                        <a href="/services/terrasse">Terrasse</a>
-                        <a href="/services/polissage">Polissage &amp; Céramique</a>
-                        <a href="/atelier">Atelier à Visé</a>
-                    </nav>
-                </div>
-                <div>
-                    <p class="kn-footer__heading">Zones</p>
-                    <nav class="kn-footer__links" aria-label="Zones">
-                        <a href="/zones/liege">Liège</a>
-                        <a href="/zones/namur">Namur</a>
-                        <a href="/zones/bruxelles">Bruxelles</a>
-                        <a href="/zones/luxembourg">Luxembourg</a>
-                    </nav>
-                </div>
-            <?php endif; ?>
+            <?php foreach ($__footerMenus as $menu): ?>
+            <div>
+                <p class="kn-footer__heading"><?php echo htmlspecialchars($menu['name']); ?></p>
+                <nav class="kn-footer__links" aria-label="<?php echo htmlspecialchars($menu['name']); ?>">
+                    <?php foreach ($menu['items'] as $item): ?>
+                    <a href="<?php echo htmlspecialchars(isset($item['url']) ? $item['url'] : '#'); ?>"<?php echo isset($item['target']) && $item['target'] === '_blank' ? ' target="_blank" rel="noopener"' : ''; ?>><?php echo htmlspecialchars(isset($item['label']) ? $item['label'] : ''); ?></a>
+                    <?php endforeach; ?>
+                </nav>
+            </div>
+            <?php endforeach; ?>
 
             <div>
                 <p class="kn-footer__heading">Contact</p>
-                <a class="kn-footer__phone" href="tel:<?php echo htmlspecialchars(preg_replace('/[^+0-9]/', '', $__footerPhone)); ?>"><?php echo htmlspecialchars($__footerPhone); ?></a>
+                <ul class="kn-footer__contact">
+                    <li><?php echo knIcon('phone', array('size' => 17)); ?><a class="kn-footer__phone" href="tel:<?php echo htmlspecialchars(preg_replace('/[^+0-9]/', '', $__footerPhone)); ?>"><?php echo htmlspecialchars($__footerPhone); ?></a></li>
+                    <?php if ($__fEmail !== ''): ?><li><?php echo knIcon('mail', array('size' => 17)); ?><a href="mailto:<?php echo htmlspecialchars($__fEmail); ?>"><?php echo htmlspecialchars($__fEmail); ?></a></li><?php endif; ?>
+                    <?php if ($__fWa !== ''): ?><li><svg class="kn-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 8.6c0 3.1 3.3 6.4 6.4 6.4l1.1-1.6-1.9-1-1 .9a5 5 0 0 1-2.9-2.9l.9-1-1-1.9z"/></svg><a href="https://wa.me/<?php echo htmlspecialchars($__fWa); ?>" target="_blank" rel="noopener">WhatsApp</a></li><?php endif; ?>
+                    <?php if ($__fAddr !== ''): ?><li><?php echo knIcon('pin', array('size' => 17)); ?><span><?php echo htmlspecialchars($__fAddr); ?></span></li><?php endif; ?>
+                    <?php if ($__fHours !== ''): ?><li><?php echo knIcon('clock', array('size' => 17)); ?><span><?php echo nl2br(htmlspecialchars($__fHours)); ?></span></li><?php endif; ?>
+                </ul>
             </div>
         </div>
         <div class="kn-footer__bottom">
-            <span>&copy; <?php echo date('Y'); ?> <?php echo htmlspecialchars($__siteName); ?> &mdash; <?php echo htmlspecialchars($__footerLegalTx); ?></span>
+            <span>&copy; <?php echo date('Y'); ?> <?php echo htmlspecialchars($__fCompany); ?><?php if ($__fVat !== ''): ?> · BCE <?php echo htmlspecialchars($__fVat); ?><?php endif; ?> · <?php echo htmlspecialchars($__footerLegalTx); ?></span>
+            <?php if ($__fLegalItems): ?>
+            <nav class="kn-footer__legal" aria-label="Informations légales">
+                <?php foreach ($__fLegalItems as $__li): ?>
+                <a href="<?php echo htmlspecialchars(isset($__li['url']) ? $__li['url'] : '#'); ?>"><?php echo htmlspecialchars(isset($__li['label']) ? $__li['label'] : ''); ?></a>
+                <?php endforeach; ?>
+            </nav>
+            <?php endif; ?>
         </div>
     </div>
 </footer>

@@ -16,7 +16,8 @@
       <label for="location">Emplacement</label>
       <select id="location" name="location" class="form-control">
         <option value="header">Header</option>
-        <option value="footer">Footer</option>
+        <option value="footer">Footer (colonne)</option>
+        <option value="footer_legal">Footer : liens légaux (barre du bas)</option>
       </select>
     </div>
 
