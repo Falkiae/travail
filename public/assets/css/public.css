@@ -3487,3 +3487,6 @@ a.kn-topbar__item:hover { color: var(--kn-white); }
 .kn-footer__legal a { color: #C9D1E4; text-decoration: underline; text-underline-offset: 3px; }
 .kn-footer__legal a:hover { color: var(--kn-white); }
 @media (max-width: 767px) { .kn-footer__bottom { flex-direction: column; text-align: center; } .kn-footer__legal { justify-content: center; } }
+/* Sécurité : marge sous le footer pour qu'aucune barre fixe ne recouvre la barre légale */
+body:has(#kn-sticky-cta) .kn-footer { padding-bottom: 5.5rem; }
+@media (min-width: 900px) { body:has(#kn-sticky-cta) .kn-footer { padding-bottom: 2rem; } }

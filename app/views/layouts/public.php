@@ -549,6 +549,9 @@ foreach (preg_split('/\R/', isset($sticky_cta_mobile_hide) ? (string) $sticky_ct
     var scrollable = doc.scrollHeight - doc.clientHeight;
     var ratio = scrollable > 0 ? window.scrollY / scrollable : 0;
     var show = ratio > threshold;
+    // Masquée quand le pied de page arrive à l'écran : elle ne recouvre plus ses liens (CGV, confidentialité…)
+    var ft = document.querySelector('.kn-footer');
+    if (ft && ft.getBoundingClientRect().top < window.innerHeight - 40) show = false;
     if (show !== shown) {
       shown = show;
       bar.classList.toggle('is-visible', show);
