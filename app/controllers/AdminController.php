@@ -15,8 +15,8 @@ class AdminController extends BaseController
             'pages'    => $pdo->query("SELECT COUNT(*) FROM kn_pages WHERE status = 'published'")->fetchColumn(),
             'posts'    => $pdo->query("SELECT COUNT(*) FROM kn_posts WHERE status = 'published'")->fetchColumn(),
             'projects' => $pdo->query("SELECT COUNT(*) FROM kn_projects WHERE status = 'published'")->fetchColumn(),
-            'errors404'=> $pdo->query("SELECT COUNT(*) FROM kn_error_logs")->fetchColumn(),
         ];
+        $stats['errors404'] = \App\Core\NotFoundLog::summary($pdo);
         $this->view->render('admin/dashboard', ['title' => 'Dashboard', 'stats' => $stats], 'admin');
     }
 

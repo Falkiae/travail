@@ -3443,3 +3443,15 @@ a.kn-topbar__item:hover { color: var(--kn-white); }
 .kn-pill.kn-pill--white { --kn-icon-stroke: var(--kn-white); --kn-icon-accent: var(--kn-rose-mid); }
 .kn-pill.kn-pill--gold  { --kn-icon-stroke: #7A5C15; --kn-icon-accent: #7A5C15; }
 .kn-hero .kn-pill.kn-pill--navy, .kn-hero .kn-pill.kn-pill--night { --kn-icon-stroke: var(--kn-navy); --kn-icon-accent: var(--kn-rose-600); }
+
+/* ── Page 404 ───────────────────────────────────────────────── */
+.kn-404 { padding-top: 4rem; min-height: 60vh; }
+.kn-404__head { text-align: center; max-width: 680px; margin: 0 auto; }
+.kn-404__intro { color: var(--kn-muted); margin: .6rem 0 0; }
+.kn-404__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .7rem; margin-top: 1.6rem; }
+.kn-404__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: .7rem; max-width: 980px; margin: 2.5rem auto 0; }
+.kn-404__card { display: flex; align-items: center; gap: .8rem; padding: .9rem 1rem; background: var(--kn-white); border: 1px solid var(--kn-border); border-radius: 12px; color: var(--kn-navy); text-decoration: none; transition: border-color .15s, transform .15s; }
+.kn-404__card:hover { border-color: var(--kn-navy); transform: translateY(-2px); }
+.kn-404__card b { display: block; font-size: .95rem; }
+.kn-404__card small { display: block; font-size: .8rem; color: var(--kn-muted); }
+.kn-404__ico { flex: none; width: 42px; height: 42px; border-radius: 12px; background: var(--kn-cream); display: inline-flex; align-items: center; justify-content: center; --kn-icon-stroke: var(--kn-navy); }

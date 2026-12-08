@@ -684,6 +684,7 @@ class FrontController extends BaseController
         $post = $stmt->fetch(\PDO::FETCH_ASSOC);
 
         if (!$post || $post['status'] !== 'published') {
+            \App\Core\NotFoundLog::log('/blog/' . $slug);
             http_response_code(404);
             $data = array_merge($this->commonPublicData($pdo, $settings, $lang), array(
                 'title' => 'Article introuvable',
@@ -861,6 +862,13 @@ class FrontController extends BaseController
             $blocks = array();
         }
 
+        // Page inexistante, ou brouillon vu par un visiteur : vraie 404 (et non une page vide en 200)
+        if (!$page_row || (isset($page_row['status']) && $page_row['status'] !== 'published' && !\App\Core\Auth::isLoggedIn())) {
+            \App\Core\NotFoundLog::log('/' . $slug);
+            $this->notFound();
+            return;
+        }
+
         $block_types = ['hero','services','two-col','how','reviews','zone','accordion','cta-final','heading','text','image','cta','html','video','file','quote','pricing','before-after','logos','seo-content','domicile-vs-atelier','sofa-simulator','prestation','blog-latest','vehicle-pricing','contact','terrace-calculator','fleet-calculator','plan-cards','price-table','car-advisor','price-nav','rug-simulator'];
         $block_styles = '';
         foreach ($block_types as $bt) {
@@ -932,6 +940,12 @@ class FrontController extends BaseController
     public function notFound(): void
     {
         http_response_code(404);
-        $this->view->render('page', ['title' => 'Page introuvable']);
+        $pdo = $this->db();
+        $settings = $this->fetchSettings($pdo);
+        $lang = isset($settings['lang']) ? $settings['lang'] : 'fr';
+        $this->view->render('not-found', array_merge($this->commonPublicData($pdo, $settings, $lang), array(
+            'title'         => 'Page introuvable',
+            'robots_global' => 'noindex,follow',
+        )));
     }
 }

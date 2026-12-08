@@ -3,7 +3,7 @@
 $pagesCount    = $stats['pages'] ?? 0;
 $postsCount    = $stats['posts'] ?? 0;
 $projectsCount = $stats['projects'] ?? 0;
-$errors404     = $stats['errors404'] ?? 0;
+$errors404     = isset($stats['errors404']) && is_array($stats['errors404']) ? $stats['errors404'] : array('todo' => 0, 'todo_internal' => 0, 'noise' => 0, 'total' => 0);
 ?>
 
 <div class="page-header">
@@ -36,10 +36,13 @@ $errors404     = $stats['errors404'] ?? 0;
     <div class="stat-value"><?= (int)$projectsCount ?></div>
     <div class="stat-label">Projets publiés</div>
   </div>
-  <div class="stat-card">
-    <div class="stat-value" style="color:var(--color-danger)"><?= (int)$errors404 ?></div>
-    <div class="stat-label">Erreurs 404</div>
-  </div>
+  <a class="stat-card" href="/admin/error-logs" style="text-decoration:none;color:inherit">
+    <div class="stat-value" style="color:<?= $errors404['todo'] > 0 ? 'var(--color-danger)' : 'var(--color-success, #3E7C4F)' ?>"><?= (int) $errors404['todo'] ?></div>
+    <div class="stat-label">Erreurs 404 à traiter</div>
+    <div style="font-size:.75rem;color:var(--color-muted);margin-top:.35rem;line-height:1.4">
+      30 derniers jours, hors robots<?php if ($errors404['todo_internal'] > 0): ?> · <strong style="color:var(--color-danger)"><?= (int) $errors404['todo_internal'] ?> lien<?= $errors404['todo_internal'] > 1 ? 's' : '' ?> cassé<?= $errors404['todo_internal'] > 1 ? 's' : '' ?> sur le site</strong><?php endif; ?><?php if ($errors404['noise'] > 0): ?><br><?= (int) $errors404['noise'] ?> requêtes de robots ignorées<?php endif; ?>
+    </div>
+  </a>
 </div>
 
 <div class="card">

@@ -115,14 +115,7 @@ class Router
 
     private function handleNotFound(string $uri): void
     {
-        try {
-            $pdo  = Database::getInstance();
-            $ref  = isset($_SERVER['HTTP_REFERER']) ? $_SERVER['HTTP_REFERER'] : null;
-            $pdo->prepare(
-                'INSERT INTO kn_error_logs (url, referer, count, last_seen) VALUES (?, ?, 1, NOW())
-                 ON DUPLICATE KEY UPDATE count = count + 1, last_seen = NOW()'
-            )->execute([$uri, $ref]);
-        } catch (\Exception $e) {}
+        NotFoundLog::log($uri);
 
         $controller = new \App\Controllers\FrontController();
         $controller->notFound();

@@ -92,6 +92,7 @@ return [
     'POST /admin/redirections/{id}/delete'      => ['RedirectionController', 'deleteRedirection'],
 
     'GET /admin/error-logs'                     => ['ErrorLogController', 'index'],
+    'POST /admin/error-logs/clear'              => ['ErrorLogController', 'clear'],
 
     // Doit être en dernier (catch-all pour les slugs de pages)
     'GET /{slug}'                     => ['FrontController', 'page'],
