@@ -885,6 +885,7 @@ function buildBlockForm(type, data) {
         fg('Simulateur : eyebrow', inp('sim_eyebrow', data.sim_eyebrow, 'SIMULATEUR · DEMANDE D\'ENLÈVEMENT')) +
         fg('Simulateur : titre (H2)', inp('sim_h2', data.sim_h2, 'Votre prix exact, puis on passe le chercher')) +
         fg('Simulateur : introduction', ta('sim_intro', data.sim_intro, 'Entrez les dimensions de vos tapis…', 2)) +
+        bgField(data.bg || 'white') +
         visibilityField(data.visible);
       break;
 
@@ -900,7 +901,7 @@ function buildBlockForm(type, data) {
         fg('Bandeau « autre taille » : bouton', inp('other_btn', data.other_btn, 'Calculer mon prix')) +
         fg('Phrase forfait minimum <small style="font-weight:400;opacity:.6">({minimum} = forfait réglé dans Admin › Simulateur tapis)</small>', ta('sizes_forfait', data.sizes_forfait, 'Petit tapis ? Forfait **dès {minimum}**, enlèvement et retour compris.', 2)) +
         fg('Phrase dépôt atelier <small style="font-weight:400;opacity:.6">({reduction} = réduction réglée dans Admin › Simulateur tapis ; masquée si 0)</small>', ta('sizes_atelier', data.sizes_atelier, "Vous déposez et reprenez votre tapis à l'atelier ? **{reduction} de réduction.**", 2)) +
-        bgField(data.bg || 'white') +
+        bgField(data.bg || 'alt') +
         visibilityField(data.visible);
       break;
 

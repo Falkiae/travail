@@ -20,7 +20,7 @@ $zoneTxt = $cfg['txt']['zone'];
 $pin = '<svg class="kn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
 $rugMaxL = 1; foreach ($cfg['sizes'] as $s) $rugMaxL = max($rugMaxL, $s['l'], $s['w']);
 $rugBox = function ($w, $l, $max, $ref = 0) { $s = $max / ($ref > 0 ? $ref : max($w, $l)); return '<span class="kn-rug__mat" aria-hidden="true" style="width:' . max(18, round($w * $s)) . 'px;height:' . max(18, round($l * $s)) . 'px"></span>'; };
-$sizesBg = isset($block['bg']) && $block['bg'] !== '' ? $block['bg'] : 'white';
+$sizesBg = isset($block['bg']) && $block['bg'] !== '' ? $block['bg'] : 'alt';
 ?>
 <section class="<?php echo blockClasses(array_merge($block, array('bg' => $sizesBg)), 'white', 'kn-rug-sizes'); ?>" id="<?php echo $e($t('anchor', $t('sizes_anchor', 'prix'))); ?>">
   <div class="container">

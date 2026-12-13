@@ -41,10 +41,10 @@ $rugBox = function ($w, $l, $max, $ref = 0) { $s = $max / ($ref > 0 ? $ref : max
 $__rugSizesBlock = false;
 if (isset($blocks) && is_array($blocks)) foreach ($blocks as $__b) if (is_array($__b) && ($__b['type'] ?? '') === 'rug-sizes') { $__rugSizesBlock = true; break; }
 $__rugSizesHere = !$__rugSizesBlock && $cfg['sizes'] && $t('show_sizes', '1') !== '0';
-if ($__rugSizesHere) { $__simBlock = $block; $block = array_merge($block, array('bg' => 'white')); include __DIR__ . '/_rug_sizes.php'; $block = $__simBlock; }
+if ($__rugSizesHere) { $__simBlock = $block; $block = array_merge($block, array('bg' => 'alt')); include __DIR__ . '/_rug_sizes.php'; $block = $__simBlock; }
 ?>
 
-<section class="<?php echo blockClasses(array_merge($block, array('bg' => 'cream')), 'cream', 'kn-rug-sim'); ?>" id="simulateur" data-rug="<?php echo $uid; ?>">
+<section class="<?php echo blockClasses(array_merge(array('bg' => 'white'), array_filter($block, function ($v) { return $v !== ''; })), 'white', 'kn-rug-sim'); ?>" id="simulateur" data-rug="<?php echo $uid; ?>">
   <div class="container">
     <header class="kn-rug__head">
       <span class="kn-eyebrow"><?php echo $e($t('sim_eyebrow', "SIMULATEUR · DEMANDE D'ENLÈVEMENT")); ?></span>

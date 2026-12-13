@@ -3347,7 +3347,6 @@ button.kn-btn.kn-rdv.kn-rug__submit.is-loading { opacity: .7; cursor: progress; 
 [data-home-only][hidden] { display: none !important; }
 .kn-rug__zone { display: flex; align-items: flex-start; justify-content: center; gap: .5rem; width: fit-content; max-width: 100%; margin: 1rem auto 0; padding: .55rem 1rem; border-radius: var(--r-pill); background: var(--kn-cream); border: 1px solid var(--kn-border); font-size: .88rem; line-height: 1.45; color: var(--kn-navy); }
 .kn-rug__zone .kn-icon, .kn-rug__dropinfo .kn-icon { flex: none; margin-top: .15rem; color: var(--kn-rose-600); }
-.kn-rug-sim .kn-rug__zone { background: var(--kn-white); }
 .kn-rug__delay { display: flex; gap: .5rem; align-items: flex-start; margin: .9rem 0 0; padding: .6rem .75rem; border-radius: 8px; background: rgba(247,244,236,.08); font-size: .86rem; line-height: 1.45; color: var(--kn-cream); }
 .kn-rug__delay .kn-icon { flex: none; margin-top: .1rem; color: var(--kn-rose-mid); }
 .kn-rug__disc { margin-top: .6rem; font-size: .82rem; font-weight: 600; background: rgba(239,198,203,.15); border-radius: 8px; padding: .5rem .7rem; color: var(--kn-rose-mid); }
