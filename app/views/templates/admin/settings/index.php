@@ -540,6 +540,31 @@ function s(array $settings, string $key, string $default = ''): string {
   </div>
 </form>
 
+<div class="card" id="app-interne" style="margin-top:1.5rem;">
+  <div class="card-title">Application interne (app.keepnew.be)</div>
+  <p class="help-text" style="margin-top:0">L'application vient chercher toute seule les demandes de nettoyage de tapis du site, puis confirme leur réception. Elle s'identifie avec un jeton secret : générez-le ici et collez-le dans l'application (Administration › Tapis).</p>
+  <?php if (!empty($token_once)): ?>
+  <div class="form-group">
+    <label>Jeton à copier maintenant (il ne sera plus affiché)</label>
+    <input type="text" readonly value="<?= htmlspecialchars($token_once) ?>" onclick="this.select()" style="font-family:ui-monospace,Menlo,monospace">
+  </div>
+  <?php endif; ?>
+  <div class="form-group">
+    <label>Adresse à indiquer dans l'application</label>
+    <input type="text" readonly value="<?= htmlspecialchars($api_url ?? '') ?>" onclick="this.select()" style="font-family:ui-monospace,Menlo,monospace">
+  </div>
+  <p class="help-text">
+    Jeton : <strong><?= !empty($settings['app_api_token_hash']) ? 'configuré' : 'aucun' ?></strong>
+    · Dernier passage de l'application : <strong><?= !empty($settings['app_api_last_call']) ? htmlspecialchars(date('d/m/Y H:i', strtotime($settings['app_api_last_call']))) : 'jamais' ?></strong>
+    <?php if ($rug_pending !== null): ?> · Demandes de tapis en attente de transmission : <strong><?= (int) $rug_pending ?></strong><?php endif; ?>
+  </p>
+  <form method="POST" action="/admin/settings/app-token" style="display:flex;gap:.6rem;flex-wrap:wrap">
+    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token) ?>">
+    <button type="submit" class="btn btn-secondary" onclick="return <?= !empty($settings['app_api_token_hash']) ? "confirm('Générer un nouveau jeton ? L\\'ancien cessera de fonctionner : il faudra coller le nouveau dans l\\'application.')" : 'true' ?>"><?= !empty($settings['app_api_token_hash']) ? 'Générer un nouveau jeton' : 'Générer le jeton' ?></button>
+    <?php if (!empty($settings['app_api_token_hash'])): ?><button type="submit" name="revoke" value="1" class="btn btn-secondary" onclick="return confirm('Supprimer le jeton ? L\'application ne pourra plus récupérer les demandes.')">Supprimer le jeton</button><?php endif; ?>
+  </form>
+</div>
+
 <form method="POST" action="/admin/settings/clear-cache" style="margin-top:1rem;">
   <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token) ?>">
   <button type="submit" class="btn btn-secondary">Vider le cache navigateur</button>

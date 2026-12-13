@@ -46,6 +46,9 @@ return [
 
     'POST /contact/send'                        => ['ContactController', 'send'],
 
+    'GET /api/tapis/demandes'                   => ['ApiController', 'rugRequests'],
+    'POST /api/tapis/demandes/ack'              => ['ApiController', 'rugAck'],
+
     'GET /uploads/{file}'                       => ['MediaController', 'serveFile'],
 
     'GET /admin/media'                          => ['MediaController', 'index'],
@@ -78,6 +81,7 @@ return [
 
     'GET /admin/settings'                       => ['SettingsController', 'index'],
     'POST /admin/settings'                      => ['SettingsController', 'update'],
+    'POST /admin/settings/app-token'            => ['SettingsController', 'appToken'],
     'POST /admin/settings/clear-cache'          => ['SettingsController', 'clearCache'],
     'POST /admin/settings/test-google-reviews'  => ['SettingsController', 'testGoogleReviews'],
 

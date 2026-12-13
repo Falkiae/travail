@@ -46,7 +46,7 @@ class Router
             header('X-Robots-Tag: noindex, nofollow');
         }
 
-        if (strncmp($uri, $adminPrefix, strlen($adminPrefix)) !== 0) {
+        if (strncmp($uri, $adminPrefix, strlen($adminPrefix)) !== 0 && strncmp($uri, '/api/', 5) !== 0) {
             $this->checkMaintenanceMode();
             $this->checkRedirections($uri);
         }

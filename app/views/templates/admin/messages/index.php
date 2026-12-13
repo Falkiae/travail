@@ -27,6 +27,7 @@
           </td>
           <td>
             <span class="badge badge-<?= $m['status'] === 'new' ? 'draft' : 'published' ?>"><?= $m['status'] === 'new' ? 'Nouveau' : 'Traité' ?></span>
+            <?php if (isset($synced) && array_key_exists((int) $m['id'], $synced)): ?><br><small style="color:<?= $synced[(int) $m['id']] ? '#16794f' : '#8a6d1d' ?>"><?= $synced[(int) $m['id']] ? '✓ Transmis à l\'app' : '⏳ En attente de l\'app' ?></small><?php endif; ?>
             <?php if (!(int) $m['mail_sent']): ?><br><small style="color:#b3453e" title="La notification par e-mail n'a pas pu être envoyée : le message est conservé ici.">e-mail non envoyé</small><?php endif; ?>
           </td>
           <td>

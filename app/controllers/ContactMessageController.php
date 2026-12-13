@@ -20,6 +20,7 @@ class ContactMessageController extends BaseController
         $this->view->render('admin/messages/index', [
             'title'      => 'Messages',
             'messages'   => $messages,
+            'synced'     => ApiController::syncedMessageIds($pdo),
             'csrf_token' => Auth::generateCsrfToken(),
         ], 'admin');
     }

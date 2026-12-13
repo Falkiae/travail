@@ -17,10 +17,20 @@ class SettingsController extends BaseController
             $settings[$row['key']] = $row['value'];
         }
         $csrfToken = Auth::generateCsrfToken();
+        $tokenOnce = isset($_SESSION['app_token_once']) ? (string) $_SESSION['app_token_once'] : '';
+        unset($_SESSION['app_token_once']);
+        $rugPending = null;
+        try {
+            ApiController::ensureTable($pdo);
+            $rugPending = (int) $pdo->query("SELECT COUNT(*) FROM kn_rug_requests WHERE app_synced_at IS NULL")->fetchColumn();
+        } catch (\Throwable $e) {}
         $this->view->render('admin/settings/index', [
-            'title'      => 'Réglages',
-            'settings'   => $settings,
-            'csrf_token' => $csrfToken,
+            'title'       => 'Réglages',
+            'settings'    => $settings,
+            'csrf_token'  => $csrfToken,
+            'token_once'  => $tokenOnce,
+            'rug_pending' => $rugPending,
+            'api_url'     => $this->baseUrl() . '/api/tapis/demandes',
         ], 'admin');
     }
 
@@ -102,6 +112,28 @@ class SettingsController extends BaseController
             ? 'Réglages enregistrés. Le cache des avis Google a été vidé suite au changement de Place ID / clé API : les nouveaux avis apparaîtront dès le prochain chargement de la page.'
             : 'Réglages enregistrés.');
         $this->redirect('/' . ADMIN_PATH . '/settings');
+    }
+
+    /** Génère un nouveau jeton pour l'application interne (affiché une seule fois, seule l'empreinte est gardée). */
+    public function appToken(): void
+    {
+        $this->requireLogin();
+        if (!Auth::verifyCsrfToken(isset($_POST['csrf_token']) ? $_POST['csrf_token'] : '')) {
+            Auth::setFlash('error', 'Token CSRF invalide.');
+            $this->redirect('/' . ADMIN_PATH . '/settings#app-interne');
+        }
+        $pdo = $this->db();
+        if (isset($_POST['revoke'])) {
+            $pdo->prepare("DELETE FROM kn_settings WHERE `key` = 'app_api_token_hash'")->execute();
+            Auth::setFlash('success', "Jeton supprimé : l'application ne peut plus récupérer les demandes.");
+            $this->redirect('/' . ADMIN_PATH . '/settings#app-interne');
+        }
+        $token = 'kn_' . bin2hex(random_bytes(24));
+        $hash = hash('sha256', $token);
+        $pdo->prepare("INSERT INTO kn_settings (`key`, `value`) VALUES ('app_api_token_hash', ?) ON DUPLICATE KEY UPDATE `value` = ?")->execute([$hash, $hash]);
+        $_SESSION['app_token_once'] = $token;
+        Auth::setFlash('success', "Nouveau jeton créé : copiez-le maintenant dans l'application, il ne sera plus affiché.");
+        $this->redirect('/' . ADMIN_PATH . '/settings#app-interne');
     }
 
     public function clearCache(): void

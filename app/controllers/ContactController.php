@@ -252,6 +252,19 @@ class ContactController extends BaseController
              VALUES (?, ?, ?, ?, ?, ?, ?, 0, 'new', ?)"
         )->execute(array($name, $email, $phone, $subject, $message, $page === '' ? null : $page, $ipHash, date('Y-m-d H:i:s')));
         $id = (int) $pdo->lastInsertId();
+
+        // Copie structurée pour l'application interne (récupérée via /api/tapis/demandes)
+        $rugItems = array();
+        foreach ($rugs as $i => $r) $rugItems[] = array('longueur' => max($r), 'largeur' => min($r), 'm2' => round($r[0] * $r[1] / 10000, 2), 'prix' => (int) $q['lines'][$i]);
+        ApiController::storeRugRequest($pdo, $id, array(
+            'type' => 'tapis', 'nom' => $name, 'telephone' => $phone, 'email' => $email, 'adresse' => $address,
+            'mode' => $mode, 'date' => $okDate ? $okDate['date'] : null, 'creneau' => $okDate ? $slot : null,
+            'tapis' => $rugItems, 'sous_total' => (int) $q['sum'], 'remise' => (int) $q['discount'], 'total' => (int) $q['total'],
+            'minimum_applique' => (bool) $q['min_applied'], 'remarques' => $notes,
+            'engagement' => $home ? array('texte' => $cfg['txt']['engagement'], 'accepte_le' => date('c')) : null,
+            'page' => $page,
+        ));
+
         if ($this->notify($pdo, $name, $email, $phone, $subject, $message, $page)) {
             $pdo->prepare("UPDATE kn_contact_messages SET mail_sent = 1 WHERE id = ?")->execute(array($id));
         }

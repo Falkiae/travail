@@ -258,7 +258,7 @@ class Auth
     }
 
     /** Bloqué si 5 échecs en 15 min depuis cette IP, ou sur cet e-mail (attaque répartie). */
-    private static function isRateLimited(string $email = ''): bool
+    public static function isRateLimited(string $email = ''): bool
     {
         try {
             $pdo = Database::getInstance();
@@ -272,7 +272,7 @@ class Auth
         }
     }
 
-    private static function logAttempt(string $email, bool $success): void
+    public static function logAttempt(string $email, bool $success): void
     {
         try {
             $pdo = Database::getInstance();
