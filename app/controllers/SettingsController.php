@@ -24,12 +24,19 @@ class SettingsController extends BaseController
             ApiController::ensureTable($pdo);
             $rugPending = (int) $pdo->query("SELECT COUNT(*) FROM kn_rug_requests WHERE app_synced_at IS NULL")->fetchColumn();
         } catch (\Throwable $e) {}
+        $appRefused = 0;
+        try {
+            $st = $pdo->prepare("SELECT COUNT(*) FROM kn_auth_log WHERE email = 'api:app' AND success = 0 AND created_at > ?");
+            $st->execute([date('Y-m-d H:i:s', time() - 900)]);
+            $appRefused = (int) $st->fetchColumn();
+        } catch (\Throwable $e) {}
         $this->view->render('admin/settings/index', [
             'title'       => 'Réglages',
             'settings'    => $settings,
             'csrf_token'  => $csrfToken,
             'token_once'  => $tokenOnce,
             'rug_pending' => $rugPending,
+            'app_refused' => $appRefused,
             'api_url'     => $this->baseUrl() . '/api/tapis/demandes',
         ], 'admin');
     }
@@ -123,11 +130,21 @@ class SettingsController extends BaseController
             $this->redirect('/' . ADMIN_PATH . '/settings#app-interne');
         }
         $pdo = $this->db();
+        // Efface les refus de l'application : lève tout de suite le blocage de 15 minutes
+        $unlock = function () use ($pdo) {
+            try { $pdo->prepare("DELETE FROM kn_auth_log WHERE email = 'api:app' AND success = 0")->execute(); } catch (\Throwable $e) {}
+        };
+        if (isset($_POST['unlock'])) {
+            $unlock();
+            Auth::setFlash('success', "Application débloquée : elle peut réessayer tout de suite (bouton « Enregistrer et tester » dans l'application).");
+            $this->redirect('/' . ADMIN_PATH . '/settings#app-interne');
+        }
         if (isset($_POST['revoke'])) {
             $pdo->prepare("DELETE FROM kn_settings WHERE `key` IN ('app_api_token_hash', 'app_api_token_hint')")->execute();
             Auth::setFlash('success', "Jeton supprimé : l'application ne peut plus récupérer les demandes.");
             $this->redirect('/' . ADMIN_PATH . '/settings#app-interne');
         }
+        $unlock();
         $token = 'kn_' . bin2hex(random_bytes(24));
         $hash = hash('sha256', $token);
         $pdo->prepare("INSERT INTO kn_settings (`key`, `value`) VALUES ('app_api_token_hash', ?) ON DUPLICATE KEY UPDATE `value` = ?")->execute([$hash, $hash]);

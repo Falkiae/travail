@@ -561,6 +561,7 @@ function s(array $settings, string $key, string $default = ''): string {
   <form method="POST" action="/admin/settings/app-token" style="display:flex;gap:.6rem;flex-wrap:wrap">
     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token) ?>">
     <button type="submit" class="btn btn-secondary" onclick="return <?= !empty($settings['app_api_token_hash']) ? "confirm('Générer un nouveau jeton ? L\\'ancien cessera de fonctionner : il faudra coller le nouveau dans l\\'application.')" : 'true' ?>"><?= !empty($settings['app_api_token_hash']) ? 'Générer un nouveau jeton' : 'Générer le jeton' ?></button>
+    <?php if (!empty($app_refused)): ?><button type="submit" name="unlock" value="1" class="btn btn-primary">Débloquer l'application (<?= (int) $app_refused ?> refus récent<?= $app_refused > 1 ? 's' : '' ?>)</button><?php endif; ?>
     <?php if (!empty($settings['app_api_token_hash'])): ?><button type="submit" name="revoke" value="1" class="btn btn-secondary" onclick="return confirm('Supprimer le jeton ? L\'application ne pourra plus récupérer les demandes.')">Supprimer le jeton</button><?php endif; ?>
   </form>
 </div>
