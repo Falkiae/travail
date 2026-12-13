@@ -554,7 +554,7 @@ function s(array $settings, string $key, string $default = ''): string {
     <input type="text" readonly value="<?= htmlspecialchars($api_url ?? '') ?>" onclick="this.select()" style="font-family:ui-monospace,Menlo,monospace">
   </div>
   <p class="help-text">
-    Jeton : <strong><?= !empty($settings['app_api_token_hash']) ? 'configuré' : 'aucun' ?></strong>
+    Jeton : <strong><?= !empty($settings['app_api_token_hash']) ? 'configuré' . (!empty($settings['app_api_token_hint']) ? ', se termine par …' . htmlspecialchars($settings['app_api_token_hint']) : '') : 'aucun' ?></strong>
     · Dernier passage de l'application : <strong><?= !empty($settings['app_api_last_call']) ? htmlspecialchars(date('d/m/Y H:i', strtotime($settings['app_api_last_call']))) : 'jamais' ?></strong>
     <?php if ($rug_pending !== null): ?> · Demandes de tapis en attente de transmission : <strong><?= (int) $rug_pending ?></strong><?php endif; ?>
   </p>

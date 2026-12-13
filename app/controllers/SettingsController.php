@@ -124,13 +124,15 @@ class SettingsController extends BaseController
         }
         $pdo = $this->db();
         if (isset($_POST['revoke'])) {
-            $pdo->prepare("DELETE FROM kn_settings WHERE `key` = 'app_api_token_hash'")->execute();
+            $pdo->prepare("DELETE FROM kn_settings WHERE `key` IN ('app_api_token_hash', 'app_api_token_hint')")->execute();
             Auth::setFlash('success', "Jeton supprimé : l'application ne peut plus récupérer les demandes.");
             $this->redirect('/' . ADMIN_PATH . '/settings#app-interne');
         }
         $token = 'kn_' . bin2hex(random_bytes(24));
         $hash = hash('sha256', $token);
         $pdo->prepare("INSERT INTO kn_settings (`key`, `value`) VALUES ('app_api_token_hash', ?) ON DUPLICATE KEY UPDATE `value` = ?")->execute([$hash, $hash]);
+        $hint = substr($token, -4);
+        $pdo->prepare("INSERT INTO kn_settings (`key`, `value`) VALUES ('app_api_token_hint', ?) ON DUPLICATE KEY UPDATE `value` = ?")->execute([$hint, $hint]);
         $_SESSION['app_token_once'] = $token;
         Auth::setFlash('success', "Nouveau jeton créé : copiez-le maintenant dans l'application, il ne sera plus affiché.");
         $this->redirect('/' . ADMIN_PATH . '/settings#app-interne');

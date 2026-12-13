@@ -1,6 +1,12 @@
 Options -Indexes
 RewriteEngine On
 
+# Transmettre l'en-tête Authorization à PHP (filtré par PHP-FPM/FastCGI chez OVH) : API de l'application interne
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+<IfModule mod_setenvif.c>
+    SetEnvIf Authorization "(.+)" HTTP_AUTHORIZATION=$1
+</IfModule>
+
 # Sécurité : bloquer accès direct aux dossiers sensibles
 RewriteRule ^(app|config|storage|database)/ - [F,L]
 

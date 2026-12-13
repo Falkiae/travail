@@ -114,10 +114,14 @@ class ApiController extends BaseController
         } catch (\Throwable $e) {}
 
         $given = $this->bearer();
-        if ($hash === '' || $given === '' || !hash_equals($hash, hash('sha256', $given))) {
+        if ($given === '') {
+            // Aucun jeton reçu (souvent : en-tête filtré par le serveur) : pas compté comme tentative
+            $this->send(array('ok' => false, 'error' => 'token_missing'), 401);
+        }
+        if ($hash === '' || !hash_equals($hash, hash('sha256', $given))) {
             Auth::logAttempt(self::LOG_KEY, false);
             usleep(500000);
-            $this->send(array('ok' => false, 'error' => 'unauthorized'), 401);
+            $this->send(array('ok' => false, 'error' => 'token_invalid'), 401);
         }
         self::ensureTable($pdo);
         try {
@@ -129,6 +133,11 @@ class ApiController extends BaseController
 
     private function bearer(): string
     {
+        // En-tête personnalisé en priorité : jamais filtré par Apache
+        if (!empty($_SERVER['HTTP_X_KEEPNEW_TOKEN'])) {
+            $t = preg_replace('/\s+/', '', (string) $_SERVER['HTTP_X_KEEPNEW_TOKEN']);
+            if (preg_match('/^[A-Za-z0-9_\-]{20,200}$/', $t)) return $t;
+        }
         $h = '';
         foreach (array('HTTP_AUTHORIZATION', 'REDIRECT_HTTP_AUTHORIZATION') as $k) {
             if (!empty($_SERVER[$k])) { $h = (string) $_SERVER[$k]; break; }
@@ -136,7 +145,6 @@ class ApiController extends BaseController
         if ($h === '' && function_exists('getallheaders')) {
             foreach ((array) getallheaders() as $k => $v) if (strtolower((string) $k) === 'authorization') $h = (string) $v;
         }
-        if ($h === '' && !empty($_SERVER['HTTP_X_KEEPNEW_TOKEN'])) return trim((string) $_SERVER['HTTP_X_KEEPNEW_TOKEN']);
         return preg_match('/^Bearer\s+([A-Za-z0-9_\-]{20,200})$/', trim($h), $m) ? $m[1] : '';
     }
 
