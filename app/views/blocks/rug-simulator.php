@@ -7,6 +7,14 @@ $uid   = 'rug-' . (isset($__block_index) ? (int) $__block_index : 0);
 $t     = function ($k, $def) use ($block) { return isset($block[$k]) && trim((string) $block[$k]) !== '' ? (string) $block[$k] : $def; };
 $e     = function ($v) { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8'); };
 $eur   = function ($n) { return number_format((float) $n, 0, ',', ' ') . ' €'; };
+// Texte libre du bloc : échappé, **gras**, {champs} remplacés, espaces insécables avant ? ! : et unités.
+$rich  = function ($txt, array $vars = array()) {
+    $h = htmlspecialchars((string) $txt, ENT_QUOTES, 'UTF-8');
+    $h = preg_replace('/\*\*(.+?)\*\*/u', '<strong>$1</strong>', $h);
+    $h = strtr($h, $vars);
+    $h = preg_replace('/ ([?!:;»])/u', '&nbsp;$1', $h);
+    return preg_replace('/(\d) (secondes?|minutes?|jours?|€)/u', '$1&nbsp;$2', $h);
+};
 $m2fmt = function ($w, $l) { return rtrim(rtrim(number_format($w * $l / 10000, 1, ',', ''), '0'), ','); };
 
 $dates   = knRugDates($cfg);
@@ -45,16 +53,16 @@ $rugBox = function ($w, $l, $max, $ref = 0) { $s = $max / ($ref > 0 ? $ref : max
         <span class="kn-rug__dim"><?php echo (int) $s['w']; ?> × <?php echo (int) $s['l']; ?> cm</span>
         <span class="kn-rug__price"><?php echo $eur(max($p, 0)); ?></span>
         <span class="kn-rug__m2"><?php echo $m2fmt($s['w'], $s['l']); ?> m²</span>
-        <span class="kn-rug__pick">Choisir cette taille</span>
+        <span class="kn-rug__pick"><?php echo $e($t('sizes_pick', 'Choisir cette taille')); ?></span>
       </button>
       <?php endforeach; ?>
       <a class="kn-rug__other" href="#simulateur" data-rug-other>
         <span class="kn-rug__other-ico" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.4 2.4 0 0 1 0-3.4l2.6-2.6a2.4 2.4 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2M11.5 9.5l2-2M8.5 6.5l2-2M17.5 15.5l2-2"/></svg></span>
-        <span class="kn-rug__other-txt"><strong>Votre tapis a une autre taille&nbsp;?</strong><small>Rond, couloir, petit ou très grand tapis : prix exact en 10&nbsp;secondes.</small></span>
-        <span class="kn-rug__other-btn">Calculer mon prix <span aria-hidden="true">→</span></span>
+        <span class="kn-rug__other-txt"><strong><?php echo $rich($t('other_title', 'Votre tapis a une autre taille ?')); ?></strong><small><?php echo $rich($t('other_text', 'Rond, couloir, petit ou très grand tapis : prix exact en 10 secondes.')); ?></small></span>
+        <span class="kn-rug__other-btn"><?php echo $e($t('other_btn', 'Calculer mon prix')); ?> <span aria-hidden="true">→</span></span>
       </a>
     </div>
-    <p class="kn-rug__degr"><?php echo $e($cfg['txt']['degressive']); ?> Petit tapis ? Forfait <strong>dès <?php echo $eur($minOrd); ?></strong>, enlèvement et retour compris.<?php if ($disc > 0): ?> Vous déposez et reprenez votre tapis à l'atelier&nbsp;? <strong><?php echo $disc; ?> € de réduction.</strong><?php endif; ?></p>
+    <p class="kn-rug__degr"><?php echo $e($cfg['txt']['degressive']); ?> <?php echo $rich($t('sizes_forfait', 'Petit tapis ? Forfait **dès {minimum}**, enlèvement et retour compris.'), array('{minimum}' => $eur($minOrd))); ?><?php if ($disc > 0): ?> <?php echo $rich($t('sizes_atelier', "Vous déposez et reprenez votre tapis à l'atelier ? **{reduction} de réduction.**"), array('{reduction}' => $eur($disc))); ?><?php endif; ?></p>
     <?php if ($zoneTxt !== ''): ?><p class="kn-rug__zone"><?php echo $pin; ?><span><?php echo $e($zoneTxt); ?></span></p><?php endif; ?>
   </div>
 </section>
