@@ -37,36 +37,12 @@ $clock = '<svg class="kn-icon" width="16" height="16" viewBox="0 0 24 24" fill="
 $rugMaxL = 1; foreach ($cfg['sizes'] as $s) $rugMaxL = max($rugMaxL, $s['l'], $s['w']);
 $rugBox = function ($w, $l, $max, $ref = 0) { $s = $max / ($ref > 0 ? $ref : max($w, $l)); return '<span class="kn-rug__mat" aria-hidden="true" style="width:' . max(18, round($w * $s)) . 'px;height:' . max(18, round($l * $s)) . 'px"></span>'; };
 ?>
-<?php if ($cfg['sizes'] && $t('show_sizes', '1') !== '0'): ?>
-<section class="<?php echo blockClasses(array_merge($block, array('bg' => 'white')), 'white', 'kn-rug-sizes'); ?>" id="<?php echo $e($t('sizes_anchor', 'prix')); ?>">
-  <div class="container">
-    <header class="kn-rug__head">
-      <span class="kn-eyebrow"><?php echo $e($t('sizes_eyebrow', 'PRIX FIXES · ENLÈVEMENT ET RETOUR INCLUS')); ?></span>
-      <h2 class="kn-section__title"><?php echo $e($t('sizes_h2', "Le prix de votre tapis, en un coup d'œil")); ?></h2>
-      <p class="kn-rug__intro"><?php echo $e($t('sizes_intro', "Repérez la taille de votre tapis (elle figure souvent sur l'étiquette). Le prix comprend l'enlèvement chez vous, le traitement complet, l'emballage et le retour.")); ?></p>
-    </header>
-    <div class="kn-rug__sizes" style="--n:<?php echo count($cfg['sizes']); ?>">
-      <?php foreach ($cfg['sizes'] as $i => $s): $p = knRugPrice($cfg, $s['l'], $s['w']); ?>
-      <button type="button" class="kn-rug__size<?php echo $s['badge'] !== '' ? ' has-badge' : ''; ?>" data-rug-size="<?php echo (int) $s['l']; ?>x<?php echo (int) $s['w']; ?>" style="--d:<?php echo $i * 60; ?>ms">
-        <?php if ($s['badge'] !== ''): ?><span class="kn-rug__badge"><?php echo $e($s['badge']); ?></span><?php endif; ?>
-        <?php echo $rugBox($s['w'], $s['l'], 104, $rugMaxL); ?>
-        <span class="kn-rug__dim"><?php echo (int) $s['w']; ?> × <?php echo (int) $s['l']; ?> cm</span>
-        <span class="kn-rug__price"><?php echo $eur(max($p, 0)); ?></span>
-        <span class="kn-rug__m2"><?php echo $m2fmt($s['w'], $s['l']); ?> m²</span>
-        <span class="kn-rug__pick"><?php echo $e($t('sizes_pick', 'Choisir cette taille')); ?></span>
-      </button>
-      <?php endforeach; ?>
-      <a class="kn-rug__other" href="#simulateur" data-rug-other>
-        <span class="kn-rug__other-ico" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.4 2.4 0 0 1 0-3.4l2.6-2.6a2.4 2.4 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2M11.5 9.5l2-2M8.5 6.5l2-2M17.5 15.5l2-2"/></svg></span>
-        <span class="kn-rug__other-txt"><strong><?php echo $rich($t('other_title', 'Votre tapis a une autre taille ?')); ?></strong><small><?php echo $rich($t('other_text', 'Rond, couloir, petit ou très grand tapis : prix exact en 10 secondes.')); ?></small></span>
-        <span class="kn-rug__other-btn"><?php echo $e($t('other_btn', 'Calculer mon prix')); ?> <span aria-hidden="true">→</span></span>
-      </a>
-    </div>
-    <p class="kn-rug__degr"><?php echo $e($cfg['txt']['degressive']); ?> <?php echo $rich($t('sizes_forfait', 'Petit tapis ? Forfait **dès {minimum}**, enlèvement et retour compris.'), array('{minimum}' => $eur($minOrd))); ?><?php if ($disc > 0): ?> <?php echo $rich($t('sizes_atelier', "Vous déposez et reprenez votre tapis à l'atelier ? **{reduction} de réduction.**"), array('{reduction}' => $eur($disc))); ?><?php endif; ?></p>
-    <?php if ($zoneTxt !== ''): ?><p class="kn-rug__zone"><?php echo $pin; ?><span><?php echo $e($zoneTxt); ?></span></p><?php endif; ?>
-  </div>
-</section>
-<?php endif; ?>
+<?php
+$__rugSizesBlock = false;
+if (isset($blocks) && is_array($blocks)) foreach ($blocks as $__b) if (is_array($__b) && ($__b['type'] ?? '') === 'rug-sizes') { $__rugSizesBlock = true; break; }
+$__rugSizesHere = !$__rugSizesBlock && $cfg['sizes'] && $t('show_sizes', '1') !== '0';
+if ($__rugSizesHere) { $__simBlock = $block; $block = array_merge($block, array('bg' => 'white')); include __DIR__ . '/_rug_sizes.php'; $block = $__simBlock; }
+?>
 
 <section class="<?php echo blockClasses(array_merge($block, array('bg' => 'cream')), 'cream', 'kn-rug-sim'); ?>" id="simulateur" data-rug="<?php echo $uid; ?>">
   <div class="container">
@@ -74,7 +50,7 @@ $rugBox = function ($w, $l, $max, $ref = 0) { $s = $max / ($ref > 0 ? $ref : max
       <span class="kn-eyebrow"><?php echo $e($t('sim_eyebrow', "SIMULATEUR · DEMANDE D'ENLÈVEMENT")); ?></span>
       <h2 class="kn-section__title"><?php echo $e($t('sim_h2', 'Votre prix exact, puis on passe le chercher')); ?></h2>
       <p class="kn-rug__intro"><?php echo $e($t('sim_intro', "Entrez les dimensions de vos tapis, choisissez le jour de l'enlèvement : c'est fait en 2 minutes.")); ?></p>
-      <?php if ($zoneTxt !== '' && !($cfg['sizes'] && $t('show_sizes', '1') !== '0')): ?><p class="kn-rug__zone"><?php echo $pin; ?><span><?php echo $e($zoneTxt); ?></span></p><?php endif; ?>
+      <?php if ($zoneTxt !== '' && !$__rugSizesHere && !$__rugSizesBlock): ?><p class="kn-rug__zone"><?php echo $pin; ?><span><?php echo $e($zoneTxt); ?></span></p><?php endif; ?>
     </header>
 
     <form class="kn-rug__grid" action="/contact/send" method="POST" novalidate data-rug-form>
@@ -258,22 +234,23 @@ $rugBox = function ($w, $l, $max, $ref = 0) { $s = $max / ($ref > 0 ? $ref : max
     list.push([0, 0]); render();
     var ins = rowsBox.querySelectorAll('input'); ins[ins.length - 2].focus();
   });
-  document.querySelectorAll('[data-rug-size]').forEach(function (b) {
-    b.addEventListener('click', function () {
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-rug-size]');
+    if (b) {
       var p = b.dataset.rugSize.split('x');
       list = [[+p[0], +p[1]]]; render();
       root.scrollIntoView({ behavior: 'smooth', block: 'start' });
       track('simulateur_tapis_taille', { taille: b.dataset.rugSize });
-    });
-  });
-  document.querySelectorAll('[data-rug-other]').forEach(function (a) {
-    a.addEventListener('click', function (ev) {
+      return;
+    }
+    var a = ev.target.closest('[data-rug-other]');
+    if (a) {
       ev.preventDefault(); ev.stopImmediatePropagation();
       root.scrollIntoView({ behavior: 'smooth', block: 'start' });
       setTimeout(function () { var f = rowsBox.querySelector('input'); if (f) { f.focus({ preventScroll: true }); f.select(); } }, 500);
       track('simulateur_tapis_autre_taille', {});
-    });
-  });
+    }
+  }, true);
   root.querySelector('.kn-rug__go').addEventListener('click', function (ev) {
     ev.preventDefault(); ev.stopImmediatePropagation();
     var f = root.querySelector('.kn-rug__card--form');

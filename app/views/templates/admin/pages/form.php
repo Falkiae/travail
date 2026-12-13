@@ -104,6 +104,7 @@ $existingBlocks = $isEdit && !empty($page['content']) ? json_decode($page['conte
                 <button type="button" data-type="car-advisor">Simulateur auto (conseil &amp; prix)</button>
                 <button type="button" data-type="price-nav">Navigation tarifs (sommaire)</button>
                 <button type="button" data-type="rug-simulator">Simulateur tapis (prix &amp; enlèvement)</button>
+                <button type="button" data-type="rug-sizes">Tapis : prix des tailles courantes</button>
                 <button type="button" data-type="sofa-simulator">Simulateur canapé</button>
               </div>
             </div>
