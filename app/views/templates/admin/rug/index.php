@@ -51,7 +51,8 @@ $txtLabels = array(
     'zone'       => array('Zone desservie (affichée sous les prix et dans le simulateur ; vide = masqué)', 2),
     'zone_out'   => array('Message si l\'adresse est hors zone', 2),
     'dropoff_label' => array('Option atelier : libellé du choix', 0),
-    'dropoff_info'  => array('Option atelier : adresse et horaires de dépôt / retrait', 2),
+    'dropoff_info'  => array("Option atelier : adresse de l'atelier (formulaire et e-mail)", 2),
+    'dropoff_maps'  => array("Option atelier : lien Google Maps vers l'atelier (bouton « Itinéraire »)", 0),
     'cta'        => array("Texte du bouton d'envoi", 0),
     'success'    => array("Message affiché après l'envoi", 2),
 );
@@ -149,6 +150,23 @@ $txtLabels = array(
       <button type="button" class="btn btn-secondary btn-sm" data-add="slots">+ Ajouter un créneau</button>
     </div>
     <div class="card">
+      <div class="card-title">Dépôt à l'atelier par le client</div>
+      <p class="ca-help">Jours et créneaux proposés au client qui dépose lui-même son tapis (option « −<?= $h($cfg['dropoff_discount']) ?> € »). Les dates bloquées ci-dessus s'appliquent aussi.</p>
+      <div class="rg-checks rg-checks--big">
+        <?php foreach ($dayNames as $dk => $dl): ?>
+        <label><input type="checkbox" name="drop_days[]" value="<?= $dk ?>"<?= in_array($dk, $cfg['drop_days'], true) ? ' checked' : '' ?>> <?= $h($dl) ?></label>
+        <?php endforeach; ?>
+      </div>
+      <div class="form-row" style="margin-top:1rem">
+        <div class="form-group"><label>Délai minimum avant le premier dépôt (jours)</label><input type="number" min="0" max="60" name="drop_lead_days" value="<?= $h($cfg['drop_lead_days']) ?>"></div>
+        <div class="form-group"><label>Nombre de dates proposées</label><input type="number" min="1" max="20" name="drop_count" value="<?= $h($cfg['drop_count']) ?>"></div>
+      </div>
+      <div class="form-group" style="max-width:420px"><label>Créneaux de dépôt <small>(un par ligne)</small></label>
+        <textarea name="drop_slots" rows="3" placeholder="10 h – 11 h 30"><?= $h(implode("\n", $cfg['drop_slots'])) ?></textarea></div>
+      <p class="ca-help" style="margin:0"><strong>Prochains dépôts proposés :</strong>
+        <?php $dd = knRugDropDates($cfg); echo $dd ? $h(implode(' · ', array_map(function ($d) { $t = strtotime($d['date']); return knRugDayName($d['dow']) . ' ' . (int) date('j', $t) . ' ' . knRugMonth((int) date('n', $t), true); }, $dd))) . ' (' . $h(implode(', ', $cfg['drop_slots'])) . ')' : 'aucun'; ?></p>
+    </div>
+    <div class="card">
       <div class="card-title">Aperçu des prochaines dates</div>
       <ul class="rg-preview">
         <?php foreach (knRugDates($cfg) as $d): $t = strtotime($d['date']); ?>
@@ -176,8 +194,16 @@ $txtLabels = array(
       <p class="ca-help">Envoyé automatiquement à l'adresse saisie par le client, juste après sa demande. Il part de l'adresse d'expédition des Réglages (Formulaire de contact) ; si le client répond, sa réponse arrive sur l'adresse qui reçoit les notifications.</p>
       <div class="form-group" style="max-width:320px"><label>Envoi</label>
         <select name="txt[mail_enabled]"><option value="1"<?= $cfg['txt']['mail_enabled'] === '1' ? ' selected' : '' ?>>Activé</option><option value="0"<?= $cfg['txt']['mail_enabled'] === '0' ? ' selected' : '' ?>>Désactivé</option></select></div>
-      <div class="form-group"><label>Objet</label><input type="text" name="txt[mail_subject]" value="<?= $h($cfg['txt']['mail_subject']) ?>" maxlength="200" data-mail-subject></div>
-      <div class="form-group"><label>Message</label><textarea name="txt[mail_body]" rows="18" data-mail-body style="font-family:ui-monospace,Menlo,monospace;font-size:.85rem;line-height:1.55"><?= $h($cfg['txt']['mail_body']) ?></textarea></div>
+      <div class="rg-variants" role="radiogroup" aria-label="Version de l'e-mail">
+        <label><input type="radio" name="_mailvar" value="home" checked> Enlèvement à domicile</label>
+        <label><input type="radio" name="_mailvar" value="atelier"> Dépôt à l'atelier</label>
+      </div>
+      <?php foreach (array('home' => '', 'atelier' => '_atelier') as $vk => $sfx): ?>
+      <div data-variant="<?= $vk ?>"<?= $vk === 'atelier' ? ' hidden' : '' ?>>
+        <div class="form-group"><label>Objet</label><input type="text" name="txt[mail_subject<?= $sfx ?>]" value="<?= $h($cfg['txt']['mail_subject' . $sfx]) ?>" maxlength="200" data-mail-subject></div>
+        <div class="form-group"><label>Message</label><textarea name="txt[mail_body<?= $sfx ?>]" rows="18" data-mail-body style="font-family:ui-monospace,Menlo,monospace;font-size:.85rem;line-height:1.55"><?= $h($cfg['txt']['mail_body' . $sfx]) ?></textarea></div>
+      </div>
+      <?php endforeach; ?>
       <div class="rg-howto">
         <strong>Mise en forme</strong> : l'e-mail est envoyé dans le gabarit Keepnew (bandeau bleu nuit, carte blanche, pied de page).
         <ul>
@@ -188,7 +214,7 @@ $txtLabels = array(
       </div>
       <p class="ca-help" style="margin-bottom:.5rem">Champs remplis automatiquement (cliquez pour insérer à l'endroit du curseur) :</p>
       <div class="rg-vars">
-        <?php foreach (array('{recapitulatif}' => 'Encadré récapitulatif', '{prenom}' => 'Prénom', '{nom}' => 'Nom complet', '{tapis}' => 'Liste des tapis et prix', '{total}' => 'Total TVAC', '{passage}' => 'Jour et créneau', '{adresse}' => "Adresse d'enlèvement", '{telephone}' => 'Téléphone', '{remarques}' => 'Remarques du client', '{infos_pratiques}' => 'Rappel présence ou infos atelier (selon le choix du client)', '{delai}' => 'Délai de retour') as $vk => $vl): ?>
+        <?php foreach (array('{recapitulatif}' => 'Encadré récapitulatif', '{prenom}' => 'Prénom', '{nom}' => 'Nom complet', '{tapis}' => 'Liste des tapis et prix', '{total}' => 'Total TVAC', '{passage}' => 'Jour et créneau', '{adresse}' => "Adresse d'enlèvement", '{telephone}' => 'Téléphone', '{remarques}' => 'Remarques du client', '{infos_pratiques}' => "Rappel de présence (domicile) ou adresse de l'atelier + bouton Itinéraire (dépôt)", '{itineraire}' => "Lien Google Maps vers l'atelier", '{delai}' => 'Délai de retour') as $vk => $vl): ?>
         <button type="button" class="btn btn-secondary btn-sm" data-var="<?= $h($vk) ?>" title="<?= $h($vl) ?>"><?= $h($vk) ?> <small>· <?= $h($vl) ?></small></button>
         <?php endforeach; ?>
       </div>
@@ -232,6 +258,10 @@ $txtLabels = array(
 .rg-slot__bar input { flex: 1; max-width: 260px; }
 .rg-preview { margin: 0 0 .75rem; padding-left: 1.1rem; line-height: 1.8; }
 .rg-vars { display: flex; flex-wrap: wrap; gap: .35rem; }
+.rg-variants { display: inline-flex; gap: .25rem; padding: .25rem; margin-bottom: 1rem; border: 1px solid var(--color-border); border-radius: 999px; }
+.rg-variants label { display: inline-flex; align-items: center; gap: .35rem; margin: 0; padding: .4rem .9rem; border-radius: 999px; cursor: pointer; font-weight: 600; }
+.rg-variants label:has(input:checked) { background: var(--color-primary, #24355C); color: #fff; }
+.rg-variants input { position: absolute; opacity: 0; pointer-events: none; }
 .rg-vars small { font-weight: 400; opacity: .7; }
 .rg-mail { border: 1px solid var(--color-border); border-radius: 8px; background: #fff; }
 .rg-mail__subj { margin: 0; padding: .7rem 1rem; border-bottom: 1px solid var(--color-border); font-weight: 700; }
@@ -291,8 +321,19 @@ $txtLabels = array(
   form.addEventListener('input', refresh);
 
   // E-mail client : insertion des champs et aperçu
-  var mb = form.querySelector('[data-mail-body]'), ms = form.querySelector('[data-mail-subject]'), lastField = mb;
-  [mb, ms].forEach(function (el) { el.addEventListener('focus', function () { lastField = el; }); });
+  var variant = 'home', mb, ms, lastField;
+  function setVariant(v) {
+    variant = v;
+    form.querySelectorAll('[data-variant]').forEach(function (b) { b.hidden = b.dataset.variant !== v; });
+    var box = form.querySelector('[data-variant="' + v + '"]');
+    mb = box.querySelector('[data-mail-body]'); ms = box.querySelector('[data-mail-subject]'); lastField = mb;
+  }
+  setVariant('home');
+  form.querySelectorAll('[data-mail-body], [data-mail-subject]').forEach(function (el) {
+    el.addEventListener('focus', function () { lastField = el; });
+    el.addEventListener('input', function () { mailPrev(); });
+  });
+  form.querySelectorAll('input[name="_mailvar"]').forEach(function (r) { r.addEventListener('change', function () { setVariant(r.value); mailPrev(); }); });
   form.querySelectorAll('[data-var]').forEach(function (b) {
     b.addEventListener('click', function () {
       var el = lastField, v = b.dataset.var, a = el.selectionStart != null ? el.selectionStart : el.value.length, z = el.selectionEnd != null ? el.selectionEnd : a;
@@ -300,7 +341,7 @@ $txtLabels = array(
     });
   });
   var frame = form.querySelector('[data-mail-frame]'), pt = null, pseq = 0;
-  function draft() { var fd = new FormData(); fd.append('mail_subject', ms.value); fd.append('mail_body', mb.value); fd.append('csrf_token', form.querySelector('[name="csrf_token"]').value); return fd; }
+  function draft() { var fd = new FormData(); fd.append('variant', variant); fd.append('mail_subject', ms.value); fd.append('mail_body', mb.value); fd.append('csrf_token', form.querySelector('[name="csrf_token"]').value); return fd; }
   function mailPrev() {
     clearTimeout(pt);
     pt = setTimeout(function () {
@@ -312,7 +353,7 @@ $txtLabels = array(
       }).catch(function () {});
     }, 300);
   }
-  mb.addEventListener('input', mailPrev); ms.addEventListener('input', mailPrev); mailPrev();
+  mailPrev();
   var tb = form.querySelector('[data-mail-test]'), tm = form.querySelector('[data-mail-test-msg]');
   tb.addEventListener('click', function () {
     tb.disabled = true; tm.textContent = 'Envoi…'; tm.style.color = '';

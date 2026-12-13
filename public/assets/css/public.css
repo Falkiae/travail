@@ -3367,6 +3367,8 @@ button.kn-btn.kn-rdv.kn-rug__submit.is-loading { opacity: .7; cursor: progress; 
 .kn-rug__mode input:focus-visible + span { box-shadow: var(--focus-ring); }
 .kn-rug__dropinfo { display: flex; gap: .55rem; align-items: flex-start; margin: .6rem 0 .2rem; padding: .8rem 1rem; border-radius: 12px; background: var(--kn-rose); font-size: .9rem; line-height: 1.5; color: var(--kn-navy-ink); }
 .kn-rug__dropinfo[hidden] { display: none; }
+.kn-rug [data-atelier-only][hidden] { display: none !important; }
+.kn-rug__dropinfo a { color: var(--kn-rose-600); font-weight: 600; white-space: nowrap; }
 .kn-rug__out { margin: .45rem 0 0; padding: .7rem .85rem; border-radius: 10px; background: var(--kn-red-light); color: var(--kn-navy-ink); font-size: .84rem; line-height: 1.5; }
 .kn-rug__out[hidden] { display: none; }
 .kn-rug__out button { display: inline-block; margin-top: .4rem; padding: .35rem .8rem; border: 0; border-radius: var(--r-pill); background: var(--kn-navy); color: var(--kn-cream); font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; }

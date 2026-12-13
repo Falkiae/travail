@@ -38,6 +38,11 @@ function knRugDefaultConfig(): array
             array('label' => '12 h – 16 h', 'days' => array()),
             array('label' => '16 h – 19 h', 'days' => array()),
         ),
+        // Dépôt à l'atelier par le client : jours, délai, nombre de dates et créneaux proposés
+        'drop_days'      => array(1),
+        'drop_lead_days' => 1,
+        'drop_count'     => 6,
+        'drop_slots'     => array('10 h – 11 h 30'),
         'txt'       => array(
             'included'   => "Enlèvement et retour à domicile\nDépoussiérage intégral\nLavage à plat recto-verso\nBrossage manuel\nTraitement bactéricide - désinfection\nEmballage pour le transport",
             'reserves'   => "Le plastique d'emballage n'est pas adapté à la conservation de votre tapis : déballez-le au maximum 3 semaines après le traitement.\nPas de garantie de résultat pour les taches d'urine, de café ou de vin.",
@@ -48,13 +53,17 @@ function knRugDefaultConfig(): array
             'zone'       => 'Service disponible pour le moment uniquement dans la province de Liège. Bientôt disponible dans les autres zones.',
             'zone_out'   => "Nous ne passons pas encore à cette adresse : l'enlèvement à domicile est pour le moment réservé à la province de Liège. Vous pouvez déposer votre tapis à notre atelier.",
             'dropoff_label' => "Je dépose et je reprends mon tapis à l'atelier",
-            'dropoff_info'  => "Atelier Keepnew, Rue des Cyclistes Frontières 24, 4600 Visé. Les horaires de dépôt et de retrait vous sont communiqués lors de la confirmation.",
+            'dropoff_info'  => "Atelier Keepnew, Rue des Cyclistes Frontières 24, 4600 Visé",
+            'dropoff_maps'  => 'https://www.google.com/maps/search/?api=1&query=Keepnew%2C+Rue+des+Cyclistes+Fronti%C3%A8res+24%2C+4600+Vis%C3%A9',
             'cta'        => "Demander l'enlèvement de mon tapis",
             'success'    => "Merci ! Votre demande d'enlèvement est bien reçue. Nous vous contactons rapidement pour confirmer le passage.",
             // E-mail de confirmation envoyé au client
             'mail_enabled' => '1',
             'mail_subject' => "Votre demande d'enlèvement de tapis est bien reçue",
             'mail_body'    => "Bonjour {prenom},\n\nMerci pour votre confiance ! Nous avons bien reçu votre demande de nettoyage de tapis.\n\n{recapitulatif}\n\nNous vous contactons rapidement pour **confirmer votre demande**.\n\n{infos_pratiques}\n\n**Bon à savoir**\n- Le plastique d'emballage n'est pas adapté à la conservation de votre tapis : déballez-le au maximum 3 semaines après le traitement.\n- Pas de garantie de résultat pour les taches d'urine, de café ou de vin.\n\nUne question ? Répondez simplement à cet e-mail ou appelez-nous.\n\nÀ bientôt,\nL'équipe Keepnew",
+            // E-mail quand le client choisit le dépôt à l'atelier
+            'mail_subject_atelier' => "Votre dépôt de tapis à l'atelier est bien noté",
+            'mail_body_atelier'    => "Bonjour {prenom},\n\nMerci pour votre confiance ! Votre dépôt de tapis à notre atelier est bien noté.\n\n{recapitulatif}\n\n{infos_pratiques}\n\n**Le jour du dépôt**\n- Présentez-vous pendant le créneau choisi : nous vous accueillons à l'atelier.\n- Nous photographions votre tapis à son arrivée pour assurer son suivi.\n- Nous vous prévenons dès qu'il est prêt à être repris.\n\n**Bon à savoir**\n- Le plastique d'emballage n'est pas adapté à la conservation de votre tapis : déballez-le au maximum 3 semaines après le traitement.\n- Pas de garantie de résultat pour les taches d'urine, de café ou de vin.\n\nUn empêchement ? Répondez simplement à cet e-mail ou appelez-nous.\n\nÀ bientôt,\nL'équipe Keepnew",
         ),
     );
 }
@@ -86,6 +95,7 @@ function knRugOldDefaults(): array
 {
     return array(
         'return'    => array("La date de retour est convenue avec vous lors de l'enlèvement."),
+        'dropoff_info' => array("Atelier Keepnew, Rue des Cyclistes Frontières 24, 4600 Visé. Les horaires de dépôt et de retrait vous sont communiqués lors de la confirmation."),
         'mail_body' => array("Bonjour {prenom},\n\nMerci pour votre confiance ! Nous avons bien reçu votre demande de nettoyage de tapis.\n\n{recapitulatif}\n\nNous vous contactons rapidement pour **confirmer ce passage**.\n\n**Rappel :** votre présence est requise lors de l'enlèvement et de la remise du tapis. En cas d'absence, des frais de déplacement seront facturés, conformément à nos conditions générales.\n\n**Bon à savoir**\n- Le plastique d'emballage n'est pas adapté à la conservation de votre tapis : déballez-le au maximum 3 semaines après le traitement.\n- Pas de garantie de résultat pour les taches d'urine, de café ou de vin.\n\nUne question ? Répondez simplement à cet e-mail ou appelez-nous.\n\nÀ bientôt,\nL'équipe Keepnew"),
     );
 }
@@ -182,13 +192,24 @@ function knRugNormalize(array $in): array
     }
     $c['slots'] = $slots ? $slots : $def['slots'];
 
+    $c['drop_days'] = knRugDaysList(isset($in['drop_days']) ? $in['drop_days'] : $def['drop_days']);
+    if (!$c['drop_days']) $c['drop_days'] = $def['drop_days'];
+    $c['drop_lead_days'] = (int) knRugNum(isset($in['drop_lead_days']) ? $in['drop_lead_days'] : '', 0, 60, $def['drop_lead_days']);
+    $c['drop_count']     = (int) knRugNum(isset($in['drop_count']) ? $in['drop_count'] : '', 1, 20, $def['drop_count']);
+    $ds = isset($in['drop_slots']) ? $in['drop_slots'] : $def['drop_slots'];
+    if (is_string($ds)) $ds = preg_split('/\R/', $ds);
+    $c['drop_slots'] = array();
+    foreach ((array) $ds as $x) { $x = knRugStr((string) $x, 40); if ($x !== '' && !in_array($x, $c['drop_slots'], true)) $c['drop_slots'][] = $x; if (count($c['drop_slots']) >= 6) break; }
+    if (!$c['drop_slots']) $c['drop_slots'] = $def['drop_slots'];
+
     $c['txt'] = array();
     $old = knRugOldDefaults();
     foreach ($def['txt'] as $k => $v) {
-        $c['txt'][$k] = isset($in['txt'][$k]) && trim((string) $in['txt'][$k]) !== '' ? knRugStr($in['txt'][$k], $k === 'mail_body' ? 5000 : 1200) : $v;
+        $c['txt'][$k] = isset($in['txt'][$k]) && trim((string) $in['txt'][$k]) !== '' ? knRugStr($in['txt'][$k], strpos($k, 'mail_body') === 0 ? 5000 : 1200) : $v;
         if (isset($old[$k]) && in_array(str_replace("\r\n", "\n", $c['txt'][$k]), $old[$k], true)) $c['txt'][$k] = $v;
     }
     $c['txt']['mail_enabled'] = $c['txt']['mail_enabled'] === '0' ? '0' : '1';
+    if (!preg_match('#^https://#i', $c['txt']['dropoff_maps'])) $c['txt']['dropoff_maps'] = $def['txt']['dropoff_maps'];
     return $c;
 }
 
@@ -239,18 +260,38 @@ function knRugQuote(array $cfg, array $rugs, string $mode = 'home'): array
 /** Prochaines dates de passage : [['date' => 'AAAA-MM-JJ', 'dow' => 1-7, 'slots' => [libellés]], …] */
 function knRugDates(array $cfg, ?int $now = null): array
 {
+    return knRugDateList($cfg['days'], $cfg['slots'], (int) $cfg['lead_days'], (int) $cfg['count'], $cfg['blocked'], $now);
+}
+
+/** Prochains créneaux de dépôt à l'atelier (même format que knRugDates). */
+function knRugDropDates(array $cfg, ?int $now = null): array
+{
+    $slots = array();
+    foreach ($cfg['drop_slots'] as $l) $slots[] = array('label' => $l, 'days' => array());
+    return knRugDateList($cfg['drop_days'], $slots, (int) $cfg['drop_lead_days'], (int) $cfg['drop_count'], $cfg['blocked'], $now);
+}
+
+function knRugDateList(array $days, array $slotDefs, int $lead, int $count, array $blocked, ?int $now = null): array
+{
     $now = $now === null ? time() : $now;
     $out = array();
-    $day = strtotime(date('Y-m-d', $now) . ' 00:00:00') + 86400 * max(0, (int) $cfg['lead_days']);
-    for ($i = 0; $i < 120 && count($out) < (int) $cfg['count']; $i++, $day += 86400) {
+    $day = strtotime(date('Y-m-d', $now) . ' 00:00:00') + 86400 * max(0, $lead);
+    for ($i = 0; $i < 180 && count($out) < $count; $i++, $day += 86400) {
         $dow = (int) date('N', $day); $ymd = date('Y-m-d', $day);
-        if (!in_array($dow, $cfg['days'], true) || in_array($ymd, $cfg['blocked'], true)) continue;
+        if (!in_array($dow, $days, true) || in_array($ymd, $blocked, true)) continue;
         $slots = array();
-        foreach ($cfg['slots'] as $s) if (!$s['days'] || in_array($dow, $s['days'], true)) $slots[] = $s['label'];
+        foreach ($slotDefs as $s) if (!$s['days'] || in_array($dow, $s['days'], true)) $slots[] = $s['label'];
         if (!$slots) continue;
         $out[] = array('date' => $ymd, 'dow' => $dow, 'slots' => $slots);
     }
     return $out;
+}
+
+/** « Lundi 15 décembre 2026, 10 h – 11 h 30 » */
+function knRugWhen(array $d, string $slot): string
+{
+    $ts = strtotime($d['date']);
+    return ucfirst(knRugDayName($d['dow'])) . ' ' . (int) date('j', $ts) . ' ' . knRugMonth((int) date('n', $ts)) . ' ' . date('Y', $ts) . ($slot !== '' ? ', ' . $slot : '');
 }
 
 function knRugDayName(int $dow, bool $short = false): string
@@ -286,15 +327,17 @@ function knRugMail(array $cfg, array $v, array $id): array
         $rugsHtml .= '<tr><td style="padding:6px 0;color:' . $navy . ';font-size:15px">' . $esc($r[0]) . '</td><td align="right" style="padding:6px 0;color:' . $navy . ';font-size:15px;white-space:nowrap">' . $esc($r[1]) . '</td></tr>';
     }
     $atelier = isset($v['mode']) && $v['mode'] === 'atelier';
-    $passLab = $atelier ? 'Dépôt et retrait' : 'Enlèvement souhaité';
-    $infoTxt = $atelier ? "Dépôt et retrait à l'atelier : " . $cfg['txt']['dropoff_info']
+    $maps = (string) $cfg['txt']['dropoff_maps'];
+    $passLab = $atelier ? "Dépôt à l'atelier" : 'Enlèvement souhaité';
+    $infoTxt = $atelier ? "Adresse de l'atelier : " . $cfg['txt']['dropoff_info'] . "\nItinéraire : " . $maps
         : "Rappel : votre présence est requise lors de l'enlèvement et de la remise du tapis. En cas d'absence, des frais de déplacement peuvent être facturés, conformément à nos conditions générales.";
-    $infoHtml = $atelier ? '<strong>Dépôt et retrait à l\'atelier :</strong> ' . $esc($cfg['txt']['dropoff_info'])
+    $mapsBtn = '<a href="' . $esc($maps) . '" style="display:inline-block;margin-top:10px;background:' . $navy . ';color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px;padding:11px 20px;border-radius:999px">📍 Itinéraire Google Maps</a>';
+    $infoHtml = $atelier ? '<strong>Adresse de l\'atelier :</strong> ' . $esc($cfg['txt']['dropoff_info']) . '<br>' . $mapsBtn
         : '<strong>Rappel :</strong> votre présence est requise lors de l\'enlèvement et de la remise du tapis. En cas d\'absence, des frais de déplacement peuvent être facturés, conformément à nos conditions générales.';
     $plain = array(
         '{prenom}' => $v['prenom'], '{nom}' => $v['nom'], '{tapis}' => implode("\n", $rugsTxt), '{total}' => $v['total'],
         '{passage}' => $v['passage'], '{adresse}' => $v['adresse'], '{telephone}' => $v['telephone'], '{remarques}' => $v['remarques'],
-        '{delai}' => $cfg['txt']['return'], '{infos_pratiques}' => $infoTxt,
+        '{delai}' => $cfg['txt']['return'], '{infos_pratiques}' => $infoTxt, '{itineraire}' => $maps,
         '{recapitulatif}' => "Récapitulatif\n" . implode("\n", $rugsTxt) . "\nTotal TVAC : " . $v['total'] . "\n\n" . $passLab . ' : ' . $v['passage'] . ($atelier ? '' : "\nAdresse : " . $v['adresse']) . ($cfg['txt']['return'] !== '' ? "\n" . $cfg['txt']['return'] : ''),
     );
     $recap = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:' . $cream . ';border-radius:12px;margin:6px 0 18px"><tr><td style="padding:18px 20px">'
@@ -307,11 +350,13 @@ function knRugMail(array $cfg, array $v, array $id): array
         '{prenom}' => $esc($v['prenom']), '{nom}' => $esc($v['nom']), '{total}' => $esc($v['total']), '{passage}' => $esc($v['passage']),
         '{adresse}' => $esc($v['adresse']), '{telephone}' => $esc($v['telephone']), '{remarques}' => nl2br($esc($v['remarques'])),
         '{delai}' => $esc($cfg['txt']['return']), '{infos_pratiques}' => $infoHtml,
+        '{itineraire}' => '<a href="' . $esc($maps) . '" style="color:' . $rose6 . '">Itinéraire Google Maps</a>',
         '{tapis}' => '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' . $rugsHtml . '</table>',
         '{recapitulatif}' => $recap,
     );
 
-    $body = str_replace(array("\r\n", "\r"), "\n", (string) $cfg['txt']['mail_body']);
+    $sfx = $atelier ? '_atelier' : '';
+    $body = str_replace(array("\r\n", "\r"), "\n", (string) $cfg['txt']['mail_body' . $sfx]);
     $pStyle = 'margin:0 0 16px;font-size:15px;line-height:1.65;color:' . $navy;
     if (preg_match('/<\/?(p|br|div|table|strong|b|em|a|ul|ol|li|h[1-6]|span|img)\b/i', $body)) {
         // HTML saisi dans l'admin : utilisé tel quel (contenu de confiance), champs client échappés
@@ -327,6 +372,7 @@ function knRugMail(array $cfg, array $v, array $id): array
             $para = trim($para);
             if ($para === '') continue;
             if ($para === '{recapitulatif}' || $para === '{tapis}') { $content .= $html[$para]; continue; } // encadré seul sur sa ligne
+            if ($para === '{infos_pratiques}' && $atelier) { $content .= '<p style="' . $pStyle . '">' . $infoHtml . '</p>'; continue; }
             $lines = explode("\n", $para); $buf = ''; $list = '';
             foreach ($lines as $ln) {
                 $e = preg_replace('/\*\*(.+?)\*\*/u', '<strong>$1</strong>', $esc($ln));
@@ -343,7 +389,7 @@ function knRugMail(array $cfg, array $v, array $id): array
 
     $site = $id['site'] !== '' ? $id['site'] : 'Keepnew';
     $foot = $esc($site) . ($id['phone'] !== '' ? ' · ' . $esc($id['phone']) : '') . ($id['url'] !== '' ? ' · <a href="' . $esc($id['url']) . '" style="color:' . $muted . '">' . $esc(preg_replace('#^https?://#', '', $id['url'])) . '</a>' : '');
-    $subject = strtr((string) $cfg['txt']['mail_subject'], $plain);
+    $subject = strtr((string) $cfg['txt']['mail_subject' . $sfx], $plain);
     $page = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' . $esc($subject) . '</title></head>'
         . '<body style="margin:0;padding:0;background:' . $cream . '">'
         . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:' . $cream . '"><tr><td align="center" style="padding:28px 12px">'
@@ -360,8 +406,13 @@ function knRugMail(array $cfg, array $v, array $id): array
 }
 
 /** Valeurs d'exemple pour l'aperçu et l'e-mail de test dans l'admin. */
-function knRugMailDemo(): array
+function knRugMailDemo(string $mode = 'home'): array
 {
+    if ($mode === 'atelier') {
+        return array('prenom' => 'Marie', 'nom' => 'Marie Dupont', 'rugs' => array(array('200 × 290 cm (5,80 m²)', '144 €'), array("Dépôt et retrait à l'atelier", '−20 €')),
+            'total' => '124 €', 'passage' => 'Lundi 21 décembre 2026, 10 h – 11 h 30', 'adresse' => '',
+            'telephone' => '0470 12 34 56', 'remarques' => 'Tapis en laine, une tache de café', 'mode' => 'atelier');
+    }
     return array('prenom' => 'Marie', 'nom' => 'Marie Dupont', 'rugs' => array(array('200 × 290 cm (5,80 m²)', '144 €'), array('60 × 100 cm (0,60 m²)', '39 €')),
         'total' => '183 €', 'passage' => 'Jeudi 17 décembre 2026, 12 h – 16 h', 'adresse' => 'Rue de la Station 12, 4600 Visé',
         'telephone' => '0470 12 34 56', 'remarques' => 'Tapis en laine, une tache de café', 'mode' => 'home');

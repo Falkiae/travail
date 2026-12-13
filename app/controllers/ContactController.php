@@ -190,6 +190,8 @@ class ContactController extends BaseController
         $notes   = isset($_POST['notes']) ? trim(mb_substr(str_replace("\0", '', (string) $_POST['notes']), 0, 1500)) : '';
         $date    = isset($_POST['date']) ? (string) $_POST['date'] : '';
         $slot    = $this->clean(isset($_POST['slot']) ? (string) $_POST['slot'] : '', 40);
+        $dDate   = isset($_POST['drop_date']) ? (string) $_POST['drop_date'] : '';
+        $dSlot   = $this->clean(isset($_POST['drop_slot']) ? (string) $_POST['drop_slot'] : '', 40);
         $page    = $this->clean(isset($_POST['page']) ? (string) $_POST['page'] : '', 255);
         $mode    = isset($_POST['mode']) && $_POST['mode'] === 'atelier' && (int) $cfg['dropoff_discount'] > 0 ? 'atelier' : 'home';
         $home    = $mode === 'home';
@@ -218,6 +220,14 @@ class ContactController extends BaseController
             if (empty($_POST['engagement'])) $errors['engagement'] = "Cette case est nécessaire pour confirmer l'enlèvement.";
         } else {
             $address = '';
+            // Créneau de dépôt à l'atelier (jours et horaires modifiables dans Admin › Simulateur tapis)
+            $dropDates = knRugDropDates($cfg);
+            foreach ($dropDates as $d) if ($d['date'] === $dDate) $okDate = $d;
+            if ($dropDates) {
+                if ($okDate === null) $errors['drop_date'] = 'Choisissez un jour de dépôt parmi ceux proposés.';
+                elseif (!in_array($dSlot, $okDate['slots'], true)) $errors['drop_slot'] = 'Choisissez un créneau de dépôt.';
+            }
+            $slot = $dSlot;
         }
         if (empty($_POST['consent'])) $errors['consent'] = 'Merci de cocher la case pour que nous puissions traiter votre demande.';
         if ($errors) {
@@ -228,11 +238,10 @@ class ContactController extends BaseController
         foreach ($rugs as $i => $r) {
             $lines[] = '- Tapis ' . ($i + 1) . ' : ' . min($r) . ' × ' . max($r) . ' cm (' . number_format($r[0] * $r[1] / 10000, 2, ',', '') . ' m²) : ' . $q['lines'][$i] . ' €';
         }
-        if (!$home) {
-            $when = "dépôt et retrait par le client à l'atelier";
-        } elseif ($okDate) {
-            $ts = strtotime($okDate['date']);
-            $when = ucfirst(knRugDayName($okDate['dow'])) . ' ' . (int) date('j', $ts) . ' ' . knRugMonth((int) date('n', $ts)) . ' ' . date('Y', $ts) . ', ' . $slot;
+        if ($okDate) {
+            $when = knRugWhen($okDate, $slot);
+        } elseif (!$home) {
+            $when = 'à convenir par téléphone (aucun créneau de dépôt proposé en ligne)';
         } else {
             $when = 'à convenir par téléphone (aucune date proposée en ligne)';
         }
@@ -242,7 +251,7 @@ class ContactController extends BaseController
                  . 'Total TVAC : ' . $q['total'] . ' €' . ($q['min_applied'] ? ' (forfait minimum appliqué)' : '') . "\n\n"
                  . 'Mode : ' . ($home ? 'enlèvement et retour à domicile' : "DÉPÔT ET RETRAIT À L'ATELIER (client)") . "\n"
                  . ($home ? 'Adresse : ' . $address . "\n" : '')
-                 . ($home ? 'Passage souhaité : ' . $when . "\n\n" : "\n")
+                 . ($home ? 'Passage souhaité : ' . $when . "\n\n" : 'Dépôt prévu : ' . $when . "\n\n")
                  . 'Remarques : ' . ($notes !== '' ? $notes : '—')
                  . ($home ? "\n\n" . 'Engagement de présence accepté le ' . date('d/m/Y à H:i') . ' : « ' . $cfg['txt']['engagement'] . ' »' : '');
         $subject = $home ? 'Nettoyage tapis' : 'Nettoyage tapis (dépôt atelier)';
@@ -278,7 +287,7 @@ class ContactController extends BaseController
             if ($q['discount']) $rugLabels[] = array("Dépôt et retrait à l'atelier", '−' . $q['discount'] . ' €');
             $mail = knRugMail($cfg, array(
                 'prenom' => $first ? $first[0] : $name, 'nom' => $name, 'rugs' => $rugLabels, 'total' => $q['total'] . ' €',
-                'passage' => $home ? $when : "À l'atelier", 'adresse' => $address, 'telephone' => $phone, 'remarques' => $notes !== '' ? $notes : '—', 'mode' => $mode,
+                'passage' => $when, 'adresse' => $address, 'telephone' => $phone, 'remarques' => $notes !== '' ? $notes : '—', 'mode' => $mode,
             ), $this->mailIdentity($pdo));
             $this->sendHtmlMail($pdo, $email, $mail['subject'], $mail['html'], $mail['text']);
         }

@@ -10,6 +10,7 @@ $eur   = function ($n) { return number_format((float) $n, 0, ',', ' ') . ' €';
 $m2fmt = function ($w, $l) { return rtrim(rtrim(number_format($w * $l / 10000, 1, ',', ''), '0'), ','); };
 
 $dates   = knRugDates($cfg);
+$dropDates = knRugDropDates($cfg);
 $incl    = knRugLines($cfg['txt']['included']);
 $reserve = knRugLines($cfg['txt']['reserves']);
 $stamp   = \App\Controllers\ContactController::stamp();
@@ -109,7 +110,7 @@ $rugBox = function ($w, $l, $max, $ref = 0) { $s = $max / ($ref > 0 ? $ref : max
           <label class="kn-rug__mode"><input type="radio" name="mode" value="home" checked><span><strong>Enlèvement et retour à domicile</strong><small><?php echo $e($zoneTxt !== '' ? 'Province de Liège' : 'On vient le chercher chez vous'); ?> · prix affiché</small></span></label>
           <label class="kn-rug__mode"><input type="radio" name="mode" value="atelier"><span><strong><?php echo $e($cfg['txt']['dropoff_label']); ?></strong><small>Atelier de Visé · <b>−<?php echo $disc; ?> €</b></small></span></label>
         </fieldset>
-        <p class="kn-rug__dropinfo" data-rug-dropinfo hidden><?php echo $pin; ?><span><?php echo $e($cfg['txt']['dropoff_info']); ?></span></p>
+        <p class="kn-rug__dropinfo" data-rug-dropinfo hidden><?php echo $pin; ?><span><?php echo $e($cfg['txt']['dropoff_info']); ?> <a href="<?php echo $e($cfg['txt']['dropoff_maps']); ?>" target="_blank" rel="noopener">Itinéraire Google Maps ↗</a></span></p>
         <?php endif; ?>
         <div class="kn-rug__cols">
           <div class="kn-rug__field"><label for="<?php echo $uid; ?>-name">Prénom et nom</label><input id="<?php echo $uid; ?>-name" name="name" autocomplete="name" required maxlength="100"><p class="kn-rug__err" data-error-for="name"></p></div>
@@ -140,6 +141,31 @@ $rugBox = function ($w, $l, $max, $ref = 0) { $s = $max / ($ref > 0 ? $ref : max
         </fieldset>
         <?php if ($cfg['txt']['return'] !== ''): ?><p class="kn-rug__hint"><?php echo $e($cfg['txt']['return']); ?></p><?php endif; ?>
         </div>
+
+        <?php if ($disc > 0): ?>
+        <div data-atelier-only hidden>
+        <fieldset class="kn-rug__fs">
+          <legend class="kn-rug__label">Jour de dépôt à l'atelier</legend>
+          <?php if ($dropDates): ?>
+          <div class="kn-rug__days" role="radiogroup">
+            <?php foreach ($dropDates as $d): $ts = strtotime($d['date']); ?>
+            <label class="kn-rug__day"><input type="radio" name="drop_date" value="<?php echo $e($d['date']); ?>" data-slots="<?php echo $e(json_encode($d['slots'], JSON_UNESCAPED_UNICODE)); ?>">
+              <span><small><?php echo $e(knRugDayName($d['dow'], true)); ?></small><strong><?php echo (int) date('j', $ts); ?></strong><small><?php echo $e(knRugMonth((int) date('n', $ts), true)); ?></small></span></label>
+            <?php endforeach; ?>
+          </div>
+          <?php else: ?>
+          <p class="kn-rug__hint">Aucun créneau de dépôt disponible en ligne pour le moment : laissez vos coordonnées, nous vous appelons pour convenir du dépôt.</p>
+          <?php endif; ?>
+          <p class="kn-rug__err" data-error-for="drop_date"></p>
+        </fieldset>
+        <fieldset class="kn-rug__fs" data-rug-dropslotbox hidden>
+          <legend class="kn-rug__label">Créneau de dépôt</legend>
+          <div class="kn-rug__slots" data-rug-dropslots role="radiogroup"></div>
+          <p class="kn-rug__err" data-error-for="drop_slot"></p>
+        </fieldset>
+        <?php if ($cfg['txt']['return'] !== ''): ?><p class="kn-rug__hint"><?php echo $e($cfg['txt']['return']); ?></p><?php endif; ?>
+        </div>
+        <?php endif; ?>
 
         <div class="kn-rug__field"><label for="<?php echo $uid; ?>-msg">Matière, taches, animaux… <small>(facultatif)</small></label><textarea id="<?php echo $uid; ?>-msg" name="notes" rows="2" maxlength="1500" placeholder="Ex. : tapis en laine, tache de café, un chat à la maison"></textarea></div>
 
@@ -252,6 +278,7 @@ $rugBox = function ($w, $l, $max, $ref = 0) { $s = $max / ($ref > 0 ? $ref : max
   function applyMode() {
     var home = mode() !== 'atelier';
     root.querySelectorAll('[data-home-only]').forEach(function (el) { el.hidden = !home; });
+    root.querySelectorAll('[data-atelier-only]').forEach(function (el) { el.hidden = home; });
     var di = root.querySelector('[data-rug-dropinfo]'); if (di) di.hidden = home;
     root.querySelector('[data-rug-steplab]').textContent = home ? 'Enlèvement à domicile' : "Dépôt à l'atelier";
     root.querySelector('[data-rug-golab]').textContent = home ? "Je réserve l'enlèvement" : 'Je dépose mon tapis';
@@ -267,15 +294,20 @@ $rugBox = function ($w, $l, $max, $ref = 0) { $s = $max / ($ref > 0 ? $ref : max
 
   // Créneaux selon le jour choisi
   var slotBox = root.querySelector('[data-rug-slotbox]'), slots = root.querySelector('[data-rug-slots]');
+  var dropBox = root.querySelector('[data-rug-dropslotbox]'), dropSlots = root.querySelector('[data-rug-dropslots]');
   form.addEventListener('change', function (ev) {
-    if (ev.target.name !== 'date') return;
-    var keep = form.querySelector('input[name="slot"]:checked'); keep = keep ? keep.value : '';
+    var n = ev.target.name;
+    if (n !== 'date' && n !== 'drop_date') return;
+    var sName = n === 'date' ? 'slot' : 'drop_slot', box = n === 'date' ? slotBox : dropBox, el = n === 'date' ? slots : dropSlots;
+    if (!box) return;
+    var keep = form.querySelector('input[name="' + sName + '"]:checked'); keep = keep ? keep.value : '';
     var arr = JSON.parse(ev.target.dataset.slots || '[]');
-    slots.innerHTML = arr.map(function (s, i) {
-      var id = '<?php echo $uid; ?>-s' + i;
-      return '<label class="kn-rug__slot" for="' + id + '"><input type="radio" id="' + id + '" name="slot" value="' + s.replace(/"/g, '&quot;') + '"' + ((keep === s || arr.length === 1) ? ' checked' : '') + (i === 0 ? ' required' : '') + '><span>' + s.replace(/</g, '&lt;') + '</span></label>';
+    el.innerHTML = arr.map(function (s, i) {
+      var id = '<?php echo $uid; ?>-' + sName + i;
+      return '<label class="kn-rug__slot" for="' + id + '"><input type="radio" id="' + id + '" name="' + sName + '" value="' + s.replace(/"/g, '&quot;') + '"' + ((keep === s || arr.length === 1) ? ' checked' : '') + '><span>' + s.replace(/</g, '&lt;') + '</span></label>';
     }).join('');
-    slotBox.hidden = false;
+    box.hidden = false;
+    setErr(n, ''); setErr(sName, '');
   });
 
   // Envoi
@@ -297,6 +329,10 @@ $rugBox = function ($w, $l, $max, $ref = 0) { $s = $max / ($ref > 0 ? $ref : max
       if (dIn && !form.querySelector('input[name="date"]:checked')) v('date', 'Choisissez un jour de passage.', dIn);
       else if (dIn && !form.querySelector('input[name="slot"]:checked')) v('slot', 'Choisissez un créneau.', slots.querySelector('input'));
       if (!form.elements.engagement.checked) v('engagement', 'Cette case est nécessaire pour confirmer l’enlèvement.');
+    } else {
+      var ddIn = form.querySelector('input[name="drop_date"]');
+      if (ddIn && !form.querySelector('input[name="drop_date"]:checked')) v('drop_date', 'Choisissez votre jour de dépôt.', ddIn);
+      else if (ddIn && !form.querySelector('input[name="drop_slot"]:checked')) v('drop_slot', 'Choisissez un créneau de dépôt.', dropSlots.querySelector('input'));
     }
     if (!form.elements.consent.checked) v('consent', 'Merci de cocher la case pour que nous puissions traiter votre demande.');
     if (bad.length) { if (bad[0]) bad[0].focus(); if (!list.some(valid)) { status.textContent = 'Indiquez les dimensions de votre tapis.'; status.hidden = false; } return; }

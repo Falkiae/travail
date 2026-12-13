@@ -63,6 +63,10 @@ class RugController extends BaseController
             'dropoff_discount' => isset($_POST['dropoff_discount']) ? (string) $_POST['dropoff_discount'] : '',
             'zone_postcodes'   => isset($_POST['zone_postcodes']) ? (string) $_POST['zone_postcodes'] : '',
             'slots'     => $arr('slots'),
+            'drop_days'      => $arr('drop_days'),
+            'drop_lead_days' => isset($_POST['drop_lead_days']) ? (string) $_POST['drop_lead_days'] : '',
+            'drop_count'     => isset($_POST['drop_count']) ? (string) $_POST['drop_count'] : '',
+            'drop_slots'     => isset($_POST['drop_slots']) ? (string) $_POST['drop_slots'] : '',
             'txt'       => isset($_POST['txt']) && is_array($_POST['txt']) ? $_POST['txt'] : array(),
         );
         if (!$in['slots']) {
@@ -84,7 +88,7 @@ class RugController extends BaseController
     {
         $this->requireLogin();
         $cfg = $this->draftMailConfig();
-        $mail = knRugMail($cfg, knRugMailDemo(), (new ContactController())->identity($this->db()));
+        $mail = knRugMail($cfg, knRugMailDemo($this->variant()), (new ContactController())->identity($this->db()));
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode(array('subject' => $mail['subject'], 'html' => $mail['html']), JSON_UNESCAPED_UNICODE);
         exit;
@@ -104,7 +108,7 @@ class RugController extends BaseController
         if ($id['notify'] === '') {
             echo json_encode(array('ok' => false, 'error' => "Aucune adresse de notification : renseignez-la dans Réglages › Formulaire de contact.")); exit;
         }
-        $mail = knRugMail($this->draftMailConfig(), knRugMailDemo(), $id);
+        $mail = knRugMail($this->draftMailConfig(), knRugMailDemo($this->variant()), $id);
         $ok = $contact->sendHtmlMail($pdo, $id['notify'], '[Test] ' . $mail['subject'], $mail['html'], $mail['text']);
         echo json_encode($ok ? array('ok' => true, 'message' => 'E-mail de test envoyé à ' . $id['notify'] . '.') : array('ok' => false, 'error' => "L'envoi a échoué (fonction mail du serveur)."), JSON_UNESCAPED_UNICODE);
         exit;
@@ -113,10 +117,16 @@ class RugController extends BaseController
     private function draftMailConfig(): array
     {
         $cfg = knRugLoad();
+        $sfx = $this->variant() === 'atelier' ? '_atelier' : '';
         foreach (array('mail_subject', 'mail_body') as $k) {
-            if (isset($_POST[$k]) && trim((string) $_POST[$k]) !== '') $cfg['txt'][$k] = knRugStr((string) $_POST[$k], $k === 'mail_body' ? 5000 : 1200);
+            if (isset($_POST[$k]) && trim((string) $_POST[$k]) !== '') $cfg['txt'][$k . $sfx] = knRugStr((string) $_POST[$k], $k === 'mail_body' ? 5000 : 1200);
         }
         return $cfg;
+    }
+
+    private function variant(): string
+    {
+        return isset($_POST['variant']) && $_POST['variant'] === 'atelier' ? 'atelier' : 'home';
     }
 
     /** Public : GET /tapis/prix?r=LxW,LxW → prix calculés (aucune donnée de grille). */
