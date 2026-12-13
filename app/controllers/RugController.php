@@ -60,6 +60,8 @@ class RugController extends BaseController
             'lead_days' => isset($_POST['lead_days']) ? (string) $_POST['lead_days'] : '',
             'count'     => isset($_POST['count']) ? (string) $_POST['count'] : '',
             'blocked'   => isset($_POST['blocked']) ? (string) $_POST['blocked'] : '',
+            'dropoff_discount' => isset($_POST['dropoff_discount']) ? (string) $_POST['dropoff_discount'] : '',
+            'zone_postcodes'   => isset($_POST['zone_postcodes']) ? (string) $_POST['zone_postcodes'] : '',
             'slots'     => $arr('slots'),
             'txt'       => isset($_POST['txt']) && is_array($_POST['txt']) ? $_POST['txt'] : array(),
         );
@@ -126,11 +128,11 @@ class RugController extends BaseController
             if (preg_match('/^\s*(\d{1,4})\s*[x×]\s*(\d{1,4})\s*$/i', $part, $m)) $rugs[] = array((int) $m[1], (int) $m[2]);
             else $rugs[] = array(0, 0);
         }
-        $q = knRugQuote(knRugLoad(), $rugs);
+        $q = knRugQuote(knRugLoad(), $rugs, isset($_GET['mode']) && $_GET['mode'] === 'atelier' ? 'atelier' : 'home');
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: no-store');
         header('X-Robots-Tag: noindex');
-        echo json_encode(array('lines' => $q['lines'], 'total' => $q['total'], 'm2' => $q['m2'], 'min_applied' => $q['min_applied']));
+        echo json_encode(array('lines' => $q['lines'], 'total' => $q['total'], 'm2' => $q['m2'], 'min_applied' => $q['min_applied'], 'discount' => $q['discount']));
         exit;
     }
 }

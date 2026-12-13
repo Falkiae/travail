@@ -31,6 +31,8 @@ function knRugDefaultConfig(): array
         'lead_days' => 2,                       // délai minimum avant le premier passage
         'count'     => 8,                       // nombre de dates proposées
         'blocked'   => array(),                 // dates bloquées (AAAA-MM-JJ)
+        'dropoff_discount' => 20,               // réduction si le client dépose et reprend à l'atelier (0 = option masquée)
+        'zone_postcodes'   => '4000-4999',      // codes postaux desservis à domicile (vide = pas de contrôle)
         'slots'     => array(
             array('label' => '8 h – 12 h',  'days' => array()),
             array('label' => '12 h – 16 h', 'days' => array()),
@@ -42,13 +44,17 @@ function knRugDefaultConfig(): array
             'degressive' => 'Plus votre tapis est grand, moins le m² est cher : de 27 €/m² à moins de 19 €/m² pour les grands formats.',
             'engagement' => "Je m'engage à être présent lors de l'enlèvement et de la remise de mon tapis. En cas d'absence, des frais de déplacement seront facturés, conformément aux conditions générales.",
             'cgv_url'    => '/conditions-generales',
-            'return'     => "La date de retour est convenue avec vous lors de l'enlèvement.",
+            'return'     => 'Vos tapis vous sont rendus sous 10 jours après la collecte.',
+            'zone'       => 'Service disponible pour le moment uniquement dans la province de Liège. Bientôt disponible dans les autres zones.',
+            'zone_out'   => "Nous ne passons pas encore à cette adresse : l'enlèvement à domicile est pour le moment réservé à la province de Liège. Vous pouvez déposer votre tapis à notre atelier.",
+            'dropoff_label' => "Je dépose et je reprends mon tapis à l'atelier",
+            'dropoff_info'  => "Atelier Keepnew, Rue des Cyclistes Frontières 24, 4600 Visé. Les horaires de dépôt et de retrait vous sont communiqués lors de la confirmation.",
             'cta'        => "Demander l'enlèvement de mon tapis",
             'success'    => "Merci ! Votre demande d'enlèvement est bien reçue. Nous vous contactons rapidement pour confirmer le passage.",
             // E-mail de confirmation envoyé au client
             'mail_enabled' => '1',
             'mail_subject' => "Votre demande d'enlèvement de tapis est bien reçue",
-            'mail_body'    => "Bonjour {prenom},\n\nMerci pour votre confiance ! Nous avons bien reçu votre demande de nettoyage de tapis.\n\n{recapitulatif}\n\nNous vous contactons rapidement pour **confirmer ce passage**.\n\n**Rappel :** votre présence est requise lors de l'enlèvement et de la remise du tapis. En cas d'absence, des frais de déplacement seront facturés, conformément à nos conditions générales.\n\n**Bon à savoir**\n- Le plastique d'emballage n'est pas adapté à la conservation de votre tapis : déballez-le au maximum 3 semaines après le traitement.\n- Pas de garantie de résultat pour les taches d'urine, de café ou de vin.\n\nUne question ? Répondez simplement à cet e-mail ou appelez-nous.\n\nÀ bientôt,\nL'équipe Keepnew",
+            'mail_body'    => "Bonjour {prenom},\n\nMerci pour votre confiance ! Nous avons bien reçu votre demande de nettoyage de tapis.\n\n{recapitulatif}\n\nNous vous contactons rapidement pour **confirmer votre demande**.\n\n{infos_pratiques}\n\n**Bon à savoir**\n- Le plastique d'emballage n'est pas adapté à la conservation de votre tapis : déballez-le au maximum 3 semaines après le traitement.\n- Pas de garantie de résultat pour les taches d'urine, de café ou de vin.\n\nUne question ? Répondez simplement à cet e-mail ou appelez-nous.\n\nÀ bientôt,\nL'équipe Keepnew",
         ),
     );
 }
@@ -73,6 +79,41 @@ function knRugDaysList($v): array
     foreach ((array) $v as $d) { $d = (int) $d; if ($d >= 1 && $d <= 7 && !in_array($d, $out, true)) $out[] = $d; }
     sort($out);
     return $out;
+}
+
+/** Anciens textes par défaut : remplacés par les nouveaux s'ils n'ont jamais été personnalisés. */
+function knRugOldDefaults(): array
+{
+    return array(
+        'return'    => array("La date de retour est convenue avec vous lors de l'enlèvement."),
+        'mail_body' => array("Bonjour {prenom},\n\nMerci pour votre confiance ! Nous avons bien reçu votre demande de nettoyage de tapis.\n\n{recapitulatif}\n\nNous vous contactons rapidement pour **confirmer ce passage**.\n\n**Rappel :** votre présence est requise lors de l'enlèvement et de la remise du tapis. En cas d'absence, des frais de déplacement seront facturés, conformément à nos conditions générales.\n\n**Bon à savoir**\n- Le plastique d'emballage n'est pas adapté à la conservation de votre tapis : déballez-le au maximum 3 semaines après le traitement.\n- Pas de garantie de résultat pour les taches d'urine, de café ou de vin.\n\nUne question ? Répondez simplement à cet e-mail ou appelez-nous.\n\nÀ bientôt,\nL'équipe Keepnew"),
+    );
+}
+
+/** Plages de codes postaux « 4000-4999, 6900 » → [[4000, 4999], [6900, 6900]] */
+function knRugZoneRanges(string $spec): array
+{
+    $out = array();
+    foreach (preg_split('/[\s,;]+/', $spec) as $p) {
+        if (preg_match('/^(\d{4})(?:-(\d{4}))?$/', $p, $m)) { $a = (int) $m[1]; $b = isset($m[2]) ? (int) $m[2] : $a; $out[] = array(min($a, $b), max($a, $b)); }
+    }
+    return $out;
+}
+
+/** Code postal d'une adresse (dernier nombre à 4 chiffres) : null si absent. */
+function knRugPostcode(string $address): ?int
+{
+    return preg_match_all('/(?<!\d)(\d{4})(?!\d)/', $address, $m) ? (int) end($m[1]) : null;
+}
+
+/** true si l'adresse est desservie (ou si on ne peut pas le savoir). */
+function knRugInZone(array $cfg, string $address): bool
+{
+    $ranges = knRugZoneRanges((string) $cfg['zone_postcodes']);
+    $pc = knRugPostcode($address);
+    if (!$ranges || $pc === null) return true;
+    foreach ($ranges as $r) if ($pc >= $r[0] && $pc <= $r[1]) return true;
+    return false;
 }
 
 function knRugNormalize(array $in): array
@@ -126,6 +167,10 @@ function knRugNormalize(array $in): array
     }
     sort($c['blocked']);
 
+    $c['dropoff_discount'] = (int) round(knRugNum(isset($in['dropoff_discount']) ? $in['dropoff_discount'] : '', 0, 1000, $def['dropoff_discount']));
+    $zp = isset($in['zone_postcodes']) ? (string) $in['zone_postcodes'] : $def['zone_postcodes'];
+    $c['zone_postcodes'] = implode(', ', array_map(function ($r) { return $r[0] === $r[1] ? (string) $r[0] : $r[0] . '-' . $r[1]; }, knRugZoneRanges($zp)));
+
     $slots = array();
     foreach (isset($in['slots']) && is_array($in['slots']) ? $in['slots'] : $def['slots'] as $s) {
         if (is_string($s)) $s = array('label' => $s);
@@ -138,8 +183,10 @@ function knRugNormalize(array $in): array
     $c['slots'] = $slots ? $slots : $def['slots'];
 
     $c['txt'] = array();
+    $old = knRugOldDefaults();
     foreach ($def['txt'] as $k => $v) {
         $c['txt'][$k] = isset($in['txt'][$k]) && trim((string) $in['txt'][$k]) !== '' ? knRugStr($in['txt'][$k], $k === 'mail_body' ? 5000 : 1200) : $v;
+        if (isset($old[$k]) && in_array(str_replace("\r\n", "\n", $c['txt'][$k]), $old[$k], true)) $c['txt'][$k] = $v;
     }
     $c['txt']['mail_enabled'] = $c['txt']['mail_enabled'] === '0' ? '0' : '1';
     return $c;
@@ -175,7 +222,7 @@ function knRugPrice(array $cfg, $lengthCm, $widthCm): int
 }
 
 /** Total d'une demande : somme des tapis, forfait minimum appliqué. */
-function knRugQuote(array $cfg, array $rugs): array
+function knRugQuote(array $cfg, array $rugs, string $mode = 'home'): array
 {
     $lines = array(); $sum = 0; $m2 = 0.0;
     foreach ($rugs as $r) {
@@ -185,7 +232,8 @@ function knRugQuote(array $cfg, array $rugs): array
         $lines[] = $p; $sum += $p; $m2 += $l * $w / 10000;
     }
     $total = $sum > 0 ? (int) max($sum, (int) round((float) $cfg['min_order'])) : 0;
-    return array('lines' => $lines, 'sum' => $sum, 'total' => $total, 'm2' => round($m2, 2), 'min_applied' => $sum > 0 && $sum < (float) $cfg['min_order']);
+    $disc  = ($mode === 'atelier' && $total > 0) ? min((int) $cfg['dropoff_discount'], $total) : 0;
+    return array('lines' => $lines, 'sum' => $sum, 'total' => $total - $disc, 'discount' => $disc, 'm2' => round($m2, 2), 'min_applied' => $sum > 0 && $sum < (float) $cfg['min_order']);
 }
 
 /** Prochaines dates de passage : [['date' => 'AAAA-MM-JJ', 'dow' => 1-7, 'slots' => [libellés]], …] */
@@ -237,20 +285,28 @@ function knRugMail(array $cfg, array $v, array $id): array
         $rugsTxt[] = '- ' . $r[0] . ' : ' . $r[1];
         $rugsHtml .= '<tr><td style="padding:6px 0;color:' . $navy . ';font-size:15px">' . $esc($r[0]) . '</td><td align="right" style="padding:6px 0;color:' . $navy . ';font-size:15px;white-space:nowrap">' . $esc($r[1]) . '</td></tr>';
     }
+    $atelier = isset($v['mode']) && $v['mode'] === 'atelier';
+    $passLab = $atelier ? 'Dépôt et retrait' : 'Enlèvement souhaité';
+    $infoTxt = $atelier ? "Dépôt et retrait à l'atelier : " . $cfg['txt']['dropoff_info']
+        : "Rappel : votre présence est requise lors de l'enlèvement et de la remise du tapis. En cas d'absence, des frais de déplacement peuvent être facturés, conformément à nos conditions générales.";
+    $infoHtml = $atelier ? '<strong>Dépôt et retrait à l\'atelier :</strong> ' . $esc($cfg['txt']['dropoff_info'])
+        : '<strong>Rappel :</strong> votre présence est requise lors de l\'enlèvement et de la remise du tapis. En cas d\'absence, des frais de déplacement peuvent être facturés, conformément à nos conditions générales.';
     $plain = array(
         '{prenom}' => $v['prenom'], '{nom}' => $v['nom'], '{tapis}' => implode("\n", $rugsTxt), '{total}' => $v['total'],
         '{passage}' => $v['passage'], '{adresse}' => $v['adresse'], '{telephone}' => $v['telephone'], '{remarques}' => $v['remarques'],
-        '{recapitulatif}' => "Récapitulatif\n" . implode("\n", $rugsTxt) . "\nTotal TVAC : " . $v['total'] . "\n\nEnlèvement souhaité : " . $v['passage'] . "\nAdresse : " . $v['adresse'],
+        '{delai}' => $cfg['txt']['return'], '{infos_pratiques}' => $infoTxt,
+        '{recapitulatif}' => "Récapitulatif\n" . implode("\n", $rugsTxt) . "\nTotal TVAC : " . $v['total'] . "\n\n" . $passLab . ' : ' . $v['passage'] . ($atelier ? '' : "\nAdresse : " . $v['adresse']) . ($cfg['txt']['return'] !== '' ? "\n" . $cfg['txt']['return'] : ''),
     );
     $recap = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:' . $cream . ';border-radius:12px;margin:6px 0 18px"><tr><td style="padding:18px 20px">'
         . '<p style="margin:0 0 8px;font-size:11px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:' . $rose6 . '">Votre demande</p>'
         . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' . $rugsHtml
         . '<tr><td style="padding:10px 0 0;border-top:1px solid ' . $border . ';font-weight:bold;color:' . $navy . ';font-size:15px">Total TVAC</td><td align="right" style="padding:10px 0 0;border-top:1px solid ' . $border . ';font-family:Georgia,serif;font-size:22px;font-weight:bold;color:' . $navy . '">' . $esc($v['total']) . '</td></tr></table>'
-        . '<p style="margin:14px 0 0;font-size:14px;line-height:1.6;color:' . $navy . '"><strong>Enlèvement souhaité :</strong> ' . $esc($v['passage']) . '<br><strong>Adresse :</strong> ' . $esc($v['adresse']) . '</p>'
+        . '<p style="margin:14px 0 0;font-size:14px;line-height:1.6;color:' . $navy . '"><strong>' . $passLab . ' :</strong> ' . $esc($v['passage']) . ($atelier ? '' : '<br><strong>Adresse :</strong> ' . $esc($v['adresse'])) . ($cfg['txt']['return'] !== '' ? '<br>' . $esc($cfg['txt']['return']) : '') . '</p>'
         . '</td></tr></table>';
     $html = array(
         '{prenom}' => $esc($v['prenom']), '{nom}' => $esc($v['nom']), '{total}' => $esc($v['total']), '{passage}' => $esc($v['passage']),
         '{adresse}' => $esc($v['adresse']), '{telephone}' => $esc($v['telephone']), '{remarques}' => nl2br($esc($v['remarques'])),
+        '{delai}' => $esc($cfg['txt']['return']), '{infos_pratiques}' => $infoHtml,
         '{tapis}' => '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' . $rugsHtml . '</table>',
         '{recapitulatif}' => $recap,
     );
@@ -270,7 +326,7 @@ function knRugMail(array $cfg, array $v, array $id): array
         foreach (preg_split('/\n\s*\n/', trim($body)) as $para) {
             $para = trim($para);
             if ($para === '') continue;
-            if (isset($html[$para])) { $content .= $html[$para]; continue; } // champ seul (ex. {recapitulatif})
+            if ($para === '{recapitulatif}' || $para === '{tapis}') { $content .= $html[$para]; continue; } // encadré seul sur sa ligne
             $lines = explode("\n", $para); $buf = ''; $list = '';
             foreach ($lines as $ln) {
                 $e = preg_replace('/\*\*(.+?)\*\*/u', '<strong>$1</strong>', $esc($ln));
@@ -308,7 +364,7 @@ function knRugMailDemo(): array
 {
     return array('prenom' => 'Marie', 'nom' => 'Marie Dupont', 'rugs' => array(array('200 × 290 cm (5,80 m²)', '144 €'), array('60 × 100 cm (0,60 m²)', '39 €')),
         'total' => '183 €', 'passage' => 'Jeudi 17 décembre 2026, 12 h – 16 h', 'adresse' => 'Rue de la Station 12, 4600 Visé',
-        'telephone' => '0470 12 34 56', 'remarques' => 'Tapis en laine, une tache de café');
+        'telephone' => '0470 12 34 56', 'remarques' => 'Tapis en laine, une tache de café', 'mode' => 'home');
 }
 
 function knRugLines(string $txt): array

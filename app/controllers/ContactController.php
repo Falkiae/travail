@@ -191,50 +191,61 @@ class ContactController extends BaseController
         $date    = isset($_POST['date']) ? (string) $_POST['date'] : '';
         $slot    = $this->clean(isset($_POST['slot']) ? (string) $_POST['slot'] : '', 40);
         $page    = $this->clean(isset($_POST['page']) ? (string) $_POST['page'] : '', 255);
+        $mode    = isset($_POST['mode']) && $_POST['mode'] === 'atelier' && (int) $cfg['dropoff_discount'] > 0 ? 'atelier' : 'home';
+        $home    = $mode === 'home';
 
         $rugs = array();
         foreach (array_slice(explode(',', isset($_POST['rugs']) ? (string) $_POST['rugs'] : ''), 0, 10) as $part) {
             if (preg_match('/^\s*(\d{2,4})\s*x\s*(\d{2,4})\s*$/i', $part, $m) && (int) $m[1] <= 2000 && (int) $m[2] <= 2000) $rugs[] = array((int) $m[1], (int) $m[2]);
         }
-        $q = knRugQuote($cfg, $rugs);
+        $q = knRugQuote($cfg, $rugs, $mode);
 
         $errors = array();
         if (!$rugs || $q['total'] <= 0) $errors['rugs'] = 'Indiquez les dimensions de votre tapis.';
         if (mb_strlen($name) < 2) $errors['name'] = 'Indiquez votre nom.';
         if ($email === '' || strlen($email) > 190 || !filter_var($email, FILTER_VALIDATE_EMAIL)) $errors['email'] = 'Indiquez une adresse e-mail valide.';
         if (!preg_match('/^[0-9 +().\-]{6,30}$/', $phone)) $errors['phone'] = 'Indiquez un numéro de téléphone.';
-        if (mb_strlen($address) < 8) $errors['address'] = "Indiquez l'adresse d'enlèvement complète.";
-        $dates = knRugDates($cfg);
+        $dates = $home ? knRugDates($cfg) : array();
         $okDate = null;
-        foreach ($dates as $d) if ($d['date'] === $date) $okDate = $d;
-        if ($dates) {
-            if ($okDate === null) $errors['date'] = 'Choisissez un jour de passage parmi ceux proposés.';
-            elseif (!in_array($slot, $okDate['slots'], true)) $errors['slot'] = 'Choisissez un créneau parmi ceux proposés.';
+        if ($home) {
+            if (mb_strlen($address) < 8) $errors['address'] = "Indiquez l'adresse d'enlèvement complète.";
+            elseif (!knRugInZone($cfg, $address)) $errors['zone'] = $cfg['txt']['zone_out'];
+            foreach ($dates as $d) if ($d['date'] === $date) $okDate = $d;
+            if ($dates) {
+                if ($okDate === null) $errors['date'] = 'Choisissez un jour de passage parmi ceux proposés.';
+                elseif (!in_array($slot, $okDate['slots'], true)) $errors['slot'] = 'Choisissez un créneau parmi ceux proposés.';
+            }
+            if (empty($_POST['engagement'])) $errors['engagement'] = "Cette case est nécessaire pour confirmer l'enlèvement.";
+        } else {
+            $address = '';
         }
-        if (empty($_POST['engagement'])) $errors['engagement'] = "Cette case est nécessaire pour confirmer l'enlèvement.";
         if (empty($_POST['consent'])) $errors['consent'] = 'Merci de cocher la case pour que nous puissions traiter votre demande.';
         if ($errors) {
-            $this->reply(false, array('errors' => $errors, 'error' => isset($errors['rugs']) ? $errors['rugs'] : 'Merci de vérifier les champs signalés.'), 422);
+            $this->reply(false, array('errors' => $errors, 'error' => isset($errors['rugs']) ? $errors['rugs'] : (isset($errors['zone']) ? $errors['zone'] : 'Merci de vérifier les champs signalés.')), 422);
         }
 
         $lines = array();
         foreach ($rugs as $i => $r) {
             $lines[] = '- Tapis ' . ($i + 1) . ' : ' . min($r) . ' × ' . max($r) . ' cm (' . number_format($r[0] * $r[1] / 10000, 2, ',', '') . ' m²) : ' . $q['lines'][$i] . ' €';
         }
-        if ($okDate) {
+        if (!$home) {
+            $when = "dépôt et retrait par le client à l'atelier";
+        } elseif ($okDate) {
             $ts = strtotime($okDate['date']);
             $when = ucfirst(knRugDayName($okDate['dow'])) . ' ' . (int) date('j', $ts) . ' ' . knRugMonth((int) date('n', $ts)) . ' ' . date('Y', $ts) . ', ' . $slot;
         } else {
             $when = 'à convenir par téléphone (aucune date proposée en ligne)';
         }
-        $message = "DEMANDE D'ENLÈVEMENT DE TAPIS\n\n"
+        $message = ($home ? "DEMANDE D'ENLÈVEMENT DE TAPIS" : "DEMANDE DE NETTOYAGE DE TAPIS (DÉPÔT À L'ATELIER)") . "\n\n"
                  . implode("\n", $lines) . "\n"
+                 . ($q['discount'] ? "- Dépôt et retrait à l'atelier : −" . $q['discount'] . " €\n" : '')
                  . 'Total TVAC : ' . $q['total'] . ' €' . ($q['min_applied'] ? ' (forfait minimum appliqué)' : '') . "\n\n"
-                 . 'Adresse : ' . $address . "\n"
-                 . 'Passage souhaité : ' . $when . "\n\n"
-                 . 'Remarques : ' . ($notes !== '' ? $notes : '—') . "\n\n"
-                 . 'Engagement de présence accepté le ' . date('d/m/Y à H:i') . ' : « ' . $cfg['txt']['engagement'] . ' »';
-        $subject = 'Nettoyage tapis';
+                 . 'Mode : ' . ($home ? 'enlèvement et retour à domicile' : "DÉPÔT ET RETRAIT À L'ATELIER (client)") . "\n"
+                 . ($home ? 'Adresse : ' . $address . "\n" : '')
+                 . ($home ? 'Passage souhaité : ' . $when . "\n\n" : "\n")
+                 . 'Remarques : ' . ($notes !== '' ? $notes : '—')
+                 . ($home ? "\n\n" . 'Engagement de présence accepté le ' . date('d/m/Y à H:i') . ' : « ' . $cfg['txt']['engagement'] . ' »' : '');
+        $subject = $home ? 'Nettoyage tapis' : 'Nettoyage tapis (dépôt atelier)';
 
         $pdo->prepare(
             "INSERT INTO kn_contact_messages (name, email, phone, subject, message, page_url, ip_hash, mail_sent, status, created_at)
@@ -250,9 +261,11 @@ class ContactController extends BaseController
             $first = preg_split('/\s+/u', $name);
             $rugLabels = array();
             foreach ($rugs as $i => $r) $rugLabels[] = array(min($r) . ' × ' . max($r) . ' cm (' . number_format($r[0] * $r[1] / 10000, 2, ',', '') . ' m²)', $q['lines'][$i] . ' €');
+            if ($q['min_applied']) $rugLabels[] = array('Forfait minimum', ($q['total'] + $q['discount']) . ' €');
+            if ($q['discount']) $rugLabels[] = array("Dépôt et retrait à l'atelier", '−' . $q['discount'] . ' €');
             $mail = knRugMail($cfg, array(
                 'prenom' => $first ? $first[0] : $name, 'nom' => $name, 'rugs' => $rugLabels, 'total' => $q['total'] . ' €',
-                'passage' => $when, 'adresse' => $address, 'telephone' => $phone, 'remarques' => $notes !== '' ? $notes : '—',
+                'passage' => $home ? $when : "À l'atelier", 'adresse' => $address, 'telephone' => $phone, 'remarques' => $notes !== '' ? $notes : '—', 'mode' => $mode,
             ), $this->mailIdentity($pdo));
             $this->sendHtmlMail($pdo, $email, $mail['subject'], $mail['html'], $mail['text']);
         }

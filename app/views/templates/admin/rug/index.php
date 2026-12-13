@@ -47,7 +47,11 @@ $txtLabels = array(
     'degressive' => array('Phrase sur le dégressif (affichée sous les tailles)', 2),
     'engagement' => array("Case d'engagement de présence (obligatoire dans le formulaire)", 3),
     'cgv_url'    => array('Lien vers les conditions générales', 0),
-    'return'     => array('Délai / date de retour (affiché dans le formulaire)', 0),
+    'return'     => array('Délai de retour (affiché dans le simulateur, le formulaire et l\'e-mail)', 0),
+    'zone'       => array('Zone desservie (affichée sous les prix et dans le simulateur ; vide = masqué)', 2),
+    'zone_out'   => array('Message si l\'adresse est hors zone', 2),
+    'dropoff_label' => array('Option atelier : libellé du choix', 0),
+    'dropoff_info'  => array('Option atelier : adresse et horaires de dépôt / retrait', 2),
     'cta'        => array("Texte du bouton d'envoi", 0),
     'success'    => array("Message affiché après l'envoi", 2),
 );
@@ -91,6 +95,11 @@ $txtLabels = array(
       </div>
     </div>
     <div class="card">
+      <div class="card-title">Option « Dépôt et retrait à l'atelier »</div>
+      <p class="ca-help">Le client qui dépose et reprend lui-même son tapis à l'atelier bénéficie de cette réduction sur le prix global (forfait minimum compris). Mettez 0 pour masquer l'option. Adresse et horaires : onglet Textes.</p>
+      <div class="form-group" style="max-width:260px"><label>Réduction (€)</label><input type="number" min="0" max="1000" name="dropoff_discount" value="<?= $h($cfg['dropoff_discount']) ?>"></div>
+    </div>
+    <div class="card">
       <div class="card-title">Tester un prix</div>
       <div class="form-row" style="align-items:end">
         <div class="form-group"><label>Largeur (cm)</label><input type="number" value="200" data-tw></div>
@@ -127,6 +136,11 @@ $txtLabels = array(
       </div>
       <div class="form-group"><label>Dates bloquées <small>(congés, jours fériés… une par ligne, format JJ/MM/AAAA)</small></label>
         <textarea name="blocked" rows="4" placeholder="25/12/2026&#10;01/01/2027"><?= $h(implode("\n", array_map(function ($d) { return date('d/m/Y', strtotime($d)); }, $cfg['blocked']))) ?></textarea></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Zone desservie à domicile</div>
+      <p class="ca-help">Codes postaux où l'enlèvement à domicile est proposé : plages et codes séparés par des virgules (ex. <code>4000-4999</code> pour la province de Liège, <code>4000-4999, 5000-5680</code> pour ajouter Namur). Une adresse hors zone est refusée avec le message de l'onglet Textes, et le client peut choisir le dépôt à l'atelier. Laissez vide pour ne pas contrôler.</p>
+      <div class="form-group" style="max-width:420px"><label>Codes postaux desservis</label><input type="text" name="zone_postcodes" value="<?= $h($cfg['zone_postcodes']) ?>" placeholder="4000-4999"></div>
     </div>
     <div class="card">
       <div class="card-title">Créneaux horaires proposés</div>
@@ -174,7 +188,7 @@ $txtLabels = array(
       </div>
       <p class="ca-help" style="margin-bottom:.5rem">Champs remplis automatiquement (cliquez pour insérer à l'endroit du curseur) :</p>
       <div class="rg-vars">
-        <?php foreach (array('{recapitulatif}' => 'Encadré récapitulatif', '{prenom}' => 'Prénom', '{nom}' => 'Nom complet', '{tapis}' => 'Liste des tapis et prix', '{total}' => 'Total TVAC', '{passage}' => 'Jour et créneau', '{adresse}' => "Adresse d'enlèvement", '{telephone}' => 'Téléphone', '{remarques}' => 'Remarques du client') as $vk => $vl): ?>
+        <?php foreach (array('{recapitulatif}' => 'Encadré récapitulatif', '{prenom}' => 'Prénom', '{nom}' => 'Nom complet', '{tapis}' => 'Liste des tapis et prix', '{total}' => 'Total TVAC', '{passage}' => 'Jour et créneau', '{adresse}' => "Adresse d'enlèvement", '{telephone}' => 'Téléphone', '{remarques}' => 'Remarques du client', '{infos_pratiques}' => 'Rappel présence ou infos atelier (selon le choix du client)', '{delai}' => 'Délai de retour') as $vk => $vl): ?>
         <button type="button" class="btn btn-secondary btn-sm" data-var="<?= $h($vk) ?>" title="<?= $h($vl) ?>"><?= $h($vk) ?> <small>· <?= $h($vl) ?></small></button>
         <?php endforeach; ?>
       </div>

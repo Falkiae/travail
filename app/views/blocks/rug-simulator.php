@@ -21,6 +21,10 @@ $engHtml = $e($cfg['txt']['engagement']);
 if ($cgvUrl !== '') $engHtml = preg_replace('/conditions générales/u', '<a href="' . $e($cgvUrl) . '" target="_blank" rel="noopener">conditions générales</a>', $engHtml, 1);
 $engHtml = preg_replace("/^(Je m(?:'|&#039;)engage à être présent)/u", '<strong>$1</strong>', $engHtml, 1);
 $cal = '<svg class="kn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M9 14.5l2 2 4-4"/></svg>';
+$disc    = (int) $cfg['dropoff_discount'];
+$zoneTxt = $cfg['txt']['zone'];
+$pin = '<svg class="kn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
+$clock = '<svg class="kn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
 $rugMaxL = 1; foreach ($cfg['sizes'] as $s) $rugMaxL = max($rugMaxL, $s['l'], $s['w']);
 $rugBox = function ($w, $l, $max, $ref = 0) { $s = $max / ($ref > 0 ? $ref : max($w, $l)); return '<span class="kn-rug__mat" aria-hidden="true" style="width:' . max(18, round($w * $s)) . 'px;height:' . max(18, round($l * $s)) . 'px"></span>'; };
 ?>
@@ -49,7 +53,8 @@ $rugBox = function ($w, $l, $max, $ref = 0) { $s = $max / ($ref > 0 ? $ref : max
         <span class="kn-rug__other-btn">Calculer mon prix <span aria-hidden="true">→</span></span>
       </a>
     </div>
-    <p class="kn-rug__degr"><?php echo $e($cfg['txt']['degressive']); ?> Petit tapis ? Forfait <strong>dès <?php echo $eur($minOrd); ?></strong>, enlèvement et retour compris.</p>
+    <p class="kn-rug__degr"><?php echo $e($cfg['txt']['degressive']); ?> Petit tapis ? Forfait <strong>dès <?php echo $eur($minOrd); ?></strong>, enlèvement et retour compris.<?php if ($disc > 0): ?> Vous déposez et reprenez votre tapis à l'atelier&nbsp;? <strong><?php echo $disc; ?> € de réduction.</strong><?php endif; ?></p>
+    <?php if ($zoneTxt !== ''): ?><p class="kn-rug__zone"><?php echo $pin; ?><span><?php echo $e($zoneTxt); ?></span></p><?php endif; ?>
   </div>
 </section>
 <?php endif; ?>
@@ -60,6 +65,7 @@ $rugBox = function ($w, $l, $max, $ref = 0) { $s = $max / ($ref > 0 ? $ref : max
       <span class="kn-eyebrow"><?php echo $e($t('sim_eyebrow', "SIMULATEUR · DEMANDE D'ENLÈVEMENT")); ?></span>
       <h2 class="kn-section__title"><?php echo $e($t('sim_h2', 'Votre prix exact, puis on passe le chercher')); ?></h2>
       <p class="kn-rug__intro"><?php echo $e($t('sim_intro', "Entrez les dimensions de vos tapis, choisissez le jour de l'enlèvement : c'est fait en 2 minutes.")); ?></p>
+      <?php if ($zoneTxt !== '' && !($cfg['sizes'] && $t('show_sizes', '1') !== '0')): ?><p class="kn-rug__zone"><?php echo $pin; ?><span><?php echo $e($zoneTxt); ?></span></p><?php endif; ?>
     </header>
 
     <form class="kn-rug__grid" action="/contact/send" method="POST" novalidate data-rug-form>
@@ -69,6 +75,7 @@ $rugBox = function ($w, $l, $max, $ref = 0) { $s = $max / ($ref > 0 ? $ref : max
       <input type="hidden" name="sig" value="<?php echo $e($stamp['sig']); ?>">
       <input type="hidden" name="page" value="">
       <input type="hidden" name="rugs" value="" data-rug-field>
+      <?php if ($disc <= 0): ?><input type="hidden" name="mode" value="home"><?php endif; ?>
       <div class="kn-contact__trap" aria-hidden="true"><label>Ne pas remplir<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
 
       <div class="kn-rug__card kn-rug__card--rugs">
@@ -83,9 +90,11 @@ $rugBox = function ($w, $l, $max, $ref = 0) { $s = $max / ($ref > 0 ? $ref : max
         <span class="kn-rug__sum-lab">Votre prix tout compris</span>
         <div class="kn-rug__total" data-rug-total>—</div>
         <div class="kn-rug__sub" data-rug-sub></div>
-        <div class="kn-rug__min" data-rug-min hidden>Forfait minimum de <?php echo $eur($minOrd); ?> par passage : il couvre l'enlèvement et le retour à domicile.</div>
-        <ul class="kn-rug__incl"><?php foreach ($incl as $li): ?><li><?php echo $e($li); ?></li><?php endforeach; ?></ul>
-        <a class="kn-btn kn-rdv kn-rdv--on-dark kn-rug__go" href="#rug-step2-<?php echo $uid; ?>"><?php echo knRdvIco(16); ?>Je réserve l'enlèvement</a>
+        <div class="kn-rug__min" data-rug-min hidden>Forfait minimum de <?php echo $eur($minOrd); ?> par demande : il couvre l'enlèvement et le retour à domicile.</div>
+        <div class="kn-rug__disc" data-rug-disc hidden>Dépôt et retrait à l'atelier : −<?php echo $disc; ?> € déduits</div>
+        <?php if ($cfg['txt']['return'] !== ''): ?><p class="kn-rug__delay"><?php echo $clock; ?><span><?php echo $e($cfg['txt']['return']); ?></span></p><?php endif; ?>
+        <ul class="kn-rug__incl"><?php foreach ($incl as $li): ?><li<?php echo preg_match('/enl[eè]vement|domicile/iu', $li) ? ' data-home-only' : ''; ?>><?php echo $e($li); ?></li><?php endforeach; ?></ul>
+        <a class="kn-btn kn-rdv kn-rdv--on-dark kn-rug__go" href="#rug-step2-<?php echo $uid; ?>"><?php echo knRdvIco(16); ?><span data-rug-golab>Je réserve l'enlèvement</span></a>
         <p class="kn-rug__sum-note">Aucun paiement en ligne · prix fixe, sans surprise</p>
         <?php if ($reserve): ?>
         <details class="kn-rug__reserves"><summary>Bon à savoir</summary><ul><?php foreach ($reserve as $li): ?><li><?php echo $e($li); ?></li><?php endforeach; ?></ul></details>
@@ -93,14 +102,23 @@ $rugBox = function ($w, $l, $max, $ref = 0) { $s = $max / ($ref > 0 ? $ref : max
       </aside>
 
       <div class="kn-rug__card kn-rug__card--form" id="rug-step2-<?php echo $uid; ?>">
-        <p class="kn-rug__step"><b>2</b>Enlèvement à domicile</p>
+        <p class="kn-rug__step"><b>2</b><span data-rug-steplab>Enlèvement à domicile</span></p>
+        <?php if ($disc > 0): ?>
+        <fieldset class="kn-rug__fs kn-rug__modes">
+          <legend class="kn-rug__label" style="margin-top:0">Comment nous confiez-vous votre tapis ?</legend>
+          <label class="kn-rug__mode"><input type="radio" name="mode" value="home" checked><span><strong>Enlèvement et retour à domicile</strong><small><?php echo $e($zoneTxt !== '' ? 'Province de Liège' : 'On vient le chercher chez vous'); ?> · prix affiché</small></span></label>
+          <label class="kn-rug__mode"><input type="radio" name="mode" value="atelier"><span><strong><?php echo $e($cfg['txt']['dropoff_label']); ?></strong><small>Atelier de Visé · <b>−<?php echo $disc; ?> €</b></small></span></label>
+        </fieldset>
+        <p class="kn-rug__dropinfo" data-rug-dropinfo hidden><?php echo $pin; ?><span><?php echo $e($cfg['txt']['dropoff_info']); ?></span></p>
+        <?php endif; ?>
         <div class="kn-rug__cols">
           <div class="kn-rug__field"><label for="<?php echo $uid; ?>-name">Prénom et nom</label><input id="<?php echo $uid; ?>-name" name="name" autocomplete="name" required maxlength="100"><p class="kn-rug__err" data-error-for="name"></p></div>
           <div class="kn-rug__field"><label for="<?php echo $uid; ?>-phone">Téléphone</label><input id="<?php echo $uid; ?>-phone" name="phone" type="tel" autocomplete="tel" required maxlength="30"><p class="kn-rug__err" data-error-for="phone"></p></div>
           <div class="kn-rug__field"><label for="<?php echo $uid; ?>-email">E-mail</label><input id="<?php echo $uid; ?>-email" name="email" type="email" autocomplete="email" required maxlength="190"><p class="kn-rug__err" data-error-for="email"></p></div>
-          <div class="kn-rug__field"><label for="<?php echo $uid; ?>-addr">Adresse d'enlèvement</label><input id="<?php echo $uid; ?>-addr" name="address" autocomplete="street-address" required maxlength="200" placeholder="Rue, numéro, code postal, commune"><p class="kn-rug__err" data-error-for="address"></p></div>
+          <div class="kn-rug__field" data-home-only><label for="<?php echo $uid; ?>-addr">Adresse d'enlèvement</label><input id="<?php echo $uid; ?>-addr" name="address" autocomplete="street-address" required maxlength="200" placeholder="Rue, numéro, code postal, commune"><p class="kn-rug__err" data-error-for="address"></p><p class="kn-rug__out" data-rug-out hidden><span><?php echo $e($cfg['txt']['zone_out']); ?></span><?php if ($disc > 0): ?> <button type="button" data-rug-toatelier>Choisir le dépôt à l'atelier (−<?php echo $disc; ?> €)</button><?php endif; ?></p></div>
         </div>
 
+        <div data-home-only>
         <fieldset class="kn-rug__fs">
           <legend class="kn-rug__label">Jour de passage</legend>
           <?php if ($dates): ?>
@@ -121,19 +139,20 @@ $rugBox = function ($w, $l, $max, $ref = 0) { $s = $max / ($ref > 0 ? $ref : max
           <p class="kn-rug__err" data-error-for="slot"></p>
         </fieldset>
         <?php if ($cfg['txt']['return'] !== ''): ?><p class="kn-rug__hint"><?php echo $e($cfg['txt']['return']); ?></p><?php endif; ?>
+        </div>
 
         <div class="kn-rug__field"><label for="<?php echo $uid; ?>-msg">Matière, taches, animaux… <small>(facultatif)</small></label><textarea id="<?php echo $uid; ?>-msg" name="notes" rows="2" maxlength="1500" placeholder="Ex. : tapis en laine, tache de café, un chat à la maison"></textarea></div>
 
         <div class="kn-rug__checks">
-          <label class="kn-rug__check kn-rug__check--key"><input type="checkbox" name="engagement" value="1" required><span><?php echo $engHtml; ?></span></label>
-          <p class="kn-rug__err" data-error-for="engagement"></p>
+          <label class="kn-rug__check kn-rug__check--key" data-home-only><input type="checkbox" name="engagement" value="1" required><span><?php echo $engHtml; ?></span></label>
+          <p class="kn-rug__err" data-error-for="engagement" data-home-only></p>
           <label class="kn-rug__check"><input type="checkbox" name="consent" value="1" required><span>J'accepte que Keepnew utilise mes coordonnées pour traiter ma demande.</span></label>
           <p class="kn-rug__err" data-error-for="consent"></p>
         </div>
 
-        <button class="kn-btn kn-rdv kn-rug__submit" type="submit"><?php echo knRdvIco(16); ?><?php echo $e($cfg['txt']['cta']); ?></button>
+        <button class="kn-btn kn-rdv kn-rug__submit" type="submit"><?php echo knRdvIco(16); ?><span data-rug-cta><?php echo $e($cfg['txt']['cta']); ?></span></button>
         <p class="kn-rug__status" data-rug-status role="alert" hidden></p>
-        <div class="kn-rug__trust"><span>✓ Sans paiement en ligne</span><span>✓ Passage confirmé par téléphone</span><span>✓ Prix fixe, sans surprise</span></div>
+        <div class="kn-rug__trust"><span>✓ Sans paiement en ligne</span><span data-home-only>✓ Passage confirmé par téléphone</span><span>✓ Prix fixe, sans surprise</span></div>
       </div>
 
       <div class="kn-rug__card kn-rug__ok" data-rug-ok tabindex="-1" hidden>
@@ -150,7 +169,9 @@ $rugBox = function ($w, $l, $max, $ref = 0) { $s = $max / ($ref > 0 ? $ref : max
   if (!root || root.dataset.init) return; root.dataset.init = '1';
   var form = root.querySelector('[data-rug-form]'), rowsBox = root.querySelector('[data-rug-rows]');
   var list = [[<?php echo (int) $first['l']; ?>, <?php echo (int) $first['w']; ?>]], timer = null, seq = 0;
-  var MIN = <?php echo $minOrd; ?>;
+  var CTA = <?php echo json_encode($cfg['txt']['cta'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG); ?>, MIN = <?php echo $minOrd; ?>, ZONES = <?php echo json_encode(knRugZoneRanges((string) $cfg['zone_postcodes'])); ?>;
+  function mode() { var m = form.querySelector('input[name="mode"]:checked') || form.querySelector('input[name="mode"]'); return m ? m.value : 'home'; }
+  function inZone(a) { var m = String(a).match(/(^|\D)(\d{4})(?!\d)/g); if (!ZONES.length || !m) return true; var pc = parseInt(m[m.length - 1].replace(/\D/g, ''), 10); return ZONES.some(function (z) { return pc >= z[0] && pc <= z[1]; }); }
   function fr(n) { return n.toLocaleString('fr-BE', { maximumFractionDigits: 1 }); }
   function eur(n) { return n.toLocaleString('fr-BE') + ' €'; }
   function track(ev, data) { window.dataLayer = window.dataLayer || []; var o = { event: ev }; for (var k in data) o[k] = data[k]; window.dataLayer.push(o); }
@@ -176,13 +197,14 @@ $rugBox = function ($w, $l, $max, $ref = 0) { $s = $max / ($ref > 0 ? $ref : max
     timer = setTimeout(function () {
       var id = ++seq, q = list.map(function (r) { return (r[0] || 0) + 'x' + (r[1] || 0); }).join(',');
       form.querySelector('[data-rug-field]').value = q;
-      fetch('/tapis/prix?r=' + encodeURIComponent(q), { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+      fetch('/tapis/prix?r=' + encodeURIComponent(q) + '&mode=' + mode(), { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
         .then(function (r) { return r.json(); }).then(function (j) {
           if (id !== seq) return;
           var n = list.filter(valid).length;
           root.querySelector('[data-rug-total]').textContent = j.total ? eur(j.total) : '—';
           root.querySelector('[data-rug-sub]').textContent = n ? n + ' tapis · ' + fr(j.m2 || 0) + ' m²' : 'Entrez les dimensions de votre tapis';
-          root.querySelector('[data-rug-min]').hidden = !j.min_applied;
+          root.querySelector('[data-rug-min]').hidden = !j.min_applied || mode() === 'atelier';
+          var dd = root.querySelector('[data-rug-disc]'); if (dd) dd.hidden = !j.discount;
           if (j.total) track('simulateur_tapis_prix', { tapis: n, total: j.total });
         }).catch(function () {});
     }, 220);
@@ -225,6 +247,24 @@ $rugBox = function ($w, $l, $max, $ref = 0) { $s = $max / ($ref > 0 ? $ref : max
     setTimeout(function () { var n = form.elements.name; if (n) n.focus({ preventScroll: true }); }, 450);
   });
 
+  // Mode : enlèvement à domicile ou dépôt à l'atelier
+  var outBox = root.querySelector('[data-rug-out]');
+  function applyMode() {
+    var home = mode() !== 'atelier';
+    root.querySelectorAll('[data-home-only]').forEach(function (el) { el.hidden = !home; });
+    var di = root.querySelector('[data-rug-dropinfo]'); if (di) di.hidden = home;
+    root.querySelector('[data-rug-steplab]').textContent = home ? 'Enlèvement à domicile' : "Dépôt à l'atelier";
+    root.querySelector('[data-rug-golab]').textContent = home ? "Je réserve l'enlèvement" : 'Je dépose mon tapis';
+    root.querySelector('[data-rug-cta]').textContent = home ? CTA : 'Envoyer ma demande de dépôt';
+    if (!home) outBox.hidden = true;
+    quote();
+  }
+  form.addEventListener('change', function (ev) { if (ev.target.name === 'mode') { applyMode(); track('simulateur_tapis_mode', { mode: mode() }); } });
+  form.elements.address.addEventListener('blur', function () { outBox.hidden = mode() === 'atelier' || inZone(form.elements.address.value); });
+  form.elements.address.addEventListener('input', function () { if (!outBox.hidden && inZone(form.elements.address.value)) outBox.hidden = true; });
+  var toA = root.querySelector('[data-rug-toatelier]');
+  if (toA) toA.addEventListener('click', function () { var r = form.querySelector('input[name="mode"][value="atelier"]'); r.checked = true; applyMode(); setErr('address', ''); r.focus(); });
+
   // Créneaux selon le jour choisi
   var slotBox = root.querySelector('[data-rug-slotbox]'), slots = root.querySelector('[data-rug-slots]');
   form.addEventListener('change', function (ev) {
@@ -250,11 +290,14 @@ $rugBox = function ($w, $l, $max, $ref = 0) { $s = $max / ($ref > 0 ? $ref : max
     if (form.elements.name.value.trim().length < 2) v('name', 'Indiquez votre nom.');
     if (!/^[0-9 +().\-]{6,30}$/.test(form.elements.phone.value.trim())) v('phone', 'Indiquez un numéro de téléphone.');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.elements.email.value.trim())) v('email', 'Indiquez une adresse e-mail valide.');
-    if (form.elements.address.value.trim().length < 8) v('address', "Indiquez l'adresse d'enlèvement complète.");
-    var dIn = form.querySelector('input[name="date"]');
-    if (dIn && !form.querySelector('input[name="date"]:checked')) v('date', 'Choisissez un jour de passage.', dIn);
-    else if (dIn && !form.querySelector('input[name="slot"]:checked')) v('slot', 'Choisissez un créneau.', slots.querySelector('input'));
-    if (!form.elements.engagement.checked) v('engagement', 'Cette case est nécessaire pour confirmer l’enlèvement.');
+    if (mode() !== 'atelier') {
+      if (form.elements.address.value.trim().length < 8) v('address', "Indiquez l'adresse d'enlèvement complète.");
+      else if (!inZone(form.elements.address.value)) { outBox.hidden = false; bad.push(form.elements.address); }
+      var dIn = form.querySelector('input[name="date"]');
+      if (dIn && !form.querySelector('input[name="date"]:checked')) v('date', 'Choisissez un jour de passage.', dIn);
+      else if (dIn && !form.querySelector('input[name="slot"]:checked')) v('slot', 'Choisissez un créneau.', slots.querySelector('input'));
+      if (!form.elements.engagement.checked) v('engagement', 'Cette case est nécessaire pour confirmer l’enlèvement.');
+    }
     if (!form.elements.consent.checked) v('consent', 'Merci de cocher la case pour que nous puissions traiter votre demande.');
     if (bad.length) { if (bad[0]) bad[0].focus(); if (!list.some(valid)) { status.textContent = 'Indiquez les dimensions de votre tapis.'; status.hidden = false; } return; }
     form.elements.page.value = location.pathname;
@@ -264,18 +307,19 @@ $rugBox = function ($w, $l, $max, $ref = 0) { $s = $max / ($ref > 0 ? $ref : max
       .then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }, function () { return { s: r.status, j: {} }; }); })
       .then(function (res) {
         if (res.j && res.j.ok) {
-          track('demande_tapis', { tapis: list.filter(valid).length, total: parseInt((root.querySelector('[data-rug-total]').textContent || '0').replace(/\D/g, ''), 10) || 0 });
+          track('demande_tapis', { mode: mode(), tapis: list.filter(valid).length, total: parseInt((root.querySelector('[data-rug-total]').textContent || '0').replace(/\D/g, ''), 10) || 0 });
           root.querySelector('.kn-rug__card--form').hidden = true;
           var ok = root.querySelector('[data-rug-ok]'); ok.hidden = false; ok.focus();
           ok.scrollIntoView({ behavior: 'smooth', block: 'center' });
           return;
         }
         var errs = (res.j && res.j.errors) || {};
-        Object.keys(errs).forEach(function (k) { setErr(k, errs[k]); });
+        Object.keys(errs).forEach(function (k) { if (k === 'zone') outBox.hidden = false; else setErr(k, errs[k]); });
         status.textContent = (res.j && res.j.error) || 'Une erreur est survenue. Réessayez ou appelez-nous.'; status.hidden = false;
       }).catch(function () { status.textContent = 'Connexion impossible pour le moment. Réessayez ou appelez-nous.'; status.hidden = false; })
       .then(function () { btn.disabled = false; btn.classList.remove('is-loading'); });
   });
   render();
+  applyMode();
 })();
 </script>
