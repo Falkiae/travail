@@ -248,6 +248,7 @@ function s(array $settings, string $key, string $default = ''): string {
       <button type="button" class="btn btn-secondary btn-sm" data-test-booking>Tester la liaison</button>
       <span class="help-text" data-test-booking-out style="margin:0"></span>
     </div>
+    <ul data-test-booking-list hidden style="margin:.6rem 0 0;padding-left:1.1rem;font-size:.875rem;line-height:1.6"></ul>
   </div>
   <script>
   (function () {
@@ -261,7 +262,14 @@ function s(array $settings, string $key, string $default = ''): string {
       b.disabled = true; out.textContent = 'Test en cours…'; out.style.color = '';
       fetch('/<?= ADMIN_PATH ?>/settings/test-booking', { method: 'POST', body: fd, credentials: 'same-origin' })
         .then(function (r) { return r.json(); })
-        .then(function (j) { out.textContent = j.message || ''; out.style.color = j.ok ? '#15803d' : '#b91c1c'; })
+        .then(function (j) {
+          out.textContent = j.message || ''; out.style.color = j.ok ? '#15803d' : '#b91c1c';
+          var ul = document.querySelector('[data-test-booking-list]'), d = j.details || {}, items = [];
+          (d.info || []).forEach(function (t) { items.push([t, '']); });
+          (d.warnings || []).forEach(function (t) { items.push([t, '#b45309']); });
+          ul.innerHTML = ''; items.forEach(function (it) { var li = document.createElement('li'); li.textContent = it[0]; if (it[1]) li.style.color = it[1]; ul.appendChild(li); });
+          ul.hidden = !items.length;
+        })
         .catch(function () { out.textContent = 'Test impossible (erreur du site).'; out.style.color = '#b91c1c'; })
         .then(function () { b.disabled = false; });
     });

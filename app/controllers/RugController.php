@@ -26,6 +26,8 @@ class RugController extends BaseController
         $config = null;
         if ($row && $row['value'] !== '') { $d = json_decode((string) $row['value'], true); if (is_array($d)) $config = knRugNormalize($d); }
         if ($config === null) { $config = knRugNormalize(knRugDefaultConfig()); $source = 'default'; }
+        // Liaison active : prix, minimums, remise et zone de la plateforme (les champs cachés les gardent en copie de secours).
+        $config = knRugLiveOverlay($config);
 
         $preview = '';
         try {
@@ -38,6 +40,7 @@ class RugController extends BaseController
             'title'       => 'Simulateur tapis',
             'config'      => $config,
             'source'      => $source,
+            'live'        => !empty($config['live']),
             'preview_url' => $preview,
             'csrf_token'  => Auth::generateCsrfToken(),
         ), 'admin');
@@ -198,6 +201,7 @@ class RugController extends BaseController
             'discount' => round((int) ($qt['discount'] ?? 0) / 100, 2),
             'in_zone' => !empty($res['data']['in_zone']),
             'need_address' => $needAddress,
+            'reason' => isset($res['data']['reason']) ? (string) $res['data']['reason'] : null, // pourquoi aucune date (aide au diagnostic)
             'days' => array_values($days),
         );
     }

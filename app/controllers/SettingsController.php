@@ -194,7 +194,10 @@ class SettingsController extends BaseController
         $res = \App\Core\BookingApi::get($pdo, '/tapis/tarifs');
         switch (true) {
             case $res['status'] === 200:
-                $this->jsonResponse(['ok' => true, 'message' => 'Liaison OK : la plateforme répond' . (empty($res['data']['enabled']) ? ', mais les demandes de tapis ne sont pas encore ouvertes (Tapis › Réglages).' : ' et les demandes de tapis sont ouvertes.')]);
+                // Prix du site rafraîchis tout de suite (copie gardée 10 min sinon).
+                try { $pdo->exec("DELETE FROM kn_settings WHERE `key` = 'rug_live_prices'"); } catch (\Throwable $e) {}
+                $this->jsonResponse(['ok' => true, 'message' => 'Liaison OK : la plateforme répond' . (empty($res['data']['enabled']) ? ', mais les demandes de tapis ne sont pas encore ouvertes (Tapis › Réglages).' : ' et les demandes de tapis sont ouvertes.'),
+                    'details' => $this->bookingStatusLines($pdo)]);
             case $res['status'] === 401:
                 $this->jsonResponse(['ok' => false, 'message' => "Clé refusée par la plateforme : recopiez-la depuis Tapis › Réglages, ou vérifiez l'heure du serveur."]);
             case $res['status'] === 503:
@@ -206,6 +209,26 @@ class SettingsController extends BaseController
             default:
                 $this->jsonResponse(['ok' => false, 'message' => 'Réponse inattendue de la plateforme (code ' . $res['status'] . ').']);
         }
+    }
+
+    /**
+     * Ce que le simulateur tapis peut proposer, d'après la plateforme.
+     * @return array{info: string[], warnings: string[]}
+     */
+    private function bookingStatusLines(\PDO $pdo): array
+    {
+        $r = \App\Core\BookingApi::get($pdo, '/tapis/etat');
+        if ($r['status'] === 404) return array('info' => array(), 'warnings' => array("Envoyez la dernière version de la plateforme pour voir ici les tournées et créneaux proposés."));
+        if ($r['status'] !== 200) return array('info' => array(), 'warnings' => array('Détail des créneaux indisponible (code ' . $r['status'] . ').'));
+        $d = $r['data'];
+        $info = array();
+        if (!empty($d['enabled'])) {
+            $n = (int) ($d['open_tours'] ?? 0);
+            $info[] = 'Enlèvement à domicile : ' . ($n > 0 ? $n . ' tournée' . ($n > 1 ? 's' : '') . ' ouverte' . ($n > 1 ? 's' : '') . ', prochaine ' . ($d['next_tour'] ?? '') : 'aucune tournée ouverte');
+            $n = (int) ($d['drop_slots'] ?? 0);
+            $info[] = "Dépôt à l'atelier : " . ($n > 0 ? $n . ' créneau' . ($n > 1 ? 'x' : '') . ', prochain ' . ($d['next_drop'] ?? '') : 'aucun créneau');
+        }
+        return array('info' => $info, 'warnings' => array_values(array_map('strval', (array) ($d['warnings'] ?? array()))));
     }
 
     public function testGoogleReviews(): void

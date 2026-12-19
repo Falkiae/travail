@@ -62,7 +62,12 @@ $txtLabels = array(
   <?php if (!empty($preview_url)): ?><a class="btn btn-secondary" href="<?= $h($preview_url) ?>" target="_blank" rel="noopener">Voir sur le site ↗</a><?php endif; ?>
 </div>
 <p style="color:var(--color-muted);margin:-.5rem 0 1rem">Ces réglages s'appliquent à tous les blocs « Simulateur tapis » du site. La grille au m² reste privée : le site n'affiche que des prix calculés.</p>
-<?php if ($source === 'default'): ?>
+<?php if (!empty($live)): ?>
+<div class="rg-live">
+  <strong>Liaison avec la plateforme active.</strong> Les prix, la zone desservie, les jours de tournée et les créneaux de dépôt du simulateur viennent de la plateforme de réservation : modifiez-les dans <em>Tapis › Réglages</em>, l'encadré « Ce que le site propose » y montre aussi pourquoi aucune date n'apparaîtrait. Les e-mails de confirmation partent de la plateforme. Ici, il reste les tailles affichées (prix calculés par la plateforme), les textes du simulateur et l'e-mail de secours utilisé si la plateforme ne répond pas.
+</div>
+<?php endif; ?>
+<?php if ($source === 'default' && empty($live)): ?>
 <div class="flash-success">Valeurs par défaut chargées (grille 27 / 20 / 17 / 16 €/m², minimum 39 € par tapis et 89 € par demande). Vérifiez-les puis enregistrez.</div>
 <?php endif; ?>
 
@@ -71,7 +76,7 @@ $txtLabels = array(
   <input type="hidden" name="tab" value="prix" data-tabfield>
 
   <nav class="ca-tabs" role="tablist">
-    <?php foreach (array('prix' => 'Prix', 'tailles' => 'Tailles affichées', 'passages' => 'Jours & créneaux', 'textes' => 'Textes', 'email' => 'E-mail client') as $tk => $tl): ?>
+    <?php foreach (array('prix' => 'Prix', 'tailles' => 'Tailles affichées', 'passages' => 'Jours & créneaux', 'textes' => 'Textes', 'email' => empty($live) ? 'E-mail client' : 'E-mail de secours') as $tk => $tl): if (!empty($live) && ($tk === 'prix' || $tk === 'passages')) continue; ?>
     <button type="button" role="tab" class="ca-tab" data-tab="<?= $tk ?>"><?= $h($tl) ?></button>
     <?php endforeach; ?>
   </nav>
@@ -271,6 +276,7 @@ $txtLabels = array(
 .rg-howto code { font-size: .8rem; background: rgba(0,0,0,.05); padding: 0 .25rem; border-radius: 3px; }
 .rg-test-row { display: flex; align-items: center; gap: .75rem; margin-top: .9rem; flex-wrap: wrap; }
 .rg-test-msg { font-size: .875rem; }
+.rg-live { background: #EEF4FF; border: 1px solid #BFD3F6; color: #1F3A68; border-radius: 8px; padding: .85rem 1rem; margin: 0 0 1rem; line-height: 1.55; font-size: .9rem; }
 .ca-savebar { position: sticky; bottom: 0; padding: .9rem 0; background: var(--color-bg, #fff); border-top: 1px solid var(--color-border); margin-top: 1rem; z-index: 5; }
 </style>
 <script>
@@ -279,7 +285,7 @@ $txtLabels = array(
   var tabs = form.querySelectorAll('[data-tab]'), panels = form.querySelectorAll('[data-panel]'), tabField = form.querySelector('[data-tabfield]');
   function show(name) {
     var ok = false; tabs.forEach(function (t) { if (t.dataset.tab === name) ok = true; });
-    if (!ok) name = 'prix';
+    if (!ok) name = tabs[0].dataset.tab;
     tabs.forEach(function (t) { var on = t.dataset.tab === name; t.classList.toggle('is-active', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); });
     panels.forEach(function (p) { p.hidden = p.dataset.panel !== name; });
     tabField.value = name;

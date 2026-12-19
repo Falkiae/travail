@@ -224,7 +224,50 @@ function knRugLoad(): array
         $v = $st->fetchColumn();
         if ($v) { $d = json_decode((string) $v, true); if (is_array($d)) $cfg = knRugNormalize($d); }
     } catch (\Throwable $e) {}
-    return $cache = ($cfg !== null ? $cfg : knRugNormalize(knRugDefaultConfig()));
+    $cfg = $cfg !== null ? $cfg : knRugNormalize(knRugDefaultConfig());
+    return $cache = knRugLiveOverlay($cfg);
+}
+
+/**
+ * Plateforme de réservation branchée : la grille de prix, les minimums, la
+ * remise atelier et la zone viennent d'elle (Tapis › Réglages), pour que les
+ * prix des tailles affichées soient ceux du simulateur. Copie gardée 10 min ;
+ * si la plateforme ne répond pas, on garde la dernière copie connue, sinon
+ * les réglages du site.
+ */
+function knRugLiveOverlay(array $cfg): array
+{
+    $cfg['live'] = false;
+    try {
+        $pdo = \App\Core\Database::getInstance();
+        if (!\App\Core\BookingApi::enabled($pdo)) return $cfg;
+        $cfg['live'] = true;
+        $st = $pdo->prepare("SELECT `value` FROM kn_settings WHERE `key` = 'rug_live_prices' LIMIT 1");
+        $st->execute();
+        $c = json_decode((string) $st->fetchColumn(), true);
+        $c = is_array($c) ? $c : array();
+        if (empty($c['at']) || (int) $c['at'] < time() - 600) {
+            $res = \App\Core\BookingApi::get($pdo, '/tapis/tarifs');
+            if ($res['status'] === 200 && !empty($res['data']['tiers'])) $c['data'] = $res['data'];
+            $c['at'] = time(); // même en cas d'échec : pas un appel par page vue
+            $json = json_encode($c, JSON_UNESCAPED_UNICODE);
+            $pdo->prepare("INSERT INTO kn_settings (`key`,`value`) VALUES ('rug_live_prices',?) ON DUPLICATE KEY UPDATE `value`=?")->execute(array($json, $json));
+        }
+        if (empty($c['data']['tiers']) || !is_array($c['data']['tiers'])) return $cfg;
+        $d = $c['data'];
+        $tiers = array();
+        foreach ($d['tiers'] as $t) {
+            if (!is_array($t) || !isset($t['rate'])) continue;
+            $tiers[] = array('to' => isset($t['to']) && $t['to'] !== null ? (float) $t['to'] : '', 'rate' => round((int) $t['rate'] / 100, 2));
+        }
+        if (!$tiers) return $cfg;
+        $cfg['tiers'] = $tiers;
+        $cfg['min_rug'] = round((int) ($d['min_rug_cents'] ?? 0) / 100, 2);
+        $cfg['min_order'] = round((int) ($d['min_order_cents'] ?? 0) / 100, 2);
+        $cfg['dropoff_discount'] = (int) round((int) ($d['atelier_discount_cents'] ?? 0) / 100);
+        $cfg['zone_postcodes'] = (string) ($d['zone'] ?? '');
+    } catch (\Throwable $e) {}
+    return $cfg;
 }
 
 /** Prix d'un tapis (cm), arrondi à l'euro, minimum par tapis appliqué. */
