@@ -222,13 +222,22 @@ class SettingsController extends BaseController
         if ($r['status'] !== 200) return array('info' => array(), 'warnings' => array('Détail des créneaux indisponible (code ' . $r['status'] . ').'));
         $d = $r['data'];
         $info = array();
+        // Même appel que le simulateur (avec paramètres signés) : vérifie le chemin complet.
+        $sim = \App\Core\BookingApi::get($pdo, '/tapis/creneaux', array('mode' => 'atelier', 'rugs' => '200x300'));
+        if ($sim['status'] !== 200) {
+            $warnSim = 'Appel du simulateur refusé par la plateforme (code ' . $sim['status'] . ($sim['status'] === 401 ? ' : signature refusée sur un appel avec paramètres' : '') . ').';
+        } else {
+            $info[] = 'Appel du simulateur : OK (' . count((array) ($sim['data']['slots'] ?? array())) . ' créneau(x) de dépôt reçu(s)).';
+        }
         if (!empty($d['enabled'])) {
             $n = (int) ($d['open_tours'] ?? 0);
             $info[] = 'Enlèvement à domicile : ' . ($n > 0 ? $n . ' tournée' . ($n > 1 ? 's' : '') . ' ouverte' . ($n > 1 ? 's' : '') . ', prochaine ' . ($d['next_tour'] ?? '') : 'aucune tournée ouverte');
             $n = (int) ($d['drop_slots'] ?? 0);
             $info[] = "Dépôt à l'atelier : " . ($n > 0 ? $n . ' créneau' . ($n > 1 ? 'x' : '') . ', prochain ' . ($d['next_drop'] ?? '') : 'aucun créneau');
         }
-        return array('info' => $info, 'warnings' => array_values(array_map('strval', (array) ($d['warnings'] ?? array()))));
+        $warn = array_values(array_map('strval', (array) ($d['warnings'] ?? array())));
+        if (isset($warnSim)) array_unshift($warn, $warnSim);
+        return array('info' => $info, 'warnings' => $warn);
     }
 
     public function testGoogleReviews(): void

@@ -149,12 +149,12 @@ class RugController extends BaseController
         // Plateforme de réservation branchée : prix et passages viennent d'elle.
         $pdo = $this->db();
         if (\App\Core\BookingApi::enabled($pdo)) {
-            $live = $this->liveQuote($pdo, $rugs, $mode);
+            $live = $this->liveQuote($pdo, $rugs, $mode, $failure);
             if ($live !== null) { echo json_encode($live, JSON_UNESCAPED_UNICODE); exit; }
         }
         $q = knRugQuote(knRugLoad(), $rugs, $mode);
         echo json_encode(array('lines' => $q['lines'], 'total' => $q['total'], 'm2' => $q['m2'], 'min_applied' => $q['min_applied'], 'discount' => $q['discount'],
-            'live' => false, 'offline' => \App\Core\BookingApi::enabled($pdo)));
+            'live' => false, 'offline' => \App\Core\BookingApi::enabled($pdo), 'platform_status' => isset($failure) ? $failure : null));
         exit;
     }
 
@@ -162,7 +162,7 @@ class RugController extends BaseController
      * Prix et passages disponibles depuis la plateforme. null = plateforme injoignable (repli sur la grille du site).
      * Passages regroupés par jour : [{date, dow, d, m, slots: [{v, l}]}] ; v = « t:<tournée> » (domicile) ou « s:<date>|<de>|<à> » (atelier).
      */
-    private function liveQuote(\PDO $pdo, array $rugs, string $mode): ?array
+    private function liveQuote(\PDO $pdo, array $rugs, string $mode, ?int &$failure = null): ?array
     {
         $valid = array();
         foreach ($rugs as $r) if ($r[0] >= 20 && $r[1] >= 20 && $r[0] <= 2000 && $r[1] <= 2000) $valid[] = $r[0] . 'x' . $r[1];
@@ -176,7 +176,7 @@ class RugController extends BaseController
             if ($needAddress) $q['postal_code'] = $q['street'] = $q['number'] = $q['city'] = '';
         }
         $res = \App\Core\BookingApi::get($pdo, '/tapis/creneaux', $q);
-        if ($res['status'] !== 200 || !isset($res['data']['quote'])) return null;
+        if ($res['status'] !== 200 || !isset($res['data']['quote'])) { $failure = $res['status']; return null; }
         $qt = $res['data']['quote'];
         $days = array();
         foreach ((array) ($res['data']['slots'] ?? array()) as $s) {
