@@ -3,6 +3,7 @@ require_once __DIR__ . '/_block_helpers.php';
 require_once __DIR__ . '/_rug_config.php';
 
 $cfg   = knRugLoad();
+$live  = \App\Core\BookingApi::enabled(\App\Core\Database::getInstance()); // prix et passages fournis par la plateforme de réservation
 $uid   = 'rug-' . (isset($__block_index) ? (int) $__block_index : 0);
 $t     = function ($k, $def) use ($block) { return isset($block[$k]) && trim((string) $block[$k]) !== '' ? (string) $block[$k] : $def; };
 $e     = function ($v) { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8'); };
@@ -60,6 +61,7 @@ if ($__rugSizesHere) { $__simBlock = $block; $block = array_merge($block, array(
       <input type="hidden" name="sig" value="<?php echo $e($stamp['sig']); ?>">
       <input type="hidden" name="page" value="">
       <input type="hidden" name="rugs" value="" data-rug-field>
+      <input type="hidden" name="slot_label" value="">
       <?php if ($disc <= 0): ?><input type="hidden" name="mode" value="home"><?php endif; ?>
       <div class="kn-contact__trap" aria-hidden="true"><label>Ne pas remplir<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
 
@@ -100,13 +102,28 @@ if ($__rugSizesHere) { $__simBlock = $block; $block = array_merge($block, array(
           <div class="kn-rug__field"><label for="<?php echo $uid; ?>-name">Prénom et nom</label><input id="<?php echo $uid; ?>-name" name="name" autocomplete="name" required maxlength="100"><p class="kn-rug__err" data-error-for="name"></p></div>
           <div class="kn-rug__field"><label for="<?php echo $uid; ?>-phone">Téléphone</label><input id="<?php echo $uid; ?>-phone" name="phone" type="tel" autocomplete="tel" required maxlength="30"><p class="kn-rug__err" data-error-for="phone"></p></div>
           <div class="kn-rug__field"><label for="<?php echo $uid; ?>-email">E-mail</label><input id="<?php echo $uid; ?>-email" name="email" type="email" autocomplete="email" required maxlength="190"><p class="kn-rug__err" data-error-for="email"></p></div>
-          <div class="kn-rug__field" data-home-only><label for="<?php echo $uid; ?>-addr">Adresse d'enlèvement</label><input id="<?php echo $uid; ?>-addr" name="address" autocomplete="street-address" required maxlength="200" placeholder="Rue, numéro, code postal, commune"><p class="kn-rug__err" data-error-for="address"></p><p class="kn-rug__out" data-rug-out hidden><span><?php echo $e($cfg['txt']['zone_out']); ?></span><?php if ($disc > 0): ?> <button type="button" data-rug-toatelier>Choisir le dépôt à l'atelier (−<?php echo $disc; ?> €)</button><?php endif; ?></p></div>
+          <div class="kn-rug__field kn-rug__addr" data-home-only>
+            <label for="<?php echo $uid; ?>-street">Adresse d'enlèvement</label>
+            <div class="kn-rug__addr-row">
+              <input id="<?php echo $uid; ?>-street" name="street" autocomplete="address-line1" maxlength="150" placeholder="Rue" aria-label="Rue">
+              <input id="<?php echo $uid; ?>-number" name="number" autocomplete="off" maxlength="20" placeholder="N°" aria-label="Numéro">
+            </div>
+            <div class="kn-rug__addr-row kn-rug__addr-row--city">
+              <input id="<?php echo $uid; ?>-postal" name="postal_code" autocomplete="postal-code" inputmode="numeric" maxlength="4" placeholder="Code postal" aria-label="Code postal">
+              <input id="<?php echo $uid; ?>-city" name="city" autocomplete="address-level2" maxlength="100" placeholder="Commune" aria-label="Commune">
+            </div>
+            <p class="kn-rug__err" data-error-for="address"></p><p class="kn-rug__err" data-error-for="street"></p><p class="kn-rug__err" data-error-for="postal_code"></p>
+            <p class="kn-rug__out" data-rug-out hidden><span><?php echo $e($cfg['txt']['zone_out']); ?></span><?php if ($disc > 0): ?> <button type="button" data-rug-toatelier>Choisir le dépôt à l'atelier (−<?php echo $disc; ?> €)</button><?php endif; ?></p>
+          </div>
         </div>
 
         <div data-home-only>
         <fieldset class="kn-rug__fs">
           <legend class="kn-rug__label">Jour de passage</legend>
-          <?php if ($dates): ?>
+          <?php if ($live): ?>
+          <div class="kn-rug__days" role="radiogroup" data-rug-livedays="date"></div>
+          <p class="kn-rug__hint" data-rug-livehint="date">Indiquez votre adresse : les jours où notre tournée passe près de chez vous s'affichent ici.</p>
+          <?php elseif ($dates): ?>
           <div class="kn-rug__days" role="radiogroup">
             <?php foreach ($dates as $i => $d): $ts = strtotime($d['date']); ?>
             <label class="kn-rug__day"><input type="radio" name="date" value="<?php echo $e($d['date']); ?>" data-slots="<?php echo $e(json_encode($d['slots'], JSON_UNESCAPED_UNICODE)); ?>"<?php echo $i === 0 ? ' required' : ''; ?>>
@@ -130,7 +147,10 @@ if ($__rugSizesHere) { $__simBlock = $block; $block = array_merge($block, array(
         <div data-atelier-only hidden>
         <fieldset class="kn-rug__fs">
           <legend class="kn-rug__label">Jour de dépôt à l'atelier</legend>
-          <?php if ($dropDates): ?>
+          <?php if ($live): ?>
+          <div class="kn-rug__days" role="radiogroup" data-rug-livedays="drop_date"></div>
+          <p class="kn-rug__hint" data-rug-livehint="drop_date">Chargement des créneaux de dépôt…</p>
+          <?php elseif ($dropDates): ?>
           <div class="kn-rug__days" role="radiogroup">
             <?php foreach ($dropDates as $d): $ts = strtotime($d['date']); ?>
             <label class="kn-rug__day"><input type="radio" name="drop_date" value="<?php echo $e($d['date']); ?>" data-slots="<?php echo $e(json_encode($d['slots'], JSON_UNESCAPED_UNICODE)); ?>">
@@ -169,6 +189,7 @@ if ($__rugSizesHere) { $__simBlock = $block; $block = array_merge($block, array(
         <p class="kn-rug__ok-ico" aria-hidden="true">✓</p>
         <p class="kn-rug__ok-title">Demande envoyée</p>
         <p><?php echo $e($cfg['txt']['success']); ?></p>
+        <p data-rug-manage hidden><a class="kn-btn kn-btn-outline" href="#" target="_blank" rel="noopener">Suivre ma demande</a></p>
       </div>
     </form>
   </div>
@@ -180,10 +201,14 @@ if ($__rugSizesHere) { $__simBlock = $block; $block = array_merge($block, array(
   var form = root.querySelector('[data-rug-form]'), rowsBox = root.querySelector('[data-rug-rows]');
   var list = [[<?php echo (int) $first['l']; ?>, <?php echo (int) $first['w']; ?>]], timer = null, seq = 0;
   var CTA = <?php echo json_encode($cfg['txt']['cta'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG); ?>, MIN = <?php echo $minOrd; ?>, ZONES = <?php echo json_encode(knRugZoneRanges((string) $cfg['zone_postcodes'])); ?>;
+  var LIVE = <?php echo $live ? 'true' : 'false'; ?>, lastZone = true;
+  function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+  function fv(n) { var el = form.elements[n]; return el ? String(el.value).trim() : ''; }
+  function addrText() { return [fv('street') + ' ' + fv('number'), fv('postal_code') + ' ' + fv('city')].map(function (x) { return x.trim(); }).filter(Boolean).join(', '); }
   function mode() { var m = form.querySelector('input[name="mode"]:checked') || form.querySelector('input[name="mode"]'); return m ? m.value : 'home'; }
   function inZone(a) { var m = String(a).match(/(^|\D)(\d{4})(?!\d)/g); if (!ZONES.length || !m) return true; var pc = parseInt(m[m.length - 1].replace(/\D/g, ''), 10); return ZONES.some(function (z) { return pc >= z[0] && pc <= z[1]; }); }
   function fr(n) { return n.toLocaleString('fr-BE', { maximumFractionDigits: 1 }); }
-  function eur(n) { return n.toLocaleString('fr-BE') + ' €'; }
+  function eur(n) { return n.toLocaleString('fr-BE', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }) + ' €'; }
   function track(ev, data) { window.dataLayer = window.dataLayer || []; var o = { event: ev }; for (var k in data) o[k] = data[k]; window.dataLayer.push(o); }
   function valid(r) { return r[0] >= 20 && r[1] >= 20 && r[0] <= 2000 && r[1] <= 2000; }
 
@@ -207,7 +232,9 @@ if ($__rugSizesHere) { $__simBlock = $block; $block = array_merge($block, array(
     timer = setTimeout(function () {
       var id = ++seq, q = list.map(function (r) { return (r[0] || 0) + 'x' + (r[1] || 0); }).join(',');
       form.querySelector('[data-rug-field]').value = q;
-      fetch('/tapis/prix?r=' + encodeURIComponent(q) + '&mode=' + mode(), { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+      var url = '/tapis/prix?r=' + encodeURIComponent(q) + '&mode=' + mode();
+      if (LIVE && mode() !== 'atelier') ['street', 'number', 'postal_code', 'city'].forEach(function (k) { url += '&' + k + '=' + encodeURIComponent(fv(k)); });
+      fetch(url, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
         .then(function (r) { return r.json(); }).then(function (j) {
           if (id !== seq) return;
           var n = list.filter(valid).length;
@@ -216,6 +243,7 @@ if ($__rugSizesHere) { $__simBlock = $block; $block = array_merge($block, array(
           root.querySelector('[data-rug-min]').hidden = !j.min_applied || mode() === 'atelier';
           var dd = root.querySelector('[data-rug-disc]'); if (dd) dd.hidden = !j.discount;
           if (j.total) track('simulateur_tapis_prix', { tapis: n, total: j.total });
+          if (LIVE) renderLive(j);
         }).catch(function () {});
     }, 220);
   }
@@ -258,6 +286,33 @@ if ($__rugSizesHere) { $__simBlock = $block; $block = array_merge($block, array(
     setTimeout(function () { var n = form.elements.name; if (n) n.focus({ preventScroll: true }); }, 450);
   });
 
+  // Passages fournis par la plateforme de réservation
+  function renderDays(name, days, hint) {
+    var box = root.querySelector('[data-rug-livedays="' + name + '"]'), h = root.querySelector('[data-rug-livehint="' + name + '"]');
+    if (!box) return;
+    var cur = form.querySelector('input[name="' + name + '"]:checked'), keep = cur ? cur.value : '';
+    box.innerHTML = days.map(function (d) {
+      return '<label class="kn-rug__day"><input type="radio" name="' + name + '" value="' + esc(d.date) + '" data-long="' + esc(d.long) + '" data-slots="' + esc(JSON.stringify(d.slots)) + '">'
+        + '<span><small>' + esc(d.dow) + '</small><strong>' + (+d.d) + '</strong><small>' + esc(d.m) + '</small></span></label>';
+    }).join('');
+    if (h) { h.textContent = hint; h.hidden = !hint; }
+    var sBox = name === 'date' ? slotBox : dropBox, sEl = name === 'date' ? slots : dropSlots;
+    var again = keep ? box.querySelector('input[value="' + keep + '"]') : null;
+    if (again) { again.checked = true; again.dispatchEvent(new Event('change', { bubbles: true })); }
+    else if (sBox) { sBox.hidden = true; sEl.innerHTML = ''; }
+  }
+  function renderLive(j) {
+    var home = mode() !== 'atelier', none = home ? "Aucun passage disponible en ligne pour le moment : envoyez votre demande, nous vous appelons pour convenir d'un passage."
+      : 'Aucun créneau de dépôt en ligne pour le moment : envoyez votre demande, nous vous appelons pour convenir du dépôt.';
+    if (j.offline) { renderDays(home ? 'date' : 'drop_date', [], "Les passages ne peuvent pas être affichés pour l'instant : envoyez votre demande, nous vous appelons pour convenir d'un créneau."); return; }
+    if (!j.live) return;
+    if (!home) { renderDays('drop_date', j.days || [], (j.days || []).length ? '' : (list.some(valid) ? none : 'Indiquez les dimensions de votre tapis.')); return; }
+    lastZone = j.in_zone !== false;
+    if (!lastZone && !j.need_address) outBox.hidden = false;
+    var hint = !list.some(valid) ? 'Indiquez les dimensions de votre tapis.' : (j.need_address ? "Indiquez votre adresse : les jours où notre tournée passe près de chez vous s'affichent ici." : (!lastZone ? '' : ((j.days || []).length ? '' : none)));
+    renderDays('date', lastZone ? (j.days || []) : [], hint);
+  }
+
   // Mode : enlèvement à domicile ou dépôt à l'atelier
   var outBox = root.querySelector('[data-rug-out]');
   function applyMode() {
@@ -272,8 +327,19 @@ if ($__rugSizesHere) { $__simBlock = $block; $block = array_merge($block, array(
     quote();
   }
   form.addEventListener('change', function (ev) { if (ev.target.name === 'mode') { applyMode(); track('simulateur_tapis_mode', { mode: mode() }); } });
-  form.elements.address.addEventListener('blur', function () { outBox.hidden = mode() === 'atelier' || inZone(form.elements.address.value); });
-  form.elements.address.addEventListener('input', function () { if (!outBox.hidden && inZone(form.elements.address.value)) outBox.hidden = true; });
+  ['street', 'number', 'postal_code', 'city'].forEach(function (k) {
+    var el = form.elements[k]; if (!el) return;
+    el.addEventListener('change', function () {
+      if (mode() !== 'atelier' && fv('postal_code').length === 4) outBox.hidden = inZone(addrText());
+      setErr('address', ''); setErr(k, '');
+      if (LIVE) quote();
+    });
+    el.addEventListener('input', function () {
+      if (k === 'postal_code') el.value = el.value.replace(/[^0-9]/g, '');
+      if (!outBox.hidden && inZone(addrText())) outBox.hidden = true;
+      if (LIVE && k === 'postal_code' && el.value.length === 4) quote();
+    });
+  });
   var toA = root.querySelector('[data-rug-toatelier]');
   if (toA) toA.addEventListener('click', function () { var r = form.querySelector('input[name="mode"][value="atelier"]'); r.checked = true; applyMode(); setErr('address', ''); r.focus(); });
 
@@ -288,8 +354,8 @@ if ($__rugSizesHere) { $__simBlock = $block; $block = array_merge($block, array(
     var keep = form.querySelector('input[name="' + sName + '"]:checked'); keep = keep ? keep.value : '';
     var arr = JSON.parse(ev.target.dataset.slots || '[]');
     el.innerHTML = arr.map(function (s, i) {
-      var id = '<?php echo $uid; ?>-' + sName + i;
-      return '<label class="kn-rug__slot" for="' + id + '"><input type="radio" id="' + id + '" name="' + sName + '" value="' + s.replace(/"/g, '&quot;') + '"' + ((keep === s || arr.length === 1) ? ' checked' : '') + '><span>' + s.replace(/</g, '&lt;') + '</span></label>';
+      var id = '<?php echo $uid; ?>-' + sName + i, val = typeof s === 'string' ? s : s.v, lab = typeof s === 'string' ? s : s.l;
+      return '<label class="kn-rug__slot" for="' + id + '"><input type="radio" id="' + id + '" name="' + sName + '" value="' + esc(val) + '" data-label="' + esc(lab) + '"' + ((keep === val || arr.length === 1) ? ' checked' : '') + '><span>' + esc(lab) + '</span></label>';
     }).join('');
     box.hidden = false;
     setErr(n, ''); setErr(sName, '');
@@ -308,8 +374,9 @@ if ($__rugSizesHere) { $__simBlock = $block; $block = array_merge($block, array(
     if (!/^[0-9 +().\-]{6,30}$/.test(form.elements.phone.value.trim())) v('phone', 'Indiquez un numéro de téléphone.');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.elements.email.value.trim())) v('email', 'Indiquez une adresse e-mail valide.');
     if (mode() !== 'atelier') {
-      if (form.elements.address.value.trim().length < 8) v('address', "Indiquez l'adresse d'enlèvement complète.");
-      else if (!inZone(form.elements.address.value)) { outBox.hidden = false; bad.push(form.elements.address); }
+      if (fv('street').length < 3) v('address', "Indiquez la rue de l'adresse d'enlèvement.", form.elements.street);
+      else if (!/^\d{4}$/.test(fv('postal_code')) || fv('city').length < 2) v('address', 'Indiquez le code postal et la commune.', fv('postal_code').length === 4 ? form.elements.city : form.elements.postal_code);
+      else if (!inZone(addrText()) || (LIVE && !lastZone)) { outBox.hidden = false; bad.push(form.elements.postal_code); }
       var dIn = form.querySelector('input[name="date"]');
       if (dIn && !form.querySelector('input[name="date"]:checked')) v('date', 'Choisissez un jour de passage.', dIn);
       else if (dIn && !form.querySelector('input[name="slot"]:checked')) v('slot', 'Choisissez un créneau.', slots.querySelector('input'));
@@ -322,6 +389,8 @@ if ($__rugSizesHere) { $__simBlock = $block; $block = array_merge($block, array(
     if (!form.elements.consent.checked) v('consent', 'Merci de cocher la case pour que nous puissions traiter votre demande.');
     if (bad.length) { if (bad[0]) bad[0].focus(); if (!list.some(valid)) { status.textContent = 'Indiquez les dimensions de votre tapis.'; status.hidden = false; } return; }
     form.elements.page.value = location.pathname;
+    var dSel = form.querySelector('input[name="' + (mode() === 'atelier' ? 'drop_date' : 'date') + '"]:checked'), sSel = form.querySelector('input[name="' + (mode() === 'atelier' ? 'drop_slot' : 'slot') + '"]:checked');
+    form.elements.slot_label.value = dSel && sSel ? (dSel.dataset.long || dSel.value) + ', ' + (sSel.dataset.label || sSel.value) : '';
     form.querySelector('[data-rug-field]').value = list.filter(valid).map(function (r) { return r[0] + 'x' + r[1]; }).join(',');
     btn.disabled = true; btn.classList.add('is-loading');
     fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } })
@@ -331,11 +400,13 @@ if ($__rugSizesHere) { $__simBlock = $block; $block = array_merge($block, array(
           track('demande_tapis', { mode: mode(), tapis: list.filter(valid).length, total: parseInt((root.querySelector('[data-rug-total]').textContent || '0').replace(/\D/g, ''), 10) || 0 });
           root.querySelector('.kn-rug__card--form').hidden = true;
           var ok = root.querySelector('[data-rug-ok]'); ok.hidden = false; ok.focus();
+          if (res.j.manage_url) { var mg = root.querySelector('[data-rug-manage]'); mg.querySelector('a').href = res.j.manage_url; mg.hidden = false; }
           ok.scrollIntoView({ behavior: 'smooth', block: 'center' });
           return;
         }
         var errs = (res.j && res.j.errors) || {};
         Object.keys(errs).forEach(function (k) { if (k === 'zone') outBox.hidden = false; else setErr(k, errs[k]); });
+        if (res.s === 409) quote();
         status.textContent = (res.j && res.j.error) || 'Une erreur est survenue. Réessayez ou appelez-nous.'; status.hidden = false;
       }).catch(function () { status.textContent = 'Connexion impossible pour le moment. Réessayez ou appelez-nous.'; status.hidden = false; })
       .then(function () { btn.disabled = false; btn.classList.remove('is-loading'); });

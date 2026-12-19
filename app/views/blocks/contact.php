@@ -57,6 +57,11 @@ if ($on('show_email') && !empty($ch['email'])) {
 $socials = ($on('show_socials') && !empty($ch['socials']) && is_array($ch['socials'])) ? $ch['socials'] : array();
 $socialLabels = array('facebook' => 'Facebook', 'instagram' => 'Instagram', 'linkedin' => 'LinkedIn', 'twitter' => 'X (Twitter)');
 
+// Destination : messages du site (par défaut) ou demande de devis sur la plateforme de réservation (caravane, polissage…)
+$isQuote   = isset($block['send_to']) && $block['send_to'] === 'quote';
+$quoteTtl  = $t('quote_title', '');
+$askPhotos = $isQuote && !empty($block['allow_photos']);
+
 $flag    = isset($_GET['contact']) ? (string) $_GET['contact'] : '';
 $showOk  = $flag === 'ok';
 $showErr = $flag === 'err';
@@ -115,7 +120,7 @@ $pageUrl = isset($_SERVER['REQUEST_URI']) ? (string) parse_url((string) $_SERVER
           <p><?php echo htmlspecialchars($okText); ?></p>
         </div>
 
-        <form class="kn-contact__form" method="post" action="/contact/send" novalidate data-contact-form<?php echo $showOk ? ' hidden' : ''; ?>>
+        <form class="kn-contact__form" method="post" action="/contact/send"<?php echo $askPhotos ? ' enctype="multipart/form-data"' : ''; ?> novalidate data-contact-form<?php echo $showOk ? ' hidden' : ''; ?>>
           <h3 class="kn-contact__form-title"><?php echo htmlspecialchars($formTitle); ?></h3>
           <?php if ($formIntro !== ''): ?><p class="kn-contact__form-intro"><?php echo htmlspecialchars($formIntro); ?></p><?php endif; ?>
 
@@ -124,10 +129,11 @@ $pageUrl = isset($_SERVER['REQUEST_URI']) ? (string) parse_url((string) $_SERVER
           <input type="hidden" name="sig" value="<?php echo htmlspecialchars($stamp['sig']); ?>">
           <input type="hidden" name="page" value="<?php echo htmlspecialchars($pageUrl); ?>">
           <div class="kn-contact__trap" aria-hidden="true"><label>Ne pas remplir<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+          <?php if ($isQuote): ?><input type="hidden" name="form" value="quote"><input type="hidden" name="qt" value="<?php echo htmlspecialchars($quoteTtl); ?>"><?php endif; ?>
 
           <div class="kn-contact__row">
             <div class="kn-contact__field">
-              <label for="<?php echo $uid; ?>-name">Votre nom</label>
+              <label for="<?php echo $uid; ?>-name"><?php echo $isQuote ? 'Prénom et nom' : 'Votre nom'; ?></label>
               <input type="text" id="<?php echo $uid; ?>-name" name="name" autocomplete="name" required maxlength="100">
               <p class="kn-contact__error" data-error-for="name"></p>
             </div>
@@ -157,6 +163,22 @@ $pageUrl = isset($_SERVER['REQUEST_URI']) ? (string) parse_url((string) $_SERVER
             <textarea id="<?php echo $uid; ?>-message" name="message" rows="5" required minlength="10" maxlength="3000" placeholder="Décrivez votre besoin : type de véhicule ou de mobilier, lieu, délais…"></textarea>
             <p class="kn-contact__error" data-error-for="message"></p>
           </div>
+
+          <?php if ($isQuote): ?>
+          <div class="kn-contact__row">
+            <div class="kn-contact__field">
+              <label for="<?php echo $uid; ?>-commune">Commune <small>(facultatif)</small></label>
+              <input type="text" id="<?php echo $uid; ?>-commune" name="commune" autocomplete="address-level2" maxlength="120" placeholder="Ex : Visé, Liège…">
+            </div>
+            <?php if ($askPhotos): ?>
+            <div class="kn-contact__field">
+              <label for="<?php echo $uid; ?>-photos">Photos <small>(facultatif, 5 maximum)</small></label>
+              <input type="file" id="<?php echo $uid; ?>-photos" name="photos[]" accept="image/*" multiple data-contact-photos>
+              <p class="kn-contact__error" data-error-for="photos"></p>
+            </div>
+            <?php endif; ?>
+          </div>
+          <?php endif; ?>
 
           <div class="kn-contact__field kn-contact__field--check">
             <label class="kn-contact__consent">
@@ -209,17 +231,47 @@ $pageUrl = isset($_SERVER['REQUEST_URI']) ? (string) parse_url((string) $_SERVER
     return true;
   }
 
+  // Photos réduites dans le navigateur (1600 px, JPEG) : envoi rapide, même depuis un téléphone
+  var photoIn = form.querySelector('[data-contact-photos]');
+  function shrink(file) {
+    return new Promise(function (ok) {
+      if (!/^image\//.test(file.type) || !window.URL || !document.createElement('canvas').toBlob) { ok(file); return; }
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onload = function () {
+        var k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        c.toBlob(function (b) { ok(b ? new File([b], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }) : file); }, 'image/jpeg', 0.82);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); ok(file); };
+      img.src = url;
+    });
+  }
+  function preparedData() {
+    var fd = new FormData(form);
+    if (!photoIn || !photoIn.files.length) return Promise.resolve(fd);
+    fd.delete('photos[]');
+    return Promise.all(Array.prototype.slice.call(photoIn.files, 0, 5).map(shrink)).then(function (files) {
+      files.forEach(function (f) { fd.append('photos[]', f, f.name); });
+      return fd;
+    });
+  }
+  if (photoIn) photoIn.addEventListener('change', function () {
+    setError('photos', photoIn.files.length > 5 ? 'Seules les 5 premières photos seront envoyées.' : '');
+    photoIn.removeAttribute('aria-invalid');
+  });
+
   form.addEventListener('submit', function (ev) {
     ev.preventDefault();
     clearErrors();
     if (!clientValidate()) return;
     btn.disabled = true; btn.classList.add('is-loading');
-    fetch(form.action, {
+    preparedData().then(function (fd) { return fetch(form.action, {
       method: 'POST',
-      body: new FormData(form),
+      body: fd,
       credentials: 'same-origin',
       headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
-    }).then(function (r) {
+    }); }).then(function (r) {
       return r.json().then(function (j) { return { status: r.status, json: j }; }, function () { return { status: r.status, json: {} }; });
     }).then(function (res) {
       if (res.json && res.json.ok) {

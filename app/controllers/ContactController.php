@@ -160,6 +160,37 @@ class ContactController extends BaseController
         }
         if ($subject === '') $subject = 'Autre';
 
+        // Simulateur terrasse et formulaires « devis sur mesure » : demande créée sur la plateforme de réservation.
+        // Si elle est injoignable, le message est gardé ici comme avant.
+        $form = isset($_POST['form']) ? (string) $_POST['form'] : '';
+        $photos = array();
+        if ($form === 'terrace') {
+            $num = function ($k) { return isset($_POST[$k]) && is_numeric($_POST[$k]) ? (float) $_POST[$k] : 0.0; };
+            $commune = $this->clean(isset($_POST['commune']) ? (string) $_POST['commune'] : '', 120);
+            $m2 = max(0.0, min(100000.0, $num('t_m2')));
+            $total = max(0.0, min(1000000.0, $num('t_total')));
+            $details = array(
+                array('Revêtement', $this->clean(isset($_POST['t_surface']) ? (string) $_POST['t_surface'] : '', 120)),
+                array('Superficie', rtrim(rtrim(number_format($m2, 1, ',', ''), '0'), ',') . ' m²'),
+                array('Options', $this->clean(isset($_POST['t_options']) ? (string) $_POST['t_options'] : '', 300) ?: 'Aucune'),
+                array('Commune', $commune),
+                array('Estimation du simulateur', number_format($total, 0, ',', ' ') . ' €' . (!empty($_POST['t_min']) ? ' (tarif minimum)' : '')),
+            );
+            $extra = isset($_POST['extra']) ? trim(mb_substr(str_replace("\0", '', (string) $_POST['extra']), 0, 1200)) : '';
+            $this->sendRequestLive($pdo, 'terrace', array('title' => 'Nettoyage de terrasse', 'message' => $extra, 'details' => $details,
+                'name' => $name, 'email' => $email, 'phone' => $phone, 'city' => $commune, 'page' => $page, 'estimate_cents' => (int) round($total * 100)));
+        } elseif ($form === 'quote') {
+            $commune = $this->clean(isset($_POST['commune']) ? (string) $_POST['commune'] : '', 120);
+            $title = $this->clean(isset($_POST['qt']) ? (string) $_POST['qt'] : '', 120);
+            $photos = $this->photosFromUpload();
+            $details = array(array('Demande', $subject));
+            if ($commune !== '') $details[] = array('Commune', $commune);
+            $this->sendRequestLive($pdo, 'quote', array('title' => $title !== '' ? $title : $subject, 'message' => $message, 'details' => $details,
+                'name' => $name, 'email' => $email, 'phone' => $phone, 'city' => $commune, 'page' => $page, 'photos' => $photos));
+            if ($commune !== '') $message = 'Commune : ' . $commune . "\n\n" . $message;
+        }
+        if ($photos) $message .= "\n\n(" . count($photos) . ' photo(s) jointe(s) au formulaire : non conservées ici, demandez-les au client si besoin.)';
+
         $pdo->prepare(
             "INSERT INTO kn_contact_messages (name, email, phone, subject, message, page_url, ip_hash, mail_sent, status, created_at)
              VALUES (?, ?, ?, ?, ?, ?, ?, 0, 'new', ?)"
@@ -186,7 +217,12 @@ class ContactController extends BaseController
         $name    = $this->clean(isset($_POST['name']) ? (string) $_POST['name'] : '', 100);
         $email   = trim(isset($_POST['email']) ? (string) $_POST['email'] : '');
         $phone   = $this->clean(isset($_POST['phone']) ? (string) $_POST['phone'] : '', 30);
-        $address = $this->clean(isset($_POST['address']) ? (string) $_POST['address'] : '', 200);
+        $street  = $this->clean(isset($_POST['street']) ? (string) $_POST['street'] : '', 150);
+        $number  = $this->clean(isset($_POST['number']) ? (string) $_POST['number'] : '', 20);
+        $postal  = $this->clean(isset($_POST['postal_code']) ? (string) $_POST['postal_code'] : '', 10);
+        $city    = $this->clean(isset($_POST['city']) ? (string) $_POST['city'] : '', 100);
+        $address = isset($_POST['address']) ? $this->clean((string) $_POST['address'], 200)
+                 : trim(trim($street . ' ' . $number) . ', ' . trim($postal . ' ' . $city), ', ');
         $notes   = isset($_POST['notes']) ? trim(mb_substr(str_replace("\0", '', (string) $_POST['notes']), 0, 1500)) : '';
         $date    = isset($_POST['date']) ? (string) $_POST['date'] : '';
         $slot    = $this->clean(isset($_POST['slot']) ? (string) $_POST['slot'] : '', 40);
@@ -202,6 +238,15 @@ class ContactController extends BaseController
         }
         $q = knRugQuote($cfg, $rugs, $mode);
 
+        // Plateforme de réservation branchée : la demande y est créée (prix, passage, e-mail au client).
+        // Plateforme injoignable : la demande est gardée ici comme avant (Messages + e-mail), rien n'est perdu.
+        $liveWhen = null;
+        if (\App\Core\BookingApi::enabled($pdo)) {
+            $this->sendRugLive($pdo, compact('name', 'email', 'phone', 'street', 'number', 'postal', 'city', 'notes', 'page', 'mode', 'rugs', 'cfg'));
+            $label = $this->clean(isset($_POST['slot_label']) ? (string) $_POST['slot_label'] : '', 120);
+            $liveWhen = $label !== '' ? $label . ' (choisi en ligne, à confirmer : plateforme injoignable au moment de la demande)' : 'à convenir par téléphone';
+        }
+
         $errors = array();
         if (!$rugs || $q['total'] <= 0) $errors['rugs'] = 'Indiquez les dimensions de votre tapis.';
         if (mb_strlen($name) < 2) $errors['name'] = 'Indiquez votre nom.';
@@ -213,7 +258,7 @@ class ContactController extends BaseController
             if (mb_strlen($address) < 8) $errors['address'] = "Indiquez l'adresse d'enlèvement complète.";
             elseif (!knRugInZone($cfg, $address)) $errors['zone'] = $cfg['txt']['zone_out'];
             foreach ($dates as $d) if ($d['date'] === $date) $okDate = $d;
-            if ($dates) {
+            if ($dates && $liveWhen === null) {
                 if ($okDate === null) $errors['date'] = 'Choisissez un jour de passage parmi ceux proposés.';
                 elseif (!in_array($slot, $okDate['slots'], true)) $errors['slot'] = 'Choisissez un créneau parmi ceux proposés.';
             }
@@ -223,7 +268,7 @@ class ContactController extends BaseController
             // Créneau de dépôt à l'atelier (jours et horaires modifiables dans Admin › Simulateur tapis)
             $dropDates = knRugDropDates($cfg);
             foreach ($dropDates as $d) if ($d['date'] === $dDate) $okDate = $d;
-            if ($dropDates) {
+            if ($dropDates && $liveWhen === null) {
                 if ($okDate === null) $errors['drop_date'] = 'Choisissez un jour de dépôt parmi ceux proposés.';
                 elseif (!in_array($dSlot, $okDate['slots'], true)) $errors['drop_slot'] = 'Choisissez un créneau de dépôt.';
             }
@@ -238,7 +283,10 @@ class ContactController extends BaseController
         foreach ($rugs as $i => $r) {
             $lines[] = '- Tapis ' . ($i + 1) . ' : ' . min($r) . ' × ' . max($r) . ' cm (' . number_format($r[0] * $r[1] / 10000, 2, ',', '') . ' m²) : ' . $q['lines'][$i] . ' €';
         }
-        if ($okDate) {
+        if ($liveWhen !== null) {
+            $okDate = null;
+            $when = $liveWhen;
+        } elseif ($okDate) {
             $when = knRugWhen($okDate, $slot);
         } elseif (!$home) {
             $when = 'à convenir par téléphone (aucun créneau de dépôt proposé en ligne)';
@@ -292,6 +340,109 @@ class ContactController extends BaseController
             $this->sendHtmlMail($pdo, $email, $mail['subject'], $mail['html'], $mail['text']);
         }
         $this->reply(true, array('message' => 'ok'));
+    }
+
+    /**
+     * Demande de tapis créée sur la plateforme de réservation. Répond au navigateur (succès, erreurs de saisie,
+     * passage complet) ; revient seulement si la plateforme est injoignable, pour garder la demande ici.
+     */
+    private function sendRugLive(\PDO $pdo, array $v): void
+    {
+        $home = $v['mode'] === 'home';
+        $errors = array();
+        if (!$v['rugs']) $errors['rugs'] = 'Indiquez les dimensions de votre tapis.';
+        if (mb_strlen($v['name']) < 2) $errors['name'] = 'Indiquez votre nom.';
+        if ($v['email'] === '' || strlen($v['email']) > 190 || !filter_var($v['email'], FILTER_VALIDATE_EMAIL)) $errors['email'] = 'Indiquez une adresse e-mail valide.';
+        if (!preg_match('/^[0-9 +().\-]{6,30}$/', $v['phone'])) $errors['phone'] = 'Indiquez un numéro de téléphone.';
+        if ($home) {
+            if (mb_strlen($v['street']) < 3) $errors['address'] = "Indiquez la rue de l'adresse d'enlèvement.";
+            elseif (!preg_match('/^\d{4}$/', $v['postal']) || mb_strlen($v['city']) < 2) $errors['address'] = 'Indiquez le code postal et la commune.';
+            if (empty($_POST['engagement'])) $errors['engagement'] = "Cette case est nécessaire pour confirmer l'enlèvement.";
+        }
+        if (empty($_POST['consent'])) $errors['consent'] = 'Merci de cocher la case pour que nous puissions traiter votre demande.';
+        if ($errors) {
+            $this->reply(false, array('errors' => $errors, 'error' => isset($errors['rugs']) ? $errors['rugs'] : 'Merci de vérifier les champs signalés.'), 422);
+        }
+
+        $body = array(
+            'mode'        => $v['mode'],
+            'customer'    => \App\Core\BookingApi::splitName($v['name']) + array('email' => $v['email'], 'phone' => $v['phone']),
+            'address'     => $home ? array('street' => $v['street'], 'number' => $v['number'], 'postal_code' => $v['postal'], 'city' => $v['city']) : (object) array(),
+            'rugs'        => array_map(function ($r) { return array('length' => max($r), 'width' => min($r)); }, $v['rugs']),
+            'notes'       => trim($v['notes'] . ($home ? "\n\nEngagement de présence accepté le " . date('d/m/Y à H:i') . ' : « ' . $v['cfg']['txt']['engagement'] . ' »' : '')),
+            'source_page' => $v['page'],
+        );
+        $slotKey = (string) ($home ? (isset($_POST['slot']) ? $_POST['slot'] : '') : (isset($_POST['drop_slot']) ? $_POST['drop_slot'] : ''));
+        if ($home && preg_match('/^t:(\d+)$/', $slotKey, $m)) $body['tour_id'] = (int) $m[1];
+        if (!$home && preg_match('/^s:(\d{4}-\d{2}-\d{2})\|(\d{2}:\d{2})\|(\d{2}:\d{2})$/', $slotKey, $m)) $body['slot'] = array('date' => $m[1], 'from' => $m[2], 'to' => $m[3]);
+
+        $res = \App\Core\BookingApi::post($pdo, '/tapis', $body);
+        if ($res['status'] === 201) {
+            $this->reply(true, array('message' => 'ok', 'manage_url' => (string) ($res['data']['manage_url'] ?? '')));
+        }
+        if ($res['status'] === 409) {
+            $f = $home ? 'slot' : 'drop_slot';
+            $this->reply(false, array('errors' => array($f => 'Ce passage vient d\'être complet : choisissez-en un autre.'), 'error' => 'Ce passage vient d\'être complet : choisissez-en un autre.'), 409);
+        }
+        if ($res['status'] === 422) {
+            $errs = \App\Core\BookingApi::mapErrors((array) ($res['data']['errors'] ?? array()), array(
+                'customer.first_name' => 'name', 'customer.last_name' => 'name', 'customer.email' => 'email', 'customer.phone' => 'phone',
+                'customer' => 'name', 'address' => 'address', 'rugs' => 'rugs', 'tour_id' => 'slot', 'slot' => 'drop_slot', 'zone' => 'zone',
+            ));
+            $msg = (string) ($res['data']['message'] ?? 'Merci de vérifier les champs signalés.');
+            $this->reply(false, array('errors' => $errs, 'error' => $msg), 422);
+        }
+        // 0 (injoignable), 401 (clé), 503 (tapis fermés), 5xx : on garde la demande sur le site.
+    }
+
+    /**
+     * Demande « terrasse » ou « devis sur mesure » envoyée à la plateforme.
+     * Retourne true si la plateforme l'a enregistrée (la réponse au navigateur est alors faite).
+     */
+    private function sendRequestLive(\PDO $pdo, string $kind, array $v): bool
+    {
+        if (!\App\Core\BookingApi::enabled($pdo)) return false;
+        $body = array(
+            'kind'        => $kind,
+            'title'       => $v['title'],
+            'message'     => $v['message'],
+            'details'     => $v['details'],
+            'customer'    => \App\Core\BookingApi::splitName($v['name']) + array('email' => $v['email'], 'phone' => $v['phone']),
+            'city'        => $v['city'],
+            'source_page' => $v['page'],
+        );
+        if (!empty($v['estimate_cents'])) $body['estimate_cents'] = (int) $v['estimate_cents'];
+        if (!empty($v['photos'])) $body['photos'] = $v['photos'];
+        $res = \App\Core\BookingApi::post($pdo, '/demandes', $body);
+        if ($res['status'] === 201) {
+            $this->reply(true, array('message' => 'ok'));
+        }
+        if ($res['status'] === 422) {
+            $errs = \App\Core\BookingApi::mapErrors((array) ($res['data']['errors'] ?? array()), array(
+                'customer.first_name' => 'name', 'customer.last_name' => 'name', 'customer.email' => 'email', 'customer.phone' => 'phone', 'customer' => 'name', 'photos' => 'photos',
+            ), 'message');
+            $this->reply(false, array('errors' => $errs, 'error' => (string) ($res['data']['message'] ?? 'Merci de vérifier les champs signalés.')), 422);
+        }
+        return false;
+    }
+
+    /** Photos jointes (photos[]) : 5 au plus, images de 8 Mo maximum, encodées pour l'API. */
+    private function photosFromUpload(): array
+    {
+        if (empty($_FILES['photos']) || !is_array($_FILES['photos']['name'])) return array();
+        $out = array();
+        $fi = function_exists('finfo_open') ? finfo_open(FILEINFO_MIME_TYPE) : null;
+        foreach ($_FILES['photos']['name'] as $i => $n) {
+            if (count($out) >= 5) break;
+            if ((int) $_FILES['photos']['error'][$i] !== UPLOAD_ERR_OK) continue;
+            $tmp = (string) $_FILES['photos']['tmp_name'][$i];
+            if (!is_uploaded_file($tmp) || filesize($tmp) > 8 * 1024 * 1024) continue;
+            $mime = $fi ? (string) finfo_file($fi, $tmp) : '';
+            if (!in_array($mime, array('image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'), true)) continue;
+            $name = preg_replace('/[^A-Za-z0-9._-]+/', '-', (string) $n);
+            $out[] = array('name' => $name !== '' ? $name : 'photo-' . ($i + 1) . '.jpg', 'data' => base64_encode((string) file_get_contents($tmp)));
+        }
+        return $out;
     }
 
     /** Nom du site, adresse d'expédition et adresse de réponse (celle qui reçoit les notifications). */

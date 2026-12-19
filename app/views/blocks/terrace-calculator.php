@@ -253,7 +253,7 @@ $rdvBlock = $block; $rdvBlock['bg'] = $formBg;
           <div class="kn-contact__trap" aria-hidden="true"><label>Ne pas remplir<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
 
           <div class="kn-contact__row">
-            <div class="kn-contact__field"><label for="<?php echo $uid; ?>-name">Nom &amp; Prénom</label><input type="text" id="<?php echo $uid; ?>-name" name="name" autocomplete="name" required maxlength="100"><p class="kn-contact__error" data-error-for="name"></p></div>
+            <div class="kn-contact__field"><label for="<?php echo $uid; ?>-name">Prénom et nom</label><input type="text" id="<?php echo $uid; ?>-name" name="name" autocomplete="name" required maxlength="100"><p class="kn-contact__error" data-error-for="name"></p></div>
             <div class="kn-contact__field"><label for="<?php echo $uid; ?>-tel">Téléphone</label><input type="tel" id="<?php echo $uid; ?>-tel" name="phone" autocomplete="tel" inputmode="tel" required maxlength="30"><p class="kn-contact__error" data-error-for="phone"></p></div>
           </div>
           <div class="kn-contact__row">
@@ -390,8 +390,11 @@ $rdvBlock = $block; $rdvBlock['bg'] = $formBg;
       + 'Options : ' + opts + '\n'
       + 'Total estimatif : ' + Math.round(r.total) + ' €' + (r.isMin ? ' (tarif minimum appliqué)' : '') + '\n'
       + (extra ? '\nInformations complémentaires :\n' + extra : '');
-    var fd = new FormData(form); fd.delete('commune'); fd.delete('extra');
+    var fd = new FormData(form);
     fd.set('subject', 'Demande de RDV terrasse'); fd.set('message', msg);
+    // Données structurées pour la plateforme de réservation (le message ci-dessus sert de copie de secours)
+    fd.set('form', 'terrace'); fd.set('t_surface', r.surf.label + ' (' + fmt(r.surf.rate) + ' €/m²)'); fd.set('t_m2', String(st.m2));
+    fd.set('t_options', st.names.join(', ')); fd.set('t_total', String(Math.round(r.total))); fd.set('t_min', r.isMin ? '1' : '');
     btn.disabled = true; btn.classList.add('is-loading');
     fetch(form.action, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } })
       .then(function (res) { return res.json().then(function (j) { return { status: res.status, json: j }; }, function () { return { status: res.status, json: {} }; }); })

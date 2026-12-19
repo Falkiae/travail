@@ -79,7 +79,7 @@ class SettingsController extends BaseController
             'cookie_banner_enabled', 'cookie_banner_text', 'cookie_policy_url',
             'social_linkedin', 'social_twitter', 'social_facebook', 'social_instagram',
             'contact_notify_email', 'contact_from_email', 'whatsapp_number', 'messenger_page',
-            'booking_url', 'google_place_id',
+            'booking_url', 'google_place_id', 'booking_api_url', 'booking_api_key',
             'logo_url', 'logo_light_url', 'logo_rose_url', 'logo_alt',
             'google_reviews_api_key',
             'cache_enabled',
@@ -175,6 +175,39 @@ class SettingsController extends BaseController
      * du formulaire (pas forcément encore enregistrées) — pour valider une
      * clé API et un Place ID sans attendre l'expiration du cache 24h.
      */
+    /** Teste la liaison avec la plateforme de réservation (valeurs du formulaire, ou celles enregistrées). */
+    public function testBooking(): void
+    {
+        $this->requireLogin();
+        if (!Auth::verifyCsrfToken(isset($_POST['csrf_token']) ? $_POST['csrf_token'] : '')) {
+            $this->jsonResponse(['ok' => false, 'message' => 'Token CSRF invalide.'], 403);
+        }
+        $pdo = $this->db();
+        $saved = \App\Core\BookingApi::config($pdo);
+        $url = trim(isset($_POST['url']) ? (string) $_POST['url'] : '');
+        $key = trim(isset($_POST['key']) ? (string) $_POST['key'] : '');
+        \App\Core\BookingApi::override($url !== '' ? $url : $saved['url'], $key !== '' ? $key : $saved['key']);
+        $cfg = \App\Core\BookingApi::config($pdo);
+        if ($cfg['url'] === '') $this->jsonResponse(['ok' => false, 'message' => "Indiquez l'adresse de la plateforme (ex. https://booking.keepnew.be)."]);
+        if (strlen($cfg['key']) < 32) $this->jsonResponse(['ok' => false, 'message' => 'Clé de liaison manquante : copiez-la depuis la plateforme (Tapis › Réglages › Liaison avec le site).']);
+        if (!function_exists('curl_init')) $this->jsonResponse(['ok' => false, 'message' => "L'extension PHP cURL n'est pas disponible sur cet hébergement."]);
+        $res = \App\Core\BookingApi::get($pdo, '/tapis/tarifs');
+        switch (true) {
+            case $res['status'] === 200:
+                $this->jsonResponse(['ok' => true, 'message' => 'Liaison OK : la plateforme répond' . (empty($res['data']['enabled']) ? ', mais les demandes de tapis ne sont pas encore ouvertes (Tapis › Réglages).' : ' et les demandes de tapis sont ouvertes.')]);
+            case $res['status'] === 401:
+                $this->jsonResponse(['ok' => false, 'message' => "Clé refusée par la plateforme : recopiez-la depuis Tapis › Réglages, ou vérifiez l'heure du serveur."]);
+            case $res['status'] === 503:
+                $this->jsonResponse(['ok' => false, 'message' => "La plateforme n'a pas encore de clé de liaison : créez-la dans Tapis › Réglages."]);
+            case $res['status'] === 404:
+                $this->jsonResponse(['ok' => false, 'message' => "Adresse incorrecte : la plateforme ne connaît pas /api/site (vérifiez l'adresse, ou envoyez la dernière version de la plateforme)."]);
+            case $res['status'] === 0:
+                $this->jsonResponse(['ok' => false, 'message' => "Plateforme injoignable à cette adresse (nom de domaine, certificat HTTPS ou pare-feu)."]);
+            default:
+                $this->jsonResponse(['ok' => false, 'message' => 'Réponse inattendue de la plateforme (code ' . $res['status'] . ').']);
+        }
+    }
+
     public function testGoogleReviews(): void
     {
         $this->requireLogin();

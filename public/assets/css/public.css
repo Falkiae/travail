@@ -3310,6 +3310,11 @@ a.kn-btn.kn-rdv.kn-rug__go::after { margin-left: auto; }
 
 .kn-rug__cols { display: grid; gap: .3rem .8rem; }
 @media (min-width: 700px) { .kn-rug__cols { grid-template-columns: 1fr 1fr; } }
+.kn-rug__addr { grid-column: 1 / -1; }
+.kn-rug__addr-row { display: grid; grid-template-columns: minmax(0, 1fr) 5.5rem; gap: .5rem; }
+.kn-rug__addr-row + .kn-rug__addr-row { margin-top: .5rem; }
+.kn-rug__addr-row--city { grid-template-columns: 7.5rem minmax(0, 1fr); }
+.kn-rug__ok [data-rug-manage] { margin-top: 1rem; }
 .kn-rug__fs { border: 0; margin: 0; padding: 0; min-width: 0; }
 .kn-rug__fs[hidden] { display: none; }
 .kn-rug__label { display: block; padding: 0; font-size: .78rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--kn-muted); margin: 1rem 0 .55rem; }

@@ -138,11 +138,67 @@ class RugController extends BaseController
             if (preg_match('/^\s*(\d{1,4})\s*[x×]\s*(\d{1,4})\s*$/i', $part, $m)) $rugs[] = array((int) $m[1], (int) $m[2]);
             else $rugs[] = array(0, 0);
         }
-        $q = knRugQuote(knRugLoad(), $rugs, isset($_GET['mode']) && $_GET['mode'] === 'atelier' ? 'atelier' : 'home');
+        $mode = isset($_GET['mode']) && $_GET['mode'] === 'atelier' ? 'atelier' : 'home';
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: no-store');
         header('X-Robots-Tag: noindex');
-        echo json_encode(array('lines' => $q['lines'], 'total' => $q['total'], 'm2' => $q['m2'], 'min_applied' => $q['min_applied'], 'discount' => $q['discount']));
+
+        // Plateforme de réservation branchée : prix et passages viennent d'elle.
+        $pdo = $this->db();
+        if (\App\Core\BookingApi::enabled($pdo)) {
+            $live = $this->liveQuote($pdo, $rugs, $mode);
+            if ($live !== null) { echo json_encode($live, JSON_UNESCAPED_UNICODE); exit; }
+        }
+        $q = knRugQuote(knRugLoad(), $rugs, $mode);
+        echo json_encode(array('lines' => $q['lines'], 'total' => $q['total'], 'm2' => $q['m2'], 'min_applied' => $q['min_applied'], 'discount' => $q['discount'],
+            'live' => false, 'offline' => \App\Core\BookingApi::enabled($pdo)));
         exit;
+    }
+
+    /**
+     * Prix et passages disponibles depuis la plateforme. null = plateforme injoignable (repli sur la grille du site).
+     * Passages regroupés par jour : [{date, dow, d, m, slots: [{v, l}]}] ; v = « t:<tournée> » (domicile) ou « s:<date>|<de>|<à> » (atelier).
+     */
+    private function liveQuote(\PDO $pdo, array $rugs, string $mode): ?array
+    {
+        $valid = array();
+        foreach ($rugs as $r) if ($r[0] >= 20 && $r[1] >= 20 && $r[0] <= 2000 && $r[1] <= 2000) $valid[] = $r[0] . 'x' . $r[1];
+        if (!$valid) return array('live' => true, 'lines' => array(), 'total' => 0, 'm2' => 0, 'min_applied' => false, 'discount' => 0, 'in_zone' => true, 'days' => array(), 'need_address' => false);
+        $g = function ($k, $max) { return isset($_GET[$k]) ? mb_substr(trim((string) $_GET[$k]), 0, $max) : ''; };
+        $q = array('mode' => $mode, 'rugs' => implode(',', $valid));
+        $needAddress = false;
+        if ($mode === 'home') {
+            $q += array('street' => $g('street', 150), 'number' => $g('number', 20), 'postal_code' => $g('postal_code', 10), 'city' => $g('city', 100));
+            $needAddress = !preg_match('/^\d{4}$/', $q['postal_code']) || $q['street'] === '';
+            if ($needAddress) $q['postal_code'] = $q['street'] = $q['number'] = $q['city'] = '';
+        }
+        $res = \App\Core\BookingApi::get($pdo, '/tapis/creneaux', $q);
+        if ($res['status'] !== 200 || !isset($res['data']['quote'])) return null;
+        $qt = $res['data']['quote'];
+        $days = array();
+        foreach ((array) ($res['data']['slots'] ?? array()) as $s) {
+            $date = (string) ($s['date'] ?? '');
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) continue;
+            $from = substr((string) ($s['from'] ?? ''), 0, 5); $to = substr((string) ($s['to'] ?? ''), 0, 5);
+            $v = ($s['type'] ?? '') === 'tour' ? 't:' . (int) $s['tour_id'] : 's:' . $date . '|' . $from . '|' . $to;
+            if (!isset($days[$date])) {
+                $ts = strtotime($date);
+                $days[$date] = array('date' => $date, 'dow' => knRugDayName((int) date('N', $ts), true), 'd' => (int) date('j', $ts), 'm' => knRugMonth((int) date('n', $ts), true),
+                    'long' => ucfirst(knRugDayName((int) date('N', $ts))) . ' ' . (int) date('j', $ts) . ' ' . knRugMonth((int) date('n', $ts)), 'slots' => array());
+            }
+            $hm = function ($t) { return ltrim(substr($t, 0, 2), '0') . 'h' . substr($t, 3, 2); };
+            $days[$date]['slots'][] = array('v' => $v, 'l' => $hm($from) . ' – ' . $hm($to));
+        }
+        return array(
+            'live' => true,
+            'lines' => array_map(function ($c) { return round((int) $c / 100, 2); }, (array) ($qt['lines'] ?? array())),
+            'total' => round((int) ($qt['total'] ?? 0) / 100, 2),
+            'm2' => (float) ($qt['m2'] ?? 0),
+            'min_applied' => (int) ($qt['minimum'] ?? 0) > 0,
+            'discount' => round((int) ($qt['discount'] ?? 0) / 100, 2),
+            'in_zone' => !empty($res['data']['in_zone']),
+            'need_address' => $needAddress,
+            'days' => array_values($days),
+        );
     }
 }

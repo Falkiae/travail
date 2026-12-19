@@ -646,6 +646,9 @@ function buildBlockForm(type, data) {
         fg('Titre du formulaire', inp('form_title', data.form_title, 'Écrivez-nous')) +
         fg('Sous-titre', inp('form_intro', data.form_intro, 'Quelques mots suffisent, nous revenons vers vous rapidement.')) +
         fg('Sujets proposés <small style="font-weight:400;opacity:.6">(un par ligne)</small>', ta('subjects', data.subjects === undefined ? 'Devis sur mesure\nUne question\nAutre' : data.subjects, '', 4)) +
+        fg('Où arrivent les demandes ?', sel('send_to', [['', 'Messages du site (questions générales)'], ['quote', 'Plateforme de réservation : demande de devis (caravane, polissage…)']], data.send_to || '')) +
+        fg('Intitulé de la demande sur la plateforme <small style="font-weight:400;opacity:.6">(ex. « Polissage carrosserie » ; vide = sujet choisi par le client)</small>', inp('quote_title', data.quote_title, 'Polissage carrosserie')) +
+        fg('', '<label style="display:flex;align-items:center;gap:.4rem;font-weight:400"><input type="checkbox" data-field="allow_photos"' + (data.allow_photos ? ' checked' : '') + '> Permettre d\'ajouter des photos (demandes de devis vers la plateforme)</label>') +
         fg('Texte du bouton', inp('submit_label', data.submit_label, 'Envoyer mon message')) +
         fg('Mention rassurante sous le bouton', inp('note', data.note, 'Réponse personnelle sous 24 h ouvrées. Vos données ne servent qu\'à répondre à votre demande.')) +
         fg('Texte de la case de consentement', inp('consent_text', data.consent_text, 'J\'accepte que mes données soient utilisées pour répondre à ma demande.')) +

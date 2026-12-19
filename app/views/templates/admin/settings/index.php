@@ -227,6 +227,47 @@ function s(array $settings, string $key, string $default = ''): string {
     </div>
   </div>
 
+  <!-- Plateforme de réservation (tapis, terrasse, devis sur mesure) -->
+  <?php $__bk = \App\Core\BookingApi::config(\App\Core\Database::getInstance()); ?>
+  <div class="card" id="plateforme">
+    <div class="card-title">Plateforme de réservation</div>
+    <p class="help-text">Le simulateur tapis, le simulateur terrasse et les formulaires « devis sur mesure » envoient leurs demandes à la plateforme (créneaux réels, suivi, e-mails envoyés par Brevo). Si la plateforme est injoignable, la demande reste ici dans <a href="/admin/messages">Messages</a> : rien n'est perdu.</p>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="booking_api_url">Adresse de la plateforme</label>
+        <input type="url" id="booking_api_url" name="booking_api_url" value="<?= s($settings, 'booking_api_url') ?>" placeholder="https://booking.keepnew.be"<?= defined('KEEPNEW_API_URL') ? ' disabled' : '' ?>>
+        <small class="help-text"><?= defined('KEEPNEW_API_URL') ? 'Fixée dans config.local.php.' : 'Vide = liaison coupée (les demandes restent sur le site, comme avant).' ?></small>
+      </div>
+      <div class="form-group">
+        <label for="booking_api_key">Clé de liaison</label>
+        <input type="password" id="booking_api_key" name="booking_api_key" value="<?= s($settings, 'booking_api_key') ?>" autocomplete="off" onfocus="this.type='text'" placeholder="<?= $__bk['key_source'] === 'platform' ? 'Lue automatiquement dans la plateforme' : 'Copiée depuis la plateforme' ?>"<?= defined('KEEPNEW_API_KEY') ? ' disabled' : '' ?>>
+        <small class="help-text"><?php if (defined('KEEPNEW_API_KEY')): ?>Fixée dans config.local.php.<?php elseif ($__bk['key_source'] === 'platform'): ?>Site et plateforme partagent la même base : la clé est lue automatiquement. Laissez vide.<?php else: ?>Plateforme › Tapis › Réglages › « Liaison avec le site ».<?php endif; ?></small>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:.75rem;flex-wrap:wrap">
+      <button type="button" class="btn btn-secondary btn-sm" data-test-booking>Tester la liaison</button>
+      <span class="help-text" data-test-booking-out style="margin:0"></span>
+    </div>
+  </div>
+  <script>
+  (function () {
+    var b = document.querySelector('[data-test-booking]'), out = document.querySelector('[data-test-booking-out]');
+    if (!b) return;
+    b.addEventListener('click', function () {
+      var fd = new FormData();
+      fd.append('csrf_token', document.querySelector('input[name="csrf_token"]').value);
+      fd.append('url', document.getElementById('booking_api_url').value);
+      fd.append('key', document.getElementById('booking_api_key').value);
+      b.disabled = true; out.textContent = 'Test en cours…'; out.style.color = '';
+      fetch('/<?= ADMIN_PATH ?>/settings/test-booking', { method: 'POST', body: fd, credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { out.textContent = j.message || ''; out.style.color = j.ok ? '#15803d' : '#b91c1c'; })
+        .catch(function () { out.textContent = 'Test impossible (erreur du site).'; out.style.color = '#b91c1c'; })
+        .then(function () { b.disabled = false; });
+    });
+  })();
+  </script>
+
   <!-- Avis Google -->
   <div class="card">
     <div class="card-title">Avis Google (My Business)</div>

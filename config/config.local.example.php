@@ -22,3 +22,9 @@ define('SHOW_ERRORS', false);
 // Autoriser la modification du code PHP des blocs dans l'admin (Admin › Blocs).
 // À laisser à false : passer à true uniquement le temps d'une modification.
 define('ALLOW_CODE_EDIT', false);
+
+// Plateforme de réservation (tapis, terrasses, devis sur mesure). Facultatif :
+// sans ces lignes, l'adresse se règle dans Admin › Réglages › Plateforme de réservation
+// et la clé est lue automatiquement quand site et plateforme partagent la même base.
+// define('KEEPNEW_API_URL', 'https://booking.keepnew.be');
+// define('KEEPNEW_API_KEY', '');

@@ -84,6 +84,7 @@ return [
     'POST /admin/settings/app-token'            => ['SettingsController', 'appToken'],
     'POST /admin/settings/clear-cache'          => ['SettingsController', 'clearCache'],
     'POST /admin/settings/test-google-reviews'  => ['SettingsController', 'testGoogleReviews'],
+    'POST /admin/settings/test-booking'         => ['SettingsController', 'testBooking'],
 
     'GET /admin/sofa'                           => ['SofaController', 'index'],
     'POST /admin/sofa'                          => ['SofaController', 'update'],
