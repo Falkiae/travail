@@ -32,7 +32,41 @@ class AdminController extends BaseController
         } catch (\Throwable $e) {
             $stats['sofa_pages'] = array();
         }
-        $this->view->render('admin/dashboard', ['title' => 'Dashboard', 'stats' => $stats], 'admin');
+        $stats['home'] = $this->homeData($pdo);
+        $this->view->render('admin/dashboard', ['title' => 'Accueil', 'stats' => $stats], 'admin');
+    }
+
+    /** Données de l'accueil : brouillons, contenu récent, santé du site, liaison plateforme. */
+    private function homeData(\PDO $pdo): array
+    {
+        $one = function (string $sql) use ($pdo) {
+            try { return $pdo->query($sql)->fetchColumn(); } catch (\Throwable $e) { return 0; }
+        };
+        $mail = (string) ($_SESSION['user_email'] ?? '');
+        $first = preg_split('/[._+\-]/', (string) strstr($mail . '@', '@', true))[0] ?? '';
+        $home = array(
+            'name'          => $first !== '' && !preg_match('/^(admin|info|contact|hello|bonjour|demo|web|site)$/i', $first) ? ucfirst(strtolower($first)) : '',
+            'drafts'        => (int) $one("SELECT COUNT(*) FROM kn_pages WHERE status <> 'published'"),
+            'no_meta'       => (int) $one("SELECT COUNT(*) FROM kn_pages WHERE status = 'published' AND (meta_description IS NULL OR TRIM(meta_description) = '')"),
+            'no_alt'        => (int) $one("SELECT COUNT(*) FROM kn_media WHERE mime_type LIKE 'image/%' AND (alt IS NULL OR TRIM(alt) = '')"),
+            'maintenance'   => (string) $one("SELECT `value` FROM kn_settings WHERE `key` = 'maintenance_mode'") === '1',
+            'noindex'       => stripos((string) $one("SELECT `value` FROM kn_settings WHERE `key` = 'robots_global'"), 'noindex') !== false,
+            'booking'       => \App\Core\BookingApi::enabled($pdo),
+            'booking_admin' => '',
+            'recent'        => array(),
+        );
+        if ($home['booking']) {
+            try { $home['booking_admin'] = ContactController::platformAdminUrl($pdo); } catch (\Throwable $e) {}
+        }
+        try {
+            $home['recent'] = $pdo->query(
+                "(SELECT 'page' AS kind, id, title, status, updated_at FROM kn_pages ORDER BY updated_at DESC LIMIT 5)
+                 UNION ALL (SELECT 'post', id, title, status, updated_at FROM kn_posts ORDER BY updated_at DESC LIMIT 5)
+                 UNION ALL (SELECT 'project', id, title, status, updated_at FROM kn_projects ORDER BY updated_at DESC LIMIT 5)
+                 ORDER BY updated_at DESC LIMIT 6"
+            )->fetchAll(\PDO::FETCH_ASSOC);
+        } catch (\Throwable $e) {}
+        return $home;
     }
 
     public function loginForm(): void

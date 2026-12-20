@@ -713,7 +713,7 @@ class ContactController extends BaseController
     }
 
     /** « https://booking.keepnew.be/api/site » → « https://booking.keepnew.be ». */
-    private static function platformAdminUrl(\PDO $pdo): string
+    public static function platformAdminUrl(\PDO $pdo): string
     {
         $c = \App\Core\BookingApi::config($pdo);
         return (string) preg_replace('#/api/site$#', '', (string) $c['url']);
