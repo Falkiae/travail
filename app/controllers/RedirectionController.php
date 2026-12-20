@@ -43,6 +43,11 @@ class RedirectionController extends BaseController
             "INSERT INTO kn_redirections (from_url, to_url) VALUES (?, ?) ON DUPLICATE KEY UPDATE to_url = ?"
         )->execute([$fromUrl, $toUrl, $toUrl]);
 
+        $back = isset($_POST['back']) ? preg_replace('/[^a-z]/', '', (string) $_POST['back']) : '';
+        if ($back !== '') {
+            Auth::setFlash('success', 'Redirection créée : ' . $fromUrl . ' → ' . $toUrl . '. Les visiteurs arrivent maintenant sur la bonne page.');
+            $this->redirect('/' . ADMIN_PATH . '/error-logs#' . $back);
+        }
         Auth::setFlash('success', 'Redirection ajoutée.');
         $this->redirect('/' . ADMIN_PATH . '/redirections');
     }

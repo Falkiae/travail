@@ -1,17 +1,38 @@
 <?php
 $h = function ($v) { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8'); };
-$tabs = array(
-    'todo'  => array('À traiter', 'Pages introuvables vues ces 30 derniers jours. Créez une redirection vers la bonne page : la ligne passera dans « Redirigées ». Les liens cassés venant de votre propre site sont signalés en premier.'),
-    'done'  => array('Redirigées', 'Une redirection existe déjà pour ces adresses : plus rien à faire. Vous pouvez les effacer.'),
-    'old'   => array('Anciennes', 'Plus vues depuis plus de 30 jours : probablement réglées ou sans importance.'),
-    'noise' => array('Robots & scans', 'Requêtes automatiques de robots qui cherchent des failles (wp-login.php, .env, xmlrpc.php…). Elles n\'ont rien à voir avec vos visiteurs ni votre référencement : ne pas les rediriger.'),
+$help = array(
+    'todo'  => 'Adresses demandées ces 30 derniers jours qui n\'existent pas. Choisissez la page où envoyer le visiteur puis « Rediriger ». Les liens cassés de votre propre site sont en premier.',
+    'done'  => 'Une redirection existe déjà pour ces adresses : plus rien à faire. Vous pouvez les effacer.',
+    'old'   => 'Plus vues depuis plus de 30 jours : probablement réglées ou sans importance.',
+    'noise' => 'Robots qui cherchent des failles (wp-login.php, .env, xmlrpc.php…). Rien à voir avec vos visiteurs ni votre référencement : ne pas les rediriger.',
 );
-$fmtDate = function ($d) { $t = strtotime((string) $d); return $t ? date('d/m/Y H:i', $t) : '—'; };
+$fmtDate = function ($d) {
+    $t = strtotime((string) $d); if (!$t) return '—';
+    $days = (int) floor((strtotime('today') - strtotime(date('Y-m-d', $t))) / 86400);
+    if ($days <= 0) return 'aujourd\'hui';
+    if ($days === 1) return 'hier';
+    $m = array('', 'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.');
+    return (int) date('j', $t) . ' ' . $m[(int) date('n', $t)] . (date('Y', $t) !== date('Y') ? ' ' . date('Y', $t) : '');
+};
+$source = function ($ref, $internal) use ($h) {
+    if ($internal) return '<span class="lk-src lk-src--int">lien cassé sur votre site</span>';
+    if (!$ref) return '<span class="lk-src">accès direct</span>';
+    $host = strtolower((string) parse_url($ref, PHP_URL_HOST));
+    foreach (array('google' => 'depuis Google', 'bing' => 'depuis Bing', 'facebook' => 'depuis Facebook', 'instagram' => 'depuis Instagram') as $k => $l) {
+        if (strpos($host, $k) !== false) return '<span class="lk-src">' . $l . '</span>';
+    }
+    return '<span class="lk-src" title="' . $h($ref) . '">depuis ' . $h(preg_replace('/^www\./', '', $host) ?: 'un autre site') . '</span>';
+};
+$labelOf = array(); foreach ($targets as $t) { $labelOf[$t['url']] = $t['label']; }
+$__on = 'todo';
 ?>
 <div class="page-header">
-  <h1>Erreurs 404</h1>
+  <div>
+    <h1>Liens cassés</h1>
+    <p class="page-sub">Les adresses que des visiteurs ont demandées et qui n'existent pas. Une redirection les envoie vers la bonne page.</p>
+  </div>
+  <div class="page-header__actions"><a href="/admin/redirections#new" class="btn btn-secondary">+ Nouvelle redirection</a></div>
 </div>
-<p style="color:var(--color-muted);margin:-.5rem 0 1rem;max-width:820px">Adresses demandées sur le site qui n'existent pas. Une ligne par adresse, avec le nombre de visites. Le chiffre du tableau de bord ne compte que l'onglet « À traiter ».</p>
 
 <form method="post" action="/admin/error-logs/clear" id="el-form">
   <input type="hidden" name="csrf_token" value="<?= $h($csrf_token) ?>">
@@ -20,73 +41,78 @@ $fmtDate = function ($d) { $t = strtotime((string) $d); return $t ? date('d/m/Y 
   <input type="hidden" name="tab" value="todo">
 </form>
 
-<nav class="ca-tabs" role="tablist">
-  <?php foreach ($tabs as $k => $t): ?>
-  <button type="button" role="tab" class="ca-tab" data-tab="<?= $k ?>"><?= $h($t[0]) ?> <span class="el-count<?= $k === 'todo' && count($groups[$k]) ? ' el-count--hot' : '' ?>"><?= count($groups[$k]) ?></span></button>
-  <?php endforeach; ?>
-</nav>
+<?php require __DIR__ . '/../_parts/links_tabs.php'; ?>
 
-<?php foreach ($tabs as $k => $t): $list = $groups[$k]; ?>
-<section class="card" data-panel="<?= $k ?>" hidden>
-  <div class="el-bar">
-    <p class="ca-help" style="margin:0"><?= $h($t[1]) ?></p>
-    <?php if ($list && $k !== 'todo'): ?>
-    <button type="button" class="btn btn-secondary btn-sm" data-clear="<?= $k ?>">Tout effacer dans cet onglet</button>
-    <?php endif; ?>
+<?php foreach ($help as $k => $txt): $list = $groups[$k]; ?>
+<section class="lk-panel" data-panel="<?= $k ?>" hidden>
+  <div class="lk-bar">
+    <p class="lk-help"><?= $h($txt) ?></p>
+    <?php if ($list && $k !== 'todo'): ?><button type="button" class="btn btn-secondary btn-sm" data-clear="<?= $k ?>">Tout effacer</button><?php endif; ?>
   </div>
   <?php if (!$list): ?>
-    <p class="text-muted" style="margin:1rem 0 0"><?= $k === 'todo' ? 'Rien à traiter : aucune page introuvable ces 30 derniers jours.' : 'Aucune entrée.' ?></p>
+    <div class="card lk-empty"><?= $k === 'todo' ? '<strong>Rien à corriger.</strong> Aucune page introuvable ces 30 derniers jours.' : 'Aucune adresse ici.' ?></div>
   <?php else: ?>
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>Adresse</th><th>Visites</th><th>Dernière visite</th><th>Provenance</th><th></th></tr></thead>
-      <tbody>
-      <?php foreach ($list as $r): ?>
-        <tr>
-          <td><code><?= $h($r['url']) ?></code><?php if ($r['internal']): ?> <span class="el-tag">lien cassé sur le site</span><?php endif; ?></td>
-          <td><?= (int) $r['count'] ?></td>
-          <td style="white-space:nowrap"><?= $h($fmtDate($r['last_seen'])) ?></td>
-          <td><?= $r['referer'] ? '<small style="word-break:break-all">' . $h($r['referer']) . '</small>' : '<small class="text-muted">direct / inconnue</small>' ?></td>
-          <td style="white-space:nowrap">
-            <?php if ($k === 'todo' || $k === 'old'): ?><a href="/admin/redirections?from=<?= urlencode($r['url']) ?>" class="btn btn-secondary btn-sm">Rediriger</a><?php endif; ?>
-            <button type="button" class="btn btn-danger btn-sm" data-del="<?= (int) $r['id'] ?>" title="Effacer cette ligne">×</button>
-          </td>
-        </tr>
-      <?php endforeach; ?>
-      </tbody>
-    </table>
+  <div class="card lk-card">
+    <div class="lk-head"><span>Adresse demandée</span><span>Visites</span><span>Dernière fois</span><span><?= ($k === 'todo' || $k === 'old') ? 'Rediriger vers' : '' ?></span></div>
+    <?php foreach ($list as $r): $sug = isset($r['suggest']) ? $r['suggest'] : ''; ?>
+    <div class="lk-row">
+      <div class="lk-url"><code><?= $h($r['url']) ?></code><?= $source($r['referer'], $r['internal']) ?></div>
+      <div class="lk-n"><span class="lk-lab">Visites</span><?= (int) $r['count'] ?></div>
+      <div class="lk-d"><span class="lk-lab">Dernière fois</span><?= $h($fmtDate($r['last_seen'])) ?></div>
+      <div class="lk-act">
+        <?php if ($k === 'todo' || $k === 'old'): ?>
+        <form method="post" action="/admin/redirections" class="lk-redir">
+          <input type="hidden" name="csrf_token" value="<?= $h($csrf_token) ?>">
+          <input type="hidden" name="from_url" value="<?= $h($r['url']) ?>">
+          <input type="hidden" name="back" value="<?= $k ?>">
+          <select name="to_url" aria-label="Rediriger <?= $h($r['url']) ?> vers" class="lk-sel<?= $sug ? ' lk-sel--sug' : '' ?>">
+            <option value=""><?= $sug ? '' : 'Choisir une page…' ?></option>
+            <?php if ($sug): ?><option value="<?= $h($sug) ?>" selected>Suggéré : <?= $h($labelOf[$sug]) ?></option><?php endif; ?>
+            <?php $grp = ''; foreach ($targets as $t): if ($t['url'] === $sug) continue;
+              if ($t['group'] !== $grp) { if ($grp !== '') echo '</optgroup>'; $grp = $t['group']; echo '<optgroup label="' . $h($grp) . '">'; } ?>
+              <option value="<?= $h($t['url']) ?>"><?= $h($t['label']) ?></option>
+            <?php endforeach; if ($grp !== '') echo '</optgroup>'; ?>
+            <option value="__other">Autre adresse…</option>
+          </select>
+          <input type="text" class="lk-other" placeholder="/adresse ou https://…" hidden>
+          <button type="submit" class="btn btn-sm">Rediriger</button>
+        </form>
+        <?php endif; ?>
+        <button type="button" class="btn btn-secondary btn-sm" data-del="<?= (int) $r['id'] ?>" title="Retirer cette adresse de la liste"><?= $k === 'todo' ? 'Ignorer' : 'Effacer' ?></button>
+      </div>
+    </div>
+    <?php endforeach; ?>
   </div>
   <?php endif; ?>
 </section>
 <?php endforeach; ?>
 
-<p style="margin-top:1rem"><button type="button" class="btn btn-secondary btn-sm" data-clear="all">Vider tout le journal</button></p>
+<p class="lk-foot">La page suggérée est trouvée à partir des mots de l'adresse. Une redirection est permanente (301) : Google transfère le référencement vers la nouvelle page.
+  <button type="button" class="lk-linkbtn" data-clear="all">Vider tout le journal</button></p>
 
-<style>
-.ca-tabs { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: 1rem; border-bottom: 1px solid var(--color-border); }
-.ca-tab { appearance: none; border: 0; background: none; font: inherit; font-weight: 600; padding: .6rem .9rem; border-bottom: 3px solid transparent; cursor: pointer; color: var(--color-muted); }
-.ca-tab.is-active { color: inherit; border-bottom-color: currentColor; }
-.ca-help { color: var(--color-muted); font-size: .875rem; }
-.el-count { display: inline-block; min-width: 1.4em; padding: .05em .45em; border-radius: 999px; background: rgba(0,0,0,.07); font-size: .78rem; text-align: center; }
-.el-count--hot { background: var(--color-danger, #B3453E); color: #fff; }
-.el-bar { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: .75rem; }
-.el-tag { display: inline-block; margin-left: .35rem; padding: .1em .5em; border-radius: 999px; background: #F7E4E2; color: #B3453E; font-size: .72rem; font-weight: 700; white-space: nowrap; }
-</style>
 <script>
 (function () {
-  var tabs = document.querySelectorAll('[data-tab]'), panels = document.querySelectorAll('[data-panel]'), f = document.getElementById('el-form');
+  var tabs = document.querySelectorAll('.lk-tabs [data-tab]'), panels = document.querySelectorAll('[data-panel]'), f = document.getElementById('el-form');
   function show(n) {
-    var ok = false; tabs.forEach(function (t) { if (t.dataset.tab === n) ok = true; }); if (!ok) n = 'todo';
-    tabs.forEach(function (t) { t.classList.toggle('is-active', t.dataset.tab === n); });
+    if (!document.querySelector('[data-panel="' + n + '"]')) n = 'todo';
+    tabs.forEach(function (t) { t.classList.toggle('on', t.dataset.tab === n); });
     panels.forEach(function (p) { p.hidden = p.dataset.panel !== n; });
     f.elements.tab.value = n;
   }
-  tabs.forEach(function (t) { t.addEventListener('click', function () { show(t.dataset.tab); history.replaceState(null, '', '#' + t.dataset.tab); }); });
+  tabs.forEach(function (t) { if (t.dataset.tab === 'redir') return; t.addEventListener('click', function (e) { e.preventDefault(); show(t.dataset.tab); history.replaceState(null, '', '#' + t.dataset.tab); }); });
   show((location.hash || '').slice(1));
   document.querySelectorAll('[data-del]').forEach(function (b) { b.addEventListener('click', function () { f.elements.what.value = 'one'; f.elements.id.value = b.dataset.del; f.submit(); }); });
   document.querySelectorAll('[data-clear]').forEach(function (b) { b.addEventListener('click', function () {
-    var w = b.dataset.clear; if (!confirm(w === 'all' ? 'Vider tout le journal des 404 ?' : 'Effacer toutes les lignes de cet onglet ?')) return;
+    var w = b.dataset.clear; if (!confirm(w === 'all' ? 'Vider tout le journal des liens cassés ?' : 'Effacer toutes les adresses de cet onglet ?')) return;
     f.elements.what.value = w; f.submit();
   }); });
+  document.querySelectorAll('.lk-redir').forEach(function (form) {
+    var sel = form.querySelector('select'), other = form.querySelector('.lk-other');
+    sel.addEventListener('change', function () { var o = sel.value === '__other'; other.hidden = !o; if (o) other.focus(); sel.classList.remove('lk-sel--sug'); });
+    form.addEventListener('submit', function (e) {
+      if (sel.value === '__other') { if (!other.value.trim()) { e.preventDefault(); other.focus(); return; } sel.options[sel.selectedIndex].value = other.value.trim(); }
+      else if (!sel.value) { e.preventDefault(); sel.focus(); }
+    });
+  });
 })();
 </script>
