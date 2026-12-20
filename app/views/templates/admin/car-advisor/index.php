@@ -83,10 +83,12 @@ $txtLabels = array(
 );
 ?>
 <div class="page-header">
-  <h1>Simulateur auto</h1>
-  <?php if (!empty($preview_url)): ?><a class="btn btn-secondary" href="<?= $h($preview_url) ?>" target="_blank" rel="noopener">Voir sur le site ↗</a><?php endif; ?>
+  <div>
+    <h1>Simulateur auto</h1>
+    <p class="page-sub">Le conseiller qui aide le visiteur à choisir sa formule. Ces réglages valent pour tous les blocs « Simulateur auto » du site.</p>
+  </div>
+  <?php if (!empty($preview_url)): ?><div class="page-header__actions"><a class="btn btn-secondary" href="<?= $h($preview_url) ?>" target="_blank" rel="noopener">Tester sur le site ↗</a></div><?php endif; ?>
 </div>
-<p style="color:var(--color-muted);margin:-.5rem 0 1rem">Ces réglages s'appliquent à tous les blocs « Simulateur auto » du site. Dans une page, le bloc ne gère que son titre, son intro et son fond.</p>
 <?php if ($source === 'legacy'): ?>
 <div class="flash-success">Les réglages d'un bloc existant ont été repris. Vérifiez-les puis cliquez sur « Enregistrer ».</div>
 <?php elseif ($source === 'default'): ?>
@@ -206,7 +208,7 @@ $txtLabels = array(
     </div>
   </section>
 
-  <div class="ca-savebar"><button type="submit" class="btn btn-primary">Enregistrer</button></div>
+  <div class="ca-savebar"><span class="ca-dirty" data-dirty hidden>Modifications non enregistrées</span><button type="button" class="btn btn-secondary" data-cancel hidden>Annuler</button><button type="submit" class="btn">Enregistrer</button></div>
 </form>
 
 <template id="ca-tpl-formulas"><?= $formulaCard('__I__', $emptyF) ?></template>
@@ -214,9 +216,9 @@ $txtLabels = array(
 <template id="ca-tpl-extras"><?= $extraCard('__I__', $emptyE) ?></template>
 
 <style>
-.ca-tabs { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: 1rem; border-bottom: 1px solid var(--color-border); }
-.ca-tab { appearance: none; border: 0; background: none; font: inherit; font-weight: 600; padding: .6rem .9rem; border-bottom: 3px solid transparent; cursor: pointer; color: var(--color-muted); }
-.ca-tab.is-active { color: inherit; border-bottom-color: currentColor; }
+.ca-tabs { display: inline-flex; flex-wrap: wrap; gap: 4px; background: #EFEAE0; padding: 4px; border-radius: 12px; margin-bottom: 18px; }
+.ca-tab { appearance: none; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; padding: 7px 14px; border-radius: 9px; cursor: pointer; color: var(--ink-2); }
+.ca-tab.is-active { background: #fff; color: var(--navy); box-shadow: 0 1px 2px rgba(27,42,74,.12); }
 .ca-help { color: var(--color-muted); font-size: .875rem; margin: 0 0 1rem; }
 .ca-item__bar { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .75rem; }
 .ca-item__tools { display: inline-flex; gap: .25rem; }
@@ -232,7 +234,8 @@ $txtLabels = array(
 .ca-cell-lab { display: block; font-size: .7rem; font-weight: 600; opacity: .65; margin: 0 0 .15rem; }
 .ca-sub-card { padding: .75rem 0; border-top: 1px solid var(--color-border); }
 .ca-sub-card:first-of-type { border-top: 0; }
-.ca-savebar { position: sticky; bottom: 0; padding: .9rem 0; background: var(--color-bg, #fff); border-top: 1px solid var(--color-border); margin-top: 1rem; z-index: 5; }
+.ca-savebar { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 14px 0; background: var(--cream, #F7F4EC); border-top: 1px solid var(--line); margin-top: 18px; z-index: 5; }
+.ca-dirty { margin-right: auto; font-size: 14px; font-weight: 600; color: #B45309; }
 </style>
 <script>
 (function () {
@@ -284,5 +287,17 @@ $txtLabels = array(
       var first = it.querySelector('[data-name]'); if (first) first.focus();
     });
   });
+})();
+</script>
+<script>
+(function () {
+  var f = document.getElementById('ca-form'); if (!f) return;
+  var d = false, bar = f.querySelector('[data-dirty]'), c = f.querySelector('[data-cancel]');
+  function on() { if (d) return; d = true; bar.hidden = false; c.hidden = false; }
+  f.addEventListener('input', on); f.addEventListener('change', on);
+  f.addEventListener('click', function (e) { if (e.target.closest('[data-add],[data-remove],[data-up],[data-down]')) on(); });
+  c.addEventListener('click', function () { if (confirm('Annuler les modifications non enregistrées ?')) { d = false; location.reload(); } });
+  f.addEventListener('submit', function () { d = false; });
+  window.addEventListener('beforeunload', function (e) { if (d) { e.preventDefault(); e.returnValue = ''; } });
 })();
 </script>

@@ -58,10 +58,12 @@ $txtLabels = array(
 );
 ?>
 <div class="page-header">
-  <h1>Simulateur tapis</h1>
-  <?php if (!empty($preview_url)): ?><a class="btn btn-secondary" href="<?= $h($preview_url) ?>" target="_blank" rel="noopener">Voir sur le site ↗</a><?php endif; ?>
+  <div>
+    <h1>Simulateur tapis</h1>
+    <p class="page-sub">Le calculateur de prix et la demande d'enlèvement. Ces réglages valent pour tous les blocs « Simulateur tapis » du site.</p>
+  </div>
+  <?php if (!empty($preview_url)): ?><div class="page-header__actions"><a class="btn btn-secondary" href="<?= $h($preview_url) ?>" target="_blank" rel="noopener">Tester sur le site ↗</a></div><?php endif; ?>
 </div>
-<p style="color:var(--color-muted);margin:-.5rem 0 1rem">Ces réglages s'appliquent à tous les blocs « Simulateur tapis » du site. La grille au m² reste privée : le site n'affiche que des prix calculés.</p>
 <?php if (!empty($live)): ?>
 <div class="rg-live">
   <strong>Liaison avec la plateforme active.</strong> Les prix, la zone desservie, les jours de tournée et les créneaux de dépôt du simulateur viennent de la plateforme de réservation : modifiez-les dans <em>Tapis › Réglages</em>, l'encadré « Ce que le site propose » y montre aussi pourquoi aucune date n'apparaîtrait. Les e-mails de confirmation partent de la plateforme. Ici, il reste les tailles affichées (prix calculés par la plateforme), les textes du simulateur et l'e-mail de secours utilisé si la plateforme ne répond pas.
@@ -232,7 +234,7 @@ $txtLabels = array(
     </div>
   </section>
 
-  <div class="ca-savebar"><button type="submit" class="btn btn-primary">Enregistrer</button></div>
+  <div class="ca-savebar"><span class="ca-dirty" data-dirty hidden>Modifications non enregistrées</span><button type="button" class="btn btn-secondary" data-cancel hidden>Annuler</button><button type="submit" class="btn">Enregistrer</button></div>
 </form>
 
 <template id="rg-tpl-tiers"><?= $tierRow('__I__', array('to' => '', 'rate' => ''), '') ?></template>
@@ -240,9 +242,9 @@ $txtLabels = array(
 <template id="rg-tpl-slots"><?= $slotRow('__I__', array('label' => '', 'days' => array())) ?></template>
 
 <style>
-.ca-tabs { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: 1rem; border-bottom: 1px solid var(--color-border); }
-.ca-tab { appearance: none; border: 0; background: none; font: inherit; font-weight: 600; padding: .6rem .9rem; border-bottom: 3px solid transparent; cursor: pointer; color: var(--color-muted); }
-.ca-tab.is-active { color: inherit; border-bottom-color: currentColor; }
+.ca-tabs { display: inline-flex; flex-wrap: wrap; gap: 4px; background: #EFEAE0; padding: 4px; border-radius: 12px; margin-bottom: 18px; }
+.ca-tab { appearance: none; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; padding: 7px 14px; border-radius: 9px; cursor: pointer; color: var(--ink-2); }
+.ca-tab.is-active { background: #fff; color: var(--navy); box-shadow: 0 1px 2px rgba(27,42,74,.12); }
 .ca-help { color: var(--color-muted); font-size: .875rem; margin: 0 0 1rem; }
 .ca-table-wrap { overflow-x: auto; }
 .ca-table { border-collapse: collapse; width: 100%; font-size: .875rem; }
@@ -276,8 +278,9 @@ $txtLabels = array(
 .rg-howto code { font-size: .8rem; background: rgba(0,0,0,.05); padding: 0 .25rem; border-radius: 3px; }
 .rg-test-row { display: flex; align-items: center; gap: .75rem; margin-top: .9rem; flex-wrap: wrap; }
 .rg-test-msg { font-size: .875rem; }
-.rg-live { background: #EEF4FF; border: 1px solid #BFD3F6; color: #1F3A68; border-radius: 8px; padding: .85rem 1rem; margin: 0 0 1rem; line-height: 1.55; font-size: .9rem; }
-.ca-savebar { position: sticky; bottom: 0; padding: .9rem 0; background: var(--color-bg, #fff); border-top: 1px solid var(--color-border); margin-top: 1rem; z-index: 5; }
+.rg-live { background: #EEF4FF; box-shadow: 0 0 0 1px #BFD3F6; color: #1F3A68; border-radius: 12px; padding: 14px 16px; margin: 0 0 18px; line-height: 1.55; font-size: 14px; }
+.ca-savebar { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 14px 0; background: var(--cream, #F7F4EC); border-top: 1px solid var(--line); margin-top: 18px; z-index: 5; }
+.ca-dirty { margin-right: auto; font-size: 14px; font-weight: 600; color: #B45309; }
 </style>
 <script>
 (function () {
@@ -390,5 +393,17 @@ $txtLabels = array(
     });
   });
   refresh();
+})();
+</script>
+<script>
+(function () {
+  var f = document.getElementById('rg-form'); if (!f) return;
+  var d = false, bar = f.querySelector('[data-dirty]'), c = f.querySelector('[data-cancel]');
+  function on() { if (d) return; d = true; bar.hidden = false; c.hidden = false; }
+  f.addEventListener('input', on); f.addEventListener('change', on);
+  f.addEventListener('click', function (e) { if (e.target.closest('[data-add],[data-remove],[data-up],[data-down]')) on(); });
+  c.addEventListener('click', function () { if (confirm('Annuler les modifications non enregistrées ?')) { d = false; location.reload(); } });
+  f.addEventListener('submit', function () { d = false; });
+  window.addEventListener('beforeunload', function (e) { if (d) { e.preventDefault(); e.returnValue = ''; } });
 })();
 </script>
