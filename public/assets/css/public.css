@@ -2793,6 +2793,50 @@ details[open] .kn-accordion__q::after { transform: rotate(45deg); color: var(--k
 .kn-checklist li { position: relative; padding-left: 1.75rem; line-height: 1.55; color: var(--kn-navy-ink); }
 .kn-checklist li::before { content: "\2713"; position: absolute; left: 0; top: 0; color: var(--kn-rose-600); font-weight: 700; }
 
+/* ── Bloc Contact : formulaires de devis camping-car / polissage (mêmes choix que le simulateur terrasse) ── */
+.kn-qf__step { margin: 1.6rem 0 .9rem; }
+.kn-qf .kn-contact__submit { white-space: normal; text-align: center; }
+.kn-qf__step:first-of-type { margin-top: .5rem; }
+.kn-qf__grid { display: grid; grid-template-columns: 1fr; gap: .55rem; }
+@media (min-width: 520px) {
+  .kn-qf__grid--2 { grid-template-columns: 1fr 1fr; }
+  .kn-qf__grid--3 { grid-template-columns: repeat(3, 1fr); }
+}
+.kn-qf__grid--4 { grid-template-columns: repeat(2, 1fr); }
+.kn-qf__grid--4 .kn-qf__choice { justify-content: center; text-align: center; min-height: 44px; padding: .55rem .6rem; }
+.kn-qf__lab { margin: 1rem 0 .45rem; }
+.kn-qf__lab-note { text-transform: none; letter-spacing: 0; font-weight: 500; }
+.kn-qf__choice {
+  position: relative; cursor: pointer; color: var(--kn-navy-ink);
+  display: flex; align-items: center; gap: .65rem; min-height: 48px; box-sizing: border-box;
+  background: var(--kn-white); border: 2px solid var(--kn-border); border-radius: var(--r-md); padding: .7rem .9rem;
+  transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
+}
+.kn-qf__choice input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.kn-qf__choice:hover { border-color: var(--kn-navy); }
+.kn-qf__choice:focus-within { outline: 2px solid var(--kn-rose-600); outline-offset: 2px; }
+.kn-qf__choice.is-selected, .kn-qf__choice:has(input:checked) { border-color: var(--kn-navy); background: var(--kn-cream); box-shadow: 0 0 0 3px rgba(36,53,92,.1); }
+.kn-qf__choice .kn-tc__pill-ico { width: 34px; height: 34px; }
+.kn-qf__txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.kn-qf__txt strong { font-size: .9375rem; }
+.kn-qf__txt small { color: var(--kn-muted); font-size: .78rem; margin-top: .15rem; }
+.kn-qf__check { flex-shrink: 0; width: 22px; height: 22px; border: 2px solid var(--kn-border); border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; color: transparent; transition: all .15s ease; }
+.kn-qf__choice.is-selected .kn-qf__check, .kn-qf__choice:has(input:checked) .kn-qf__check { background: var(--kn-navy); border-color: var(--kn-navy); color: var(--kn-cream); }
+.kn-qf__addr { display: grid; grid-template-columns: 1fr; gap: 0 1rem; }
+@media (min-width: 640px) { .kn-qf__addr { grid-template-columns: 2fr 1fr; } }
+.kn-qf__ticks { display: flex; flex-wrap: wrap; gap: .55rem; margin-bottom: .5rem; }
+.kn-qf__choice--tick { min-height: 0; padding: .5rem .8rem; border-width: 1.5px; }
+.kn-qf__drop { display: flex !important; align-items: center; gap: .85rem; cursor: pointer; padding: 1rem 1.1rem; border: 2px dashed var(--kn-border); border-radius: var(--r-md); background: var(--kn-cream); font-weight: 400 !important; line-height: 1.4; color: var(--kn-navy-ink); }
+.kn-qf__drop:hover { border-color: var(--kn-navy); }
+.kn-qf__drop-ico { flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%; background: var(--kn-white); color: var(--kn-navy); display: inline-flex; align-items: center; justify-content: center; font-size: 1.4rem; font-weight: 600; }
+.kn-qf__drop-help { color: var(--kn-muted); font-size: .8125rem; }
+.kn-qf__file { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.kn-qf__file:focus-visible + .kn-qf__files, .kn-qf__drop:focus-within { outline: 2px solid var(--kn-rose-600); }
+.kn-qf__files { margin: .4rem 0 0; font-size: .8125rem; color: var(--kn-navy); }
+.kn-qf__files:empty { display: none; }
+.kn-qf__info { display: flex; gap: .65rem; align-items: flex-start; margin: .25rem 0 0; padding: .85rem 1rem; border-radius: var(--r-md); background: var(--kn-cream-soft); color: var(--kn-navy-ink); font-size: .875rem; line-height: 1.5; }
+.kn-qf__info > span:first-child { color: var(--kn-navy); flex-shrink: 0; margin-top: .1rem; }
+
 /* ── Calculateur terrasse ───────────────────────────────────── */
 .kn-tc [hidden], .kn-tc-rdv [hidden] { display: none !important; }
 .kn-tc__inner { max-width: 760px; }

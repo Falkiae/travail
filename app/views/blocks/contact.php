@@ -13,29 +13,44 @@ $isDark = ($bg === 'blue' || $bg === 'night');
 $ch = isset($contact_channels) && is_array($contact_channels) ? $contact_channels : array();
 $on = function ($key) use ($block) { return !isset($block[$key]) || !empty($block[$key]); };
 
+// Destination : messages du site, demande de devis libre, ou formulaire dédié camping-car / polissage
+$sendTo  = isset($block['send_to']) ? (string) $block['send_to'] : '';
+$variant = in_array($sendTo, array('caravan', 'polish'), true) ? $sendTo : '';
+$V = function ($generic, $caravan, $polish) use ($variant) { return $variant === 'caravan' ? $caravan : ($variant === 'polish' ? $polish : $generic); };
+
 $t = function ($key, $default) use ($block) {
     return isset($block[$key]) && trim((string) $block[$key]) !== '' ? (string) $block[$key] : $default;
 };
-$eyebrow    = $t('eyebrow', 'UNE QUESTION OU UN PROJET ?');
-$h2         = $t('h2', 'Parlons de <span class="hl">votre besoin</span>');
-$intro      = $t('intro', 'Le formulaire de réservation ne correspond pas tout à fait à votre situation ? Devis sur mesure, question, cas particulier : écrivez-nous, nous vous répondons personnellement.');
-$formTitle  = $t('form_title', 'Écrivez-nous');
-$formIntro  = $t('form_intro', 'Quelques mots suffisent, nous revenons vers vous rapidement.');
-$submit     = $t('submit_label', 'Envoyer mon message');
-$note       = $t('note', 'Réponse personnelle sous 24 h ouvrées. Vos données ne servent qu\'à répondre à votre demande.');
-$okTitle    = $t('success_title', 'Message bien reçu !');
-$okText     = $t('success_text', 'Merci, nous vous répondons personnellement sous 24 h ouvrées. Pour une demande urgente, appelez-nous.');
+$eyebrow    = $t('eyebrow', $V('UNE QUESTION OU UN PROJET ?', 'DEVIS CAMPING-CAR ET CARAVANE', 'DEVIS POLISSAGE ET CÉRAMIQUE'));
+$h2         = $t('h2', $V('Parlons de <span class="hl">votre besoin</span>', 'Votre camping-car <span class="hl">comme neuf</span>, chez vous', 'Retrouvez l\'éclat de <span class="hl">votre carrosserie</span>'));
+$intro      = $t('intro', $V('Le formulaire de réservation ne correspond pas tout à fait à votre situation ? Devis sur mesure, question, cas particulier : écrivez-nous, nous vous répondons personnellement.',
+    'Répondez à quelques questions et ajoutez des photos : nous vous envoyons un prix ferme, puis nous fixons ensemble le rendez-vous par téléphone.',
+    'Indiquez votre véhicule, l\'état de la peinture et ajoutez quelques photos : nous vous répondons avec un prix ferme et la formule adaptée.'));
+$formTitle  = $t('form_title', $V('Écrivez-nous', 'Votre devis camping-car', 'Votre devis polissage'));
+$formIntro  = $t('form_intro', $V('Quelques mots suffisent, nous revenons vers vous rapidement.', 'Quelques questions pour chiffrer au plus juste. Nous vous appelons ensuite pour fixer le rendez-vous.', 'Décrivez votre véhicule et l\'état de la peinture. Nous revenons vers vous avec un prix ferme.'));
+$submit     = $t('submit_label', $V('Envoyer mon message', 'Demander mon devis', 'Demander mon devis'));
+$note       = $t('note', $V('Réponse personnelle sous 24 h ouvrées. Vos données ne servent qu\'à répondre à votre demande.', 'Devis personnel sous 24 h ouvrées. Vos données ne servent qu\'à répondre à votre demande.', 'Devis personnel sous 24 h ouvrées. Vos données ne servent qu\'à répondre à votre demande.'));
+$okTitle    = $t('success_title', $V('Message bien reçu !', 'Demande bien reçue !', 'Demande bien reçue !'));
+$okText     = $t('success_text', $V('Merci, nous vous répondons personnellement sous 24 h ouvrées. Pour une demande urgente, appelez-nous.', 'Merci, nous préparons votre devis et vous appelons pour fixer le rendez-vous.', 'Merci, nous préparons votre devis et vous appelons pour convenir de la date de dépôt à l\'atelier.'));
 $consent    = $t('consent_text', 'J\'accepte que mes données soient utilisées pour répondre à ma demande.');
 $privLabel  = $t('privacy_label', 'Politique de confidentialité');
 $privUrl    = $t('privacy_url', isset($ch['privacy_url']) ? (string) $ch['privacy_url'] : '');
 $chanTitle  = $t('channels_title', 'Ou contactez-nous directement');
 $waText     = $t('whatsapp_text', 'Bonjour, j\'aimerais avoir des informations / un devis sur mesure.');
 
-$reassure = isset($block['items']) && is_array($block['items']) ? $block['items'] : array(
+$reassure = isset($block['items']) && is_array($block['items']) ? $block['items'] : $V(array(
     array('icon' => 'clock',        'text' => 'Réponse sous 24 h ouvrées'),
     array('icon' => 'shield-check', 'text' => 'Devis gratuit et sans engagement'),
     array('icon' => 'lock',         'text' => 'Vos données restent confidentielles'),
-);
+), array(
+    array('icon' => 'check',        'text' => 'Prix ferme annoncé avant l\'intervention'),
+    array('icon' => 'phone',        'text' => 'Rendez-vous fixé ensemble par téléphone'),
+    array('icon' => 'home',         'text' => 'Nous venons là où le véhicule est garé'),
+), array(
+    array('icon' => 'check',        'text' => 'Prix ferme annoncé avant l\'intervention'),
+    array('icon' => 'atelier',      'text' => 'Travail réalisé dans notre atelier'),
+    array('icon' => 'phone',        'text' => 'Date de dépôt fixée ensemble par téléphone'),
+));
 $subjectsRaw = $t('subjects', "Devis sur mesure\nUne question\nAutre");
 $subjects    = array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', $subjectsRaw)), 'strlen'));
 if (!$subjects) $subjects = array('Devis sur mesure', 'Une question', 'Autre');
@@ -57,10 +72,16 @@ if ($on('show_email') && !empty($ch['email'])) {
 $socials = ($on('show_socials') && !empty($ch['socials']) && is_array($ch['socials'])) ? $ch['socials'] : array();
 $socialLabels = array('facebook' => 'Facebook', 'instagram' => 'Instagram', 'linkedin' => 'LinkedIn', 'twitter' => 'X (Twitter)');
 
-// Destination : messages du site (par défaut) ou demande de devis sur la plateforme de réservation (caravane, polissage…)
-$isQuote   = isset($block['send_to']) && $block['send_to'] === 'quote';
+$isQuote   = $sendTo === 'quote';
 $quoteTtl  = $t('quote_title', '');
-$askPhotos = $isQuote && !empty($block['allow_photos']);
+$askPhotos = ($isQuote && !empty($block['allow_photos'])) || $variant !== '';
+// Options camping-car : réglées dans l'éditeur du bloc (une par ligne, « Libellé | précision ») ; rien n'est affiché si la liste est vide
+$cvOptions = array();
+foreach (preg_split('/\r\n|\r|\n/', isset($block['caravan_options']) ? (string) $block['caravan_options'] : '') as $line) {
+    $parts = array_map('trim', explode('|', $line, 2));
+    if ($parts[0] !== '') $cvOptions[] = array('label' => mb_substr($parts[0], 0, 60), 'detail' => isset($parts[1]) ? mb_substr($parts[1], 0, 80) : '');
+    if (count($cvOptions) >= 12) break;
+}
 
 $flag    = isset($_GET['contact']) ? (string) $_GET['contact'] : '';
 $showOk  = $flag === 'ok';
@@ -120,7 +141,7 @@ $pageUrl = isset($_SERVER['REQUEST_URI']) ? (string) parse_url((string) $_SERVER
           <p><?php echo htmlspecialchars($okText); ?></p>
         </div>
 
-        <form class="kn-contact__form" method="post" action="/contact/send"<?php echo $askPhotos ? ' enctype="multipart/form-data"' : ''; ?> novalidate data-contact-form<?php echo $showOk ? ' hidden' : ''; ?>>
+        <form class="kn-contact__form<?php echo $variant !== '' ? ' kn-qf' : ''; ?>" method="post" action="/contact/send"<?php echo $askPhotos ? ' enctype="multipart/form-data"' : ''; ?><?php echo $variant !== '' ? ' data-variant="' . $variant . '"' : ''; ?> novalidate data-contact-form<?php echo $showOk ? ' hidden' : ''; ?>>
           <h3 class="kn-contact__form-title"><?php echo htmlspecialchars($formTitle); ?></h3>
           <?php if ($formIntro !== ''): ?><p class="kn-contact__form-intro"><?php echo htmlspecialchars($formIntro); ?></p><?php endif; ?>
 
@@ -130,6 +151,7 @@ $pageUrl = isset($_SERVER['REQUEST_URI']) ? (string) parse_url((string) $_SERVER
           <input type="hidden" name="page" value="<?php echo htmlspecialchars($pageUrl); ?>">
           <div class="kn-contact__trap" aria-hidden="true"><label>Ne pas remplir<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
           <?php if ($isQuote): ?><input type="hidden" name="form" value="quote"><input type="hidden" name="qt" value="<?php echo htmlspecialchars($quoteTtl); ?>"><?php endif; ?>
+          <?php if ($variant !== ''): ?><input type="hidden" name="form" value="<?php echo $variant; ?>"><?php include __DIR__ . '/_contact_variant.php'; else: ?>
 
           <div class="kn-contact__row">
             <div class="kn-contact__field">
@@ -179,6 +201,7 @@ $pageUrl = isset($_SERVER['REQUEST_URI']) ? (string) parse_url((string) $_SERVER
             <?php endif; ?>
           </div>
           <?php endif; ?>
+          <?php endif; /* variante */ ?>
 
           <div class="kn-contact__field kn-contact__field--check">
             <label class="kn-contact__consent">
@@ -217,15 +240,34 @@ $pageUrl = isset($_SERVER['REQUEST_URI']) ? (string) parse_url((string) $_SERVER
     var p = form.querySelector('[data-error-for="' + name + '"]');
     if (p) p.textContent = msg;
     var f = form.elements[name];
-    if (f) f.setAttribute('aria-invalid', 'true');
+    if (f && f.setAttribute) f.setAttribute('aria-invalid', 'true');
   }
   function showStatus(msg) { status.textContent = msg; status.hidden = false; }
   function clientValidate() {
     var bad = null, v = function (n, m) { if (!bad) bad = form.elements[n]; setError(n, m); };
-    var n = form.elements.name.value.trim(), e = form.elements.email.value.trim(), m = form.elements.message.value.trim();
+    var n = form.elements.name.value.trim(), e = form.elements.email.value.trim();
+    var variant = form.getAttribute('data-variant') || '';
+    var pick = function (name, msg) { if (!form.querySelector('input[name="' + name + '"]:checked')) { setError(name, msg); if (!bad) bad = form.querySelector('input[name="' + name + '"]'); } };
+    if (variant === 'caravan') {
+      pick('cv_type', 'Choisissez le type de véhicule.');
+      pick('cv_length', 'Choisissez la longueur approximative.');
+      pick('cv_service', 'Choisissez la prestation.');
+      if (form.elements.street.value.trim().length < 3) v('street', 'Indiquez la rue et le numéro.');
+      if (!/^\d{4}$/.test(form.elements.postal_code.value.trim())) v('postal_code', 'Code postal à 4 chiffres.');
+      if (form.elements.city.value.trim().length < 2) v('city', 'Indiquez la commune.');
+    } else if (variant === 'polish') {
+      if (form.elements.brand.value.trim().length < 2) v('brand', 'Indiquez la marque.');
+      if (form.elements.model.value.trim().length < 1) v('model', 'Indiquez le modèle.');
+      pick('po_formula', 'Choisissez une formule.');
+    }
     if (n.length < 2) v('name', 'Indiquez votre nom.');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) v('email', 'Indiquez une adresse e-mail valide.');
-    if (m.length < 10) v('message', 'Décrivez votre demande en quelques mots (10 caractères minimum).');
+    if (variant) {
+      if (form.elements.phone.value.replace(/[^0-9]/g, '').length < 8) v('phone', 'Indiquez un numéro pour fixer le rendez-vous.');
+    } else {
+      var m = form.elements.message.value.trim();
+      if (m.length < 10) v('message', 'Décrivez votre demande en quelques mots (10 caractères minimum).');
+    }
     if (!form.elements.consent.checked) v('consent', 'Merci de cocher la case pour que nous puissions vous répondre.');
     if (bad) { bad.focus(); return false; }
     return true;
@@ -256,8 +298,16 @@ $pageUrl = isset($_SERVER['REQUEST_URI']) ? (string) parse_url((string) $_SERVER
       return fd;
     });
   }
+  form.addEventListener('change', function (ev) {
+    var t = ev.target;
+    if (!t || !t.matches('.kn-qf__choice input')) return;
+    form.querySelectorAll('input[name="' + t.name + '"]').forEach(function (i) { i.closest('.kn-qf__choice').classList.toggle('is-selected', i.checked); });
+    var p = form.querySelector('[data-error-for="' + t.name + '"]'); if (p) p.textContent = '';
+  });
   if (photoIn) photoIn.addEventListener('change', function () {
     setError('photos', photoIn.files.length > 5 ? 'Seules les 5 premières photos seront envoyées.' : '');
+    var list = form.querySelector('[data-contact-files]');
+    if (list) list.textContent = photoIn.files.length ? photoIn.files.length + ' photo(s) : ' + Array.prototype.slice.call(photoIn.files, 0, 5).map(function (f) { return f.name; }).join(', ') : '';
     photoIn.removeAttribute('aria-invalid');
   });
 

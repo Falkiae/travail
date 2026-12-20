@@ -147,12 +147,21 @@ class ContactController extends BaseController
         $message = isset($_POST['message']) ? trim(str_replace("\0", '', (string) $_POST['message'])) : '';
         $page    = $this->clean(isset($_POST['page']) ? (string) $_POST['page'] : '', 255);
 
+        $form    = isset($_POST['form']) ? (string) $_POST['form'] : '';
+        $variant = in_array($form, array('caravan', 'polish'), true);
+
         $errors = array();
         if (mb_strlen($name) < 2) $errors['name'] = 'Indiquez votre nom.';
         if ($email === '' || strlen($email) > 190 || !filter_var($email, FILTER_VALIDATE_EMAIL)) $errors['email'] = 'Indiquez une adresse e-mail valide.';
         if ($phone !== '' && !preg_match('/^[0-9 +().\-]{6,30}$/', $phone)) $errors['phone'] = 'Numéro de téléphone invalide.';
         $len = mb_strlen($message);
-        if ($len < 10) $errors['message'] = 'Décrivez votre demande en quelques mots (10 caractères minimum).';
+        if ($variant) {
+            if ($phone === '') $errors['phone'] = 'Indiquez un numéro pour fixer le rendez-vous.';
+            $vr = $this->variantRequest($form);
+            $errors += $vr['errors'];
+        } elseif ($len < 10) {
+            $errors['message'] = 'Décrivez votre demande en quelques mots (10 caractères minimum).';
+        }
         if ($len > 3000) $errors['message'] = 'Votre message est trop long (3000 caractères maximum).';
         if (empty($_POST['consent'])) $errors['consent'] = 'Merci de cocher la case pour que nous puissions vous répondre.';
         if ($errors) {
@@ -160,11 +169,20 @@ class ContactController extends BaseController
         }
         if ($subject === '') $subject = 'Autre';
 
-        // Simulateur terrasse et formulaires « devis sur mesure » : demande créée sur la plateforme de réservation.
+        // Simulateur terrasse et formulaires de devis : demande créée sur la plateforme de réservation.
         // Si elle est injoignable, le message est gardé ici comme avant.
-        $form = isset($_POST['form']) ? (string) $_POST['form'] : '';
         $photos = array();
-        if ($form === 'terrace') {
+        if ($variant) {
+            $photos = $this->photosFromUpload();
+            $this->sendRequestLive($pdo, 'quote', array('title' => $vr['title'], 'message' => $message, 'details' => $vr['details'],
+                'name' => $name, 'email' => $email, 'phone' => $phone, 'city' => $vr['city'], 'page' => $page, 'photos' => $photos,
+                'address' => $vr['address'], 'service_slug' => $vr['slugs'], 'service_hint' => $vr['hints']));
+            // Plateforme injoignable : message lisible dans « Messages » du site
+            $subject = $vr['title'];
+            $lines = array();
+            foreach ($vr['details'] as $d) $lines[] = $d[0] . ' : ' . $d[1];
+            $message = implode("\n", $lines) . ($message !== '' ? "\n\nPrécisions :\n" . $message : '');
+        } elseif ($form === 'terrace') {
             $num = function ($k) { return isset($_POST[$k]) && is_numeric($_POST[$k]) ? (float) $_POST[$k] : 0.0; };
             $commune = $this->clean(isset($_POST['commune']) ? (string) $_POST['commune'] : '', 120);
             $m2 = max(0.0, min(100000.0, $num('t_m2')));
@@ -412,6 +430,9 @@ class ContactController extends BaseController
             'source_page' => $v['page'],
         );
         if (!empty($v['estimate_cents'])) $body['estimate_cents'] = (int) $v['estimate_cents'];
+        if (!empty($v['address'])) $body['address'] = $v['address'];
+        if (!empty($v['service_slug'])) $body['service_slug'] = $v['service_slug'];
+        if (!empty($v['service_hint'])) $body['service_hint'] = $v['service_hint'];
         if (!empty($v['photos'])) $body['photos'] = $v['photos'];
         $res = \App\Core\BookingApi::post($pdo, '/demandes', $body);
         if ($res['status'] === 201) {
@@ -420,10 +441,98 @@ class ContactController extends BaseController
         if ($res['status'] === 422) {
             $errs = \App\Core\BookingApi::mapErrors((array) ($res['data']['errors'] ?? array()), array(
                 'customer.first_name' => 'name', 'customer.last_name' => 'name', 'customer.email' => 'email', 'customer.phone' => 'phone', 'customer' => 'name', 'photos' => 'photos',
+            'address.street' => 'street', 'address.postal_code' => 'postal_code', 'address.city' => 'city',
             ), 'message');
             $this->reply(false, array('errors' => $errs, 'error' => (string) ($res['data']['message'] ?? 'Merci de vérifier les champs signalés.')), 422);
         }
         return false;
+    }
+
+    /**
+     * Formulaires de devis dédiés (bloc Contact) : camping-car / caravane et polissage.
+     * Vérifie les choix et prépare l'intitulé, le tableau de détails et le service visé sur la plateforme.
+     */
+    private function variantRequest(string $form): array
+    {
+        $p = function ($k, $max = 120) { return $this->clean(isset($_POST[$k]) && is_scalar($_POST[$k]) ? (string) $_POST[$k] : '', $max); };
+        $pick = function ($k, array $allowed) use ($p) { $v = $p($k); return in_array($v, $allowed, true) ? $v : ''; };
+        $many = function ($k, $max = 12) {
+            $out = array();
+            foreach (isset($_POST[$k]) && is_array($_POST[$k]) ? $_POST[$k] : array() as $v) {
+                $v = $this->clean(is_scalar($v) ? (string) $v : '', 60);
+                if ($v !== '' && !in_array($v, $out, true)) $out[] = $v;
+                if (count($out) >= $max) break;
+            }
+            return $out;
+        };
+        $errors = array();
+
+        if ($form === 'caravan') {
+            $type    = $pick('cv_type', array('Caravane', 'Camping-car', 'Van aménagé'));
+            $length  = $pick('cv_length', array('moins de 6 m', '6 à 7 m', '7 à 8 m', 'plus de 8 m'));
+            $service = $pick('cv_service', array('Extérieur', 'Intérieur', 'Complet'));
+            $options = $many('cv_options');
+            $street  = $p('street', 150);
+            $postal  = $p('postal_code', 10);
+            $city    = $p('city', 120);
+            if ($type === '') $errors['cv_type'] = 'Choisissez le type de véhicule.';
+            if ($length === '') $errors['cv_length'] = 'Choisissez la longueur approximative.';
+            if ($service === '') $errors['cv_service'] = 'Choisissez la prestation.';
+            if (mb_strlen($street) < 3) $errors['street'] = 'Indiquez la rue et le numéro.';
+            if (!preg_match('/^\d{4}$/', $postal)) $errors['postal_code'] = 'Code postal à 4 chiffres.';
+            if (mb_strlen($city) < 2) $errors['city'] = 'Indiquez la commune.';
+            $details = array(
+                array('Véhicule', $type),
+                array('Longueur', $length),
+                array('Prestation', $service),
+            );
+            if ($options) $details[] = array('Options', implode(', ', $options));
+            $details[] = array('Lieu', trim($street . ', ' . $postal . ' ' . $city, ', '));
+            $details[] = array('Eau sur place', !empty($_POST['cv_water']) ? 'Oui' : 'Non');
+            $details[] = array('Prise électrique', !empty($_POST['cv_power']) ? 'Oui' : 'Non');
+            // « Rue Exemple 12 » : le numéro est séparé de la rue pour la fiche client de la plateforme
+            $number = '';
+            if (preg_match('/^(.*?)[\s,]+(\d+[A-Za-z]?(?:\s*(?:bte|boîte|bus|\/)\s*\w+)?)$/u', $street, $m)) { $street = trim($m[1]); $number = trim($m[2]); }
+            return array(
+                'errors'  => $errors,
+                'title'   => implode(' · ', array_filter(array($type ?: 'Camping-car', $length, $service))),
+                'details' => $details,
+                'city'    => trim($postal . ' ' . $city),
+                'address' => array('street' => $street, 'number' => $number, 'postal_code' => $postal, 'city' => $city),
+                'slugs'   => array('keepnew-camping-car'),
+                'hints'   => array('camping', 'caravane'),
+            );
+        }
+
+        $brand   = $p('brand', 60);
+        $model   = $p('model', 60);
+        $year    = $p('year', 4);
+        $color   = $p('color', 60);
+        $formula = $pick('po_formula', array('cire', 'ceramique', 'conseil'));
+        $states  = array_values(array_intersect($many('po_state'), array('Micro-rayures', 'Rayures', 'Peinture terne', 'Traces')));
+        if (mb_strlen($brand) < 2) $errors['brand'] = 'Indiquez la marque.';
+        if ($model === '') $errors['model'] = 'Indiquez le modèle.';
+        if ($year !== '' && !preg_match('/^(19|20)\d{2}$/', $year)) $errors['year'] = 'Année sur 4 chiffres.';
+        if ($formula === '') $errors['po_formula'] = 'Choisissez une formule.';
+        $labels = array('cire' => 'Polissage 1 step + cire', 'ceramique' => 'Polissage 1 step + céramique', 'conseil' => 'À conseiller (le client ne sait pas)');
+        $vehicle = trim($brand . ' ' . $model);
+        $details = array(
+            array('Véhicule', $vehicle . ($year !== '' ? ' (' . $year . ')' : '')),
+            array('Couleur', $color !== '' ? $color : 'Non précisée'),
+            array('Formule', $formula !== '' ? $labels[$formula] : ''),
+            array('État de la peinture', $states ? implode(', ', $states) : 'Non précisé'),
+            array('Lieu', 'Atelier (dépôt par le client)'),
+        );
+        $slugs = $formula === 'ceramique' ? array('keepnew-polissage-ceramique', 'keepnew-polissage-cire') : array('keepnew-polissage-cire', 'keepnew-polissage-ceramique');
+        return array(
+            'errors'  => $errors,
+            'title'   => implode(' · ', array_filter(array('Polissage', $vehicle, $color))),
+            'details' => $details,
+            'city'    => '',
+            'address' => array(),
+            'slugs'   => $slugs,
+            'hints'   => array($formula === 'ceramique' ? 'céramique' : 'polissage', 'polissage'),
+        );
     }
 
     /** Photos jointes (photos[]) : 5 au plus, images de 8 Mo maximum, encodées pour l'API. */
