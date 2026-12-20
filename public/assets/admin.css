@@ -691,7 +691,7 @@ tbody tr:hover { background: #FBF9F4; }
 .kn-tabs a.on { background: #fff; color: var(--navy); box-shadow: 0 1px 2px rgba(27,42,74,.12); }
 .kn-tabs a small { font-weight: 500; color: var(--mut); margin-left: 4px; }
 .kn-search { position: relative; flex: 0 1 300px; }
-.kn-search input { padding-left: 36px; height: 42px; border-radius: var(--r-btn); }
+.kn-search input[type="search"] { padding-left: 38px; height: 42px; border-radius: var(--r-btn); }
 .kn-search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--mut); pointer-events: none; }
 
 /* ── Formulaires ── */
@@ -735,3 +735,22 @@ a.kn-notice:hover { color: var(--navy); }
 .card-head .kn-h2, .card-head .card-title { margin: 0; }
 details.kn-more > summary { cursor: pointer; font-weight: 600; color: var(--link); list-style: none; }
 details.kn-more > summary::-webkit-details-marker { display: none; }
+
+/* ── Listes de contenu ── */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.btn-icon { width: 36px; padding: 0; }
+.kn-table td { vertical-align: middle; }
+.kn-table .cell-sub { display: block; margin-top: 2px; }
+.kn-menu { position: relative; }
+.kn-menu > summary { list-style: none; font-size: 18px; line-height: 1; }
+.kn-menu > summary::-webkit-details-marker { display: none; }
+.kn-menu__list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 220px; background: #fff; border-radius: 12px; box-shadow: 0 0 0 1px var(--line), 0 12px 32px rgba(27,42,74,.16); padding: 6px; display: flex; flex-direction: column; }
+.kn-menu__list form { margin: 0; }
+.kn-menu__list button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 10px 12px; border-radius: 8px; font: 500 15px var(--font-body); color: var(--navy); cursor: pointer; }
+.kn-menu__list button:hover { background: #F7F4EC; }
+.kn-menu__list .is-danger { color: var(--color-danger); border-top: 1px solid var(--line-2); border-radius: 0 0 8px 8px; margin-top: 4px; }
+@media (max-width: 720px) {
+  .hide-sm { display: none; }
+  .kn-search { flex-basis: 100%; }
+}
+.table-wrap--menu { overflow: visible; }

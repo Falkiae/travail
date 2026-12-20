@@ -25,6 +25,7 @@ return [
     'POST /admin/pages/{id}/edit'     => ['PageController', 'update'],
     'POST /admin/pages/{id}/duplicate' => ['PageController', 'duplicate'],
     'POST /admin/pages/{id}/delete'   => ['PageController', 'delete'],
+    'POST /admin/pages/{id}/status'   => ['PageController', 'status'],
 
     'GET /admin/posts'                => ['PostController', 'index'],
     'GET /admin/posts/new'            => ['PostController', 'create'],
@@ -32,6 +33,7 @@ return [
     'GET /admin/posts/{id}/edit'      => ['PostController', 'edit'],
     'POST /admin/posts/{id}/edit'     => ['PostController', 'update'],
     'POST /admin/posts/{id}/delete'   => ['PostController', 'delete'],
+    'POST /admin/posts/{id}/status'   => ['PostController', 'status'],
 
     'GET /admin/categories'           => ['CategoryController', 'index'],
     'POST /admin/categories'          => ['CategoryController', 'store'],
@@ -43,6 +45,7 @@ return [
     'GET /admin/projects/{id}/edit'   => ['ProjectController', 'edit'],
     'POST /admin/projects/{id}/edit'  => ['ProjectController', 'update'],
     'POST /admin/projects/{id}/delete'=> ['ProjectController', 'delete'],
+    'POST /admin/projects/{id}/status'=> ['ProjectController', 'status'],
 
     'POST /contact/send'                        => ['ContactController', 'send'],
 

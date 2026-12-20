@@ -265,4 +265,9 @@ class PageController extends BaseController
         Auth::setFlash('success', 'Pages par défaut créées/mises à jour.');
         $this->redirect('/' . ADMIN_PATH . '/pages');
     }
+
+    public function status(string $id): void
+    {
+        $this->changeStatus('kn_pages', $id, '/' . ADMIN_PATH . '/pages', 'page');
+    }
 }

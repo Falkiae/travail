@@ -683,7 +683,7 @@ class FrontController extends BaseController
         $stmt->execute(array($slug, $lang));
         $post = $stmt->fetch(\PDO::FETCH_ASSOC);
 
-        if (!$post || $post['status'] !== 'published') {
+        if (!$post || ($post['status'] !== 'published' && !\App\Core\Auth::isLoggedIn())) {
             \App\Core\NotFoundLog::log('/blog/' . $slug);
             http_response_code(404);
             $data = array_merge($this->commonPublicData($pdo, $settings, $lang), array(

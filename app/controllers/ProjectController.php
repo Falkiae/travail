@@ -162,4 +162,9 @@ class ProjectController extends BaseController
         Auth::setFlash('success', 'Projet supprimé.');
         $this->redirect('/' . ADMIN_PATH . '/projects');
     }
+
+    public function status(string $id): void
+    {
+        $this->changeStatus('kn_projects', $id, '/' . ADMIN_PATH . '/projects', 'réalisation');
+    }
 }

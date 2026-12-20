@@ -76,6 +76,31 @@ abstract class BaseController
             ->execute([$entityType, $entityId, $content]);
     }
 
+    /** Publier / repasser en brouillon depuis une liste (pages, articles, réalisations). */
+    protected function changeStatus(string $table, string $id, string $back, string $label): void
+    {
+        $this->requireLogin();
+        if (!\App\Core\Auth::verifyCsrfToken(isset($_POST['csrf_token']) ? (string) $_POST['csrf_token'] : '')) {
+            \App\Core\Auth::setFlash('error', 'Session expirée, réessayez.');
+            $this->redirect($back);
+        }
+        $status = (isset($_POST['status']) && $_POST['status'] === 'published') ? 'published' : 'draft';
+        $pdo = $this->db();
+        $row = $pdo->prepare("SELECT title FROM `$table` WHERE id = ?");
+        $row->execute(array((int) $id));
+        $title = $row->fetchColumn();
+        if ($title === false) {
+            \App\Core\Auth::setFlash('error', ucfirst($label) . ' introuvable.');
+            $this->redirect($back);
+        }
+        $extra = '';
+        if ($table === 'kn_posts' && $status === 'published') $extra = ', published_at = COALESCE(published_at, NOW())';
+        $pdo->prepare("UPDATE `$table` SET status = ?, updated_at = NOW()$extra WHERE id = ?")->execute(array($status, (int) $id));
+        \App\Core\Auth::setFlash('success', '« ' . $title . ' » ' . ($status === 'published' ? 'est en ligne.' : 'est repassé en brouillon.'));
+        $ref = isset($_SERVER['HTTP_REFERER']) ? (string) parse_url((string) $_SERVER['HTTP_REFERER'], PHP_URL_PATH) . (($q = parse_url((string) $_SERVER['HTTP_REFERER'], PHP_URL_QUERY)) ? '?' . $q : '') : '';
+        $this->redirect(strpos($ref, $back) === 0 ? $ref : $back);
+    }
+
     protected function ensureUniqueSlug(string $table, string $slug, string $lang, ?int $excludeId = null): string
     {
         $pdo  = $this->db();

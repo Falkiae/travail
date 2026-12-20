@@ -176,4 +176,9 @@ class PostController extends BaseController
         Auth::setFlash('success', 'Article supprimé.');
         $this->redirect('/' . ADMIN_PATH . '/posts');
     }
+
+    public function status(string $id): void
+    {
+        $this->changeStatus('kn_posts', $id, '/' . ADMIN_PATH . '/posts', 'article');
+    }
 }
