@@ -61,6 +61,7 @@ return [
     'POST /admin/media/delete'                  => ['MediaController', 'deleteMedia'],
     'POST /admin/media/reprocess'               => ['MediaController', 'reprocessAll'],
     'GET /admin/media/json'                     => ['MediaController', 'jsonList'],
+    'GET /admin/media/usage'                    => ['MediaController', 'usage'],
 
     'GET /admin/menus'                          => ['MenuController', 'index'],
     'GET /admin/menus/new'                      => ['MenuController', 'create'],

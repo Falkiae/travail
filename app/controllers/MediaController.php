@@ -8,21 +8,43 @@ use App\Models\Media;
 
 class MediaController extends BaseController
 {
+    /** Filtres lus dans l'adresse : ?type=image|video|document, ?sans=alt, ?q= */
+    private function filters(): array
+    {
+        $type = (string)($_GET['type'] ?? '');
+        return [
+            'type' => in_array($type, ['image', 'video', 'document'], true) ? $type : '',
+            'sans' => ($_GET['sans'] ?? '') === 'alt' ? 'alt' : '',
+            'q'    => mb_substr(trim((string)($_GET['q'] ?? '')), 0, 100),
+        ];
+    }
+
     public function index(): void
     {
         $this->requireLogin();
         $limit      = 60;
         $mediaModel = new Media();
-        $media      = $mediaModel->findPaginated($limit, 0);
-        $total      = $mediaModel->count();
+        $f          = $this->filters();
+        $media      = $mediaModel->findFiltered($f, $limit, 0);
+        $total      = $mediaModel->countFiltered($f);
         $csrfToken  = Auth::generateCsrfToken();
         $this->view->render('admin/media/index', [
-            'title'      => 'Médiathèque',
+            'title'      => 'Médias',
             'media'      => $media,
             'total'      => $total,
+            'counts'     => $mediaModel->tabCounts(),
+            'filters'    => $f,
             'has_more'   => $total > $limit,
             'csrf_token' => $csrfToken,
         ], 'admin');
+    }
+
+    /** Où ce fichier est utilisé (panneau de détail). */
+    public function usage(): void
+    {
+        $this->requireLogin();
+        $m = (new Media())->findById((int)($_GET['id'] ?? 0));
+        $this->jsonResponse(['ok' => (bool)$m, 'items' => $m ? (new Media())->usage($m) : []]);
     }
 
     public function upload(): void
@@ -206,8 +228,9 @@ class MediaController extends BaseController
         $limit      = 60;
         $offset     = max(0, (int)($_GET['offset'] ?? 0));
         $mediaModel = new Media();
-        $items      = $mediaModel->findPaginated($limit, $offset);
-        $total      = $mediaModel->count();
+        $f          = $this->filters();
+        $items      = $mediaModel->findFiltered($f, $limit, $offset);
+        $total      = $mediaModel->countFiltered($f);
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode(['items' => $items, 'total' => $total, 'offset' => $offset, 'limit' => $limit]);
         exit;
