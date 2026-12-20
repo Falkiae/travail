@@ -417,10 +417,12 @@ class ContactController extends BaseController
         } else {
             $when = 'à convenir par téléphone (aucune date proposée en ligne)';
         }
+        $eu = function ($n) { return rtrim(rtrim(number_format((float) $n, 2, ',', ''), '0'), ',') . ' €'; };
         $message = ($home ? "DEMANDE D'ENLÈVEMENT DE TAPIS" : "DEMANDE DE NETTOYAGE DE TAPIS (DÉPÔT À L'ATELIER)") . "\n\n"
                  . implode("\n", $lines) . "\n"
+                 . ($q['multi'] > 0 ? '- Remise dès le 2e tapis : −' . $eu($q['multi']) . "\n" : '')
                  . ($q['discount'] ? "- Dépôt et retrait à l'atelier : −" . $q['discount'] . " €\n" : '')
-                 . 'Total TVAC : ' . $q['total'] . ' €' . ($q['min_applied'] ? ' (forfait minimum appliqué)' : '') . "\n\n"
+                 . 'Total TVAC : ' . $eu($q['total']) . ($q['min_applied'] ? ' (forfait minimum appliqué)' : '') . "\n\n"
                  . 'Mode : ' . ($home ? 'enlèvement et retour à domicile' : "DÉPÔT ET RETRAIT À L'ATELIER (client)") . "\n"
                  . ($home ? 'Adresse : ' . $address . "\n" : '')
                  . ($home ? 'Passage souhaité : ' . $when . "\n\n" : 'Dépôt prévu : ' . $when . "\n\n")
@@ -440,7 +442,7 @@ class ContactController extends BaseController
         ApiController::storeRugRequest($pdo, $id, array(
             'type' => 'tapis', 'nom' => $name, 'telephone' => $phone, 'email' => $email, 'adresse' => $address,
             'mode' => $mode, 'date' => $okDate ? $okDate['date'] : null, 'creneau' => $okDate ? $slot : null,
-            'tapis' => $rugItems, 'sous_total' => (int) $q['sum'], 'remise' => (int) $q['discount'], 'total' => (int) $q['total'],
+            'tapis' => $rugItems, 'sous_total' => (int) $q['sum'], 'remise_multi' => (float) $q['multi'], 'remise' => (int) $q['discount'], 'total' => (float) $q['total'],
             'minimum_applique' => (bool) $q['min_applied'], 'remarques' => $notes,
             'engagement' => $home ? array('texte' => $cfg['txt']['engagement'], 'accepte_le' => date('c')) : null,
             'page' => $page,
@@ -455,10 +457,11 @@ class ContactController extends BaseController
             $first = preg_split('/\s+/u', $name);
             $rugLabels = array();
             foreach ($rugs as $i => $r) $rugLabels[] = array(min($r) . ' × ' . max($r) . ' cm (' . number_format($r[0] * $r[1] / 10000, 2, ',', '') . ' m²)', $q['lines'][$i] . ' €');
-            if ($q['min_applied']) $rugLabels[] = array('Forfait minimum', ($q['total'] + $q['discount']) . ' €');
+            if ($q['multi'] > 0) $rugLabels[] = array('Remise dès le 2e tapis', '−' . $eu($q['multi']));
+            if ($q['min_applied']) $rugLabels[] = array('Forfait minimum', $eu($q['total'] + $q['discount']));
             if ($q['discount']) $rugLabels[] = array("Dépôt et retrait à l'atelier", '−' . $q['discount'] . ' €');
             $mail = knRugMail($cfg, array(
-                'prenom' => $first ? $first[0] : $name, 'nom' => $name, 'rugs' => $rugLabels, 'total' => $q['total'] . ' €',
+                'prenom' => $first ? $first[0] : $name, 'nom' => $name, 'rugs' => $rugLabels, 'total' => $eu($q['total']),
                 'passage' => $when, 'adresse' => $address, 'telephone' => $phone, 'remarques' => $notes !== '' ? $notes : '—', 'mode' => $mode,
             ), $this->mailIdentity($pdo));
             $this->sendHtmlMail($pdo, $email, $mail['subject'], $mail['html'], $mail['text']);

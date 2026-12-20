@@ -266,6 +266,7 @@ function knRugLiveOverlay(array $cfg): array
         $cfg['min_order'] = round((int) ($d['min_order_cents'] ?? 0) / 100, 2);
         $cfg['dropoff_discount'] = (int) round((int) ($d['atelier_discount_cents'] ?? 0) / 100);
         $cfg['zone_postcodes'] = (string) ($d['zone'] ?? '');
+        if (isset($d['multi_bp'])) $cfg['multi_bp'] = max(0, min(10000, (int) $d['multi_bp']));
     } catch (\Throwable $e) {}
     return $cfg;
 }
@@ -295,9 +296,19 @@ function knRugQuote(array $cfg, array $rugs, string $mode = 'home'): array
         $p = knRugPrice($cfg, $l, $w);
         $lines[] = $p; $sum += $p; $m2 += $l * $w / 10000;
     }
-    $total = $sum > 0 ? (int) max($sum, (int) round((float) $cfg['min_order'])) : 0;
+    // Comme la plateforme : dès le 2e tapis, chaque tapis sauf le plus cher a −10 % (réglable sur la plateforme).
+    $bp = isset($cfg['multi_bp']) ? (int) $cfg['multi_bp'] : 1000;
+    $multi = 0.0;
+    $priced = array_filter($lines);
+    if ($bp > 0 && count($priced) > 1) {
+        $full = array_search(max($priced), $lines, true);
+        foreach ($lines as $i => $p) if ($p > 0 && $i !== $full) $multi += round($p * $bp / 10000, 2);
+    }
+    $after = round($sum - $multi, 2);
+    $min   = (float) $cfg['min_order'];
+    $total = $after > 0 ? max($after, $min) : 0;
     $disc  = ($mode === 'atelier' && $total > 0) ? min((int) $cfg['dropoff_discount'], $total) : 0;
-    return array('lines' => $lines, 'sum' => $sum, 'total' => $total - $disc, 'discount' => $disc, 'm2' => round($m2, 2), 'min_applied' => $sum > 0 && $sum < (float) $cfg['min_order']);
+    return array('lines' => $lines, 'sum' => $sum, 'multi' => $multi, 'total' => round($total - $disc, 2), 'discount' => $disc, 'm2' => round($m2, 2), 'min_applied' => $after > 0 && $after < $min);
 }
 
 /** Prochaines dates de passage : [['date' => 'AAAA-MM-JJ', 'dow' => 1-7, 'slots' => [libellés]], …] */

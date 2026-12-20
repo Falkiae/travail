@@ -78,6 +78,7 @@ if ($__rugSizesHere) { $__simBlock = $block; $block = array_merge($block, array(
         <div class="kn-rug__total" data-rug-total>—</div>
         <div class="kn-rug__sub" data-rug-sub></div>
         <div class="kn-rug__min" data-rug-min hidden>Forfait minimum de <?php echo $eur($minOrd); ?> par demande : il couvre l'enlèvement et le retour à domicile.</div>
+        <div class="kn-rug__disc" data-rug-multi hidden>−<?php echo (int) round(($cfg['multi_bp'] ?? 1000) / 100); ?> % dès le 2<sup>e</sup> tapis : <b data-rug-multi-v></b> déduits</div>
         <div class="kn-rug__disc" data-rug-disc hidden>Dépôt et retrait à l'atelier : −<?php echo $disc; ?> € déduits</div>
         <?php if ($cfg['txt']['return'] !== ''): ?><p class="kn-rug__delay"><?php echo $clock; ?><span><?php echo $e($cfg['txt']['return']); ?></span></p><?php endif; ?>
         <ul class="kn-rug__incl"><?php foreach ($incl as $li): ?><li<?php echo preg_match('/enl[eè]vement|domicile/iu', $li) ? ' data-home-only' : ''; ?>><?php echo $e($li); ?></li><?php endforeach; ?></ul>
@@ -242,6 +243,7 @@ if ($__rugSizesHere) { $__simBlock = $block; $block = array_merge($block, array(
           root.querySelector('[data-rug-sub]').textContent = n ? n + ' tapis · ' + fr(j.m2 || 0) + ' m²' : 'Entrez les dimensions de votre tapis';
           root.querySelector('[data-rug-min]').hidden = !j.min_applied || mode() === 'atelier';
           var dd = root.querySelector('[data-rug-disc]'); if (dd) dd.hidden = !j.discount;
+          var mu = root.querySelector('[data-rug-multi]'); if (mu) { mu.hidden = !(j.multi > 0); if (j.multi > 0) mu.querySelector('[data-rug-multi-v]').textContent = '−' + eur(j.multi); }
           if (j.total) track('simulateur_tapis_prix', { tapis: n, total: j.total });
           if (LIVE) renderLive(j);
         }).catch(function () {});

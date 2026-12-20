@@ -153,7 +153,7 @@ class RugController extends BaseController
             if ($live !== null) { echo json_encode($live, JSON_UNESCAPED_UNICODE); exit; }
         }
         $q = knRugQuote(knRugLoad(), $rugs, $mode);
-        echo json_encode(array('lines' => $q['lines'], 'total' => $q['total'], 'm2' => $q['m2'], 'min_applied' => $q['min_applied'], 'discount' => $q['discount'],
+        echo json_encode(array('lines' => $q['lines'], 'multi' => $q['multi'], 'total' => $q['total'], 'm2' => $q['m2'], 'min_applied' => $q['min_applied'], 'discount' => $q['discount'],
             'live' => false, 'offline' => \App\Core\BookingApi::enabled($pdo), 'platform_status' => isset($failure) ? $failure : null));
         exit;
     }
@@ -166,7 +166,7 @@ class RugController extends BaseController
     {
         $valid = array();
         foreach ($rugs as $r) if ($r[0] >= 20 && $r[1] >= 20 && $r[0] <= 2000 && $r[1] <= 2000) $valid[] = $r[0] . 'x' . $r[1];
-        if (!$valid) return array('live' => true, 'lines' => array(), 'total' => 0, 'm2' => 0, 'min_applied' => false, 'discount' => 0, 'in_zone' => true, 'days' => array(), 'need_address' => false);
+        if (!$valid) return array('live' => true, 'lines' => array(), 'multi' => 0, 'total' => 0, 'm2' => 0, 'min_applied' => false, 'discount' => 0, 'in_zone' => true, 'days' => array(), 'need_address' => false);
         $g = function ($k, $max) { return isset($_GET[$k]) ? mb_substr(trim((string) $_GET[$k]), 0, $max) : ''; };
         $q = array('mode' => $mode, 'rugs' => implode(',', $valid));
         $needAddress = false;
@@ -195,6 +195,7 @@ class RugController extends BaseController
         return array(
             'live' => true,
             'lines' => array_map(function ($c) { return round((int) $c / 100, 2); }, (array) ($qt['lines'] ?? array())),
+            'multi' => round((int) ($qt['multi'] ?? 0) / 100, 2),
             'total' => round((int) ($qt['total'] ?? 0) / 100, 2),
             'm2' => (float) ($qt['m2'] ?? 0),
             'min_applied' => (int) ($qt['minimum'] ?? 0) > 0,
