@@ -118,7 +118,8 @@ class SettingsController extends BaseController
         Auth::setFlash('success', $reviewSettingChanged
             ? 'Réglages enregistrés. Le cache des avis Google a été vidé suite au changement de Place ID / clé API : les nouveaux avis apparaîtront dès le prochain chargement de la page.'
             : 'Réglages enregistrés.');
-        $this->redirect('/' . ADMIN_PATH . '/settings');
+        $sec = preg_replace('/[^a-z]/', '', (string) ($_POST['_section'] ?? ''));
+        $this->redirect('/' . ADMIN_PATH . '/settings' . ($sec !== '' ? '#' . $sec : ''));
     }
 
     /** Génère un nouveau jeton pour l'application interne (affiché une seule fois, seule l'empreinte est gardée). */

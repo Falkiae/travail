@@ -4,16 +4,38 @@ function s(array $settings, string $key, string $default = ''): string {
 }
 ?>
 
+<?php
+$__secs = array(
+  'Identité' => array('identite' => 'Nom, logo et icône', 'coordonnees' => 'Coordonnées et contact', 'footer' => 'Pied de page'),
+  'Bandeaux et boutons' => array('topbar' => 'Bandeau de réassurance', 'cta' => 'Bouton « Réserver » flottant', 'cookies' => 'Bannière cookies'),
+  'Google et suivi' => array('seo' => 'Référencement', 'stats' => 'Statistiques (Analytics)'),
+  'Intégrations' => array('plateforme' => 'Plateforme de réservation', 'appli' => 'Application interne', 'avis' => 'Avis Google', 'social' => 'Réseaux sociaux'),
+  'Avancé' => array('maintenance' => 'Maintenance et cache'),
+);
+?>
 <div class="page-header">
-  <h1>Réglages</h1>
+  <div>
+    <h1>Réglages</h1>
+    <p class="page-sub">Une rubrique à la fois. « Enregistrer » garde toutes vos modifications, quelle que soit la rubrique.</p>
+  </div>
 </div>
 
-<form method="POST" action="/admin/settings">
+<div class="st-layout">
+<nav class="st-nav" aria-label="Rubriques des réglages">
+<?php foreach ($__secs as $__g => $__items): ?>
+  <div class="st-nav__g"><?= htmlspecialchars($__g) ?></div>
+<?php foreach ($__items as $__k => $__l): ?>
+  <a href="#<?= $__k ?>" class="st-nav__a" data-sec-link="<?= $__k ?>"><?= htmlspecialchars($__l) ?></a>
+<?php endforeach; endforeach; ?>
+</nav>
+<div class="st-main">
+<form method="POST" action="/admin/settings" id="st-form">
+  <input type="hidden" name="_section" id="st-section" value="">
   <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token) ?>">
 
   <!-- Mode développement -->
-  <div class="card" style="border: 2px solid #f59e0b; background: #fffbeb;">
-    <div class="card-title">⚠️ Mode développement</div>
+  <div class="card" style="border: 2px solid #f59e0b; background: #fffbeb;" data-sec="seo">
+    <div class="card-title">Indexation par Google</div>
     <div class="form-group">
       <label style="display:flex; align-items:center; gap:.75rem; cursor:pointer; font-weight:600;">
         <input type="checkbox" name="noindex_all" value="1" <?= !empty($settings['noindex_all']) && $settings['noindex_all'] === '1' ? 'checked' : '' ?> style="width:1.25rem;height:1.25rem;">
@@ -24,8 +46,8 @@ function s(array $settings, string $key, string $default = ''): string {
   </div>
 
   <!-- Général -->
-  <div class="card">
-    <div class="card-title">Général</div>
+  <div class="card" data-sec="identite">
+    <div class="card-title">Nom du site et liens</div>
     <div class="form-row">
       <div class="form-group">
         <label for="site_name">Nom du site</label>
@@ -61,7 +83,7 @@ function s(array $settings, string $key, string $default = ''): string {
   </div>
 
   <!-- Logo -->
-  <div class="card">
+  <div class="card" data-sec="identite">
     <div class="card-title">Logo</div>
     <p class="help-text">Trois versions du logo, choisies automatiquement selon le fond du hero. Une fois la navigation défilée (fond crème fixe), c'est toujours la version sombre qui s'affiche — quel que soit le hero en dessous.</p>
     <div class="form-row">
@@ -127,8 +149,8 @@ function s(array $settings, string $key, string $default = ''): string {
   </div>
 
   <!-- Tracking -->
-  <div class="card">
-    <div class="card-title">Tracking</div>
+  <div class="card" data-sec="stats">
+    <div class="card-title">Statistiques et codes de suivi</div>
     <div class="form-row">
       <div class="form-group">
         <label for="gtm_id">Google Tag Manager ID</label>
@@ -150,8 +172,8 @@ function s(array $settings, string $key, string $default = ''): string {
   </div>
 
   <!-- Cookies / Consent Mode v2 -->
-  <div class="card">
-    <div class="card-title">Cookies / Consent Mode v2</div>
+  <div class="card" data-sec="cookies">
+    <div class="card-title">Bannière cookies</div>
     <div class="form-group">
       <label>
         <input type="hidden" name="cookie_banner_enabled" value="0">
@@ -174,7 +196,7 @@ function s(array $settings, string $key, string $default = ''): string {
   </div>
 
   <!-- Réseaux sociaux -->
-  <div class="card">
+  <div class="card" data-sec="social">
     <div class="card-title">Réseaux sociaux</div>
     <div class="form-row">
       <div class="form-group">
@@ -199,7 +221,7 @@ function s(array $settings, string $key, string $default = ''): string {
   </div>
 
   <!-- Contact (bloc « Contact ») -->
-  <div class="card">
+  <div class="card" data-sec="coordonnees">
     <div class="card-title">Contact &amp; messagerie</div>
     <p class="help-text">Utilisés par le bloc « Contact » : réception du formulaire, boutons WhatsApp et Messenger. Les messages arrivent dans l'app booking (Demandes) et une copie part à l'adresse ci-dessous. Si la plateforme ne répond pas, le message reste sur le site et lui est renvoyé automatiquement.</p>
     <div class="form-row">
@@ -229,7 +251,7 @@ function s(array $settings, string $key, string $default = ''): string {
 
   <!-- Plateforme de réservation (tapis, terrasse, devis sur mesure) -->
   <?php $__bk = \App\Core\BookingApi::config(\App\Core\Database::getInstance()); ?>
-  <div class="card" id="plateforme">
+  <div class="card" id="plateforme" data-sec="plateforme">
     <div class="card-title">Plateforme de réservation</div>
     <p class="help-text">Le formulaire de contact, le simulateur tapis, le simulateur terrasse et les formulaires « devis sur mesure » envoient leurs demandes à la plateforme (suivi, réponses et e-mails envoyés par Brevo). Si la plateforme est injoignable, la demande reste sur le site, part aussi par e-mail et est renvoyée automatiquement : l'accueil de l'admin vous prévient si elle tarde.</p>
     <div class="form-row">
@@ -277,7 +299,7 @@ function s(array $settings, string $key, string $default = ''): string {
   </script>
 
   <!-- Avis Google -->
-  <div class="card">
+  <div class="card" data-sec="avis">
     <div class="card-title">Avis Google (My Business)</div>
     <p class="help-text">Récupère automatiquement vos 5 avis Google les plus récents (note ≥ 4/5, les 3 meilleurs affichés), mis en cache 24h. Nécessite les deux champs ci-dessous.</p>
     <div class="form-row">
@@ -298,8 +320,8 @@ function s(array $settings, string $key, string $default = ''): string {
   </div>
 
   <!-- Entreprise : données structurées -->
-  <div class="card">
-    <div class="card-title">Entreprise (données structurées Google)</div>
+  <div class="card" data-sec="coordonnees">
+    <div class="card-title">Entreprise (lue par Google)</div>
     <p class="help-text">Ces informations décrivent l'entreprise aux moteurs de recherche (schema.org), sur toutes les pages. Un champ vide n'est pas publié. Le nom, le logo, le téléphone (Footer), les réseaux sociaux et la note Google sont repris automatiquement.</p>
     <div class="form-row">
       <div class="form-group">
@@ -365,8 +387,8 @@ function s(array $settings, string $key, string $default = ''): string {
   </div>
 
   <!-- Footer -->
-  <div class="card">
-    <div class="card-title">Footer</div>
+  <div class="card" data-sec="footer">
+    <div class="card-title">Pied de page</div>
     <div class="form-group">
       <label for="footer_tagline">Tagline (sous le logo)</label>
       <textarea id="footer_tagline" name="footer_tagline" rows="2"><?= s($settings, 'footer_tagline') ?></textarea>
@@ -412,7 +434,7 @@ function s(array $settings, string $key, string $default = ''): string {
   </div>
 
   <!-- Barre de réassurance -->
-  <div class="card" id="topbar">
+  <div class="card" id="topbar" data-sec="topbar">
     <div class="card-title">Barre de réassurance (au-dessus du menu)</div>
     <p class="help-text">Fine barre bleu nuit en haut de toutes les pages, qui disparaît au défilement. Champs automatiques : <code>{note}</code> et <code>{avis}</code> (note et nombre d'avis Google), <code>{telephone}</code> (téléphone du pied de page). Laissez un texte vide pour masquer une zone.</p>
     <div class="form-group">
@@ -490,8 +512,8 @@ function s(array $settings, string $key, string $default = ''): string {
   </div>
 
   <!-- CTA sticky -->
-  <div class="card">
-    <div class="card-title">CTA sticky (barre flottante)</div>
+  <div class="card" data-sec="cta">
+    <div class="card-title">Bouton « Réserver » flottant</div>
     <p class="help-text">Barre qui apparaît en bas de page après un certain pourcentage de défilement, avec un bouton d'appel et un bouton de réservation. Les champs laissés vides reprennent le téléphone et l'URL de réservation définis ailleurs dans les réglages.</p>
 
     <div class="form-group">
@@ -556,7 +578,7 @@ function s(array $settings, string $key, string $default = ''): string {
   </div>
 
   <!-- Maintenance -->
-  <div class="card">
+  <div class="card" data-sec="maintenance">
     <div class="card-title">Maintenance</div>
     <div class="form-group">
       <label>
@@ -572,8 +594,8 @@ function s(array $settings, string $key, string $default = ''): string {
   </div>
 
   <!-- Performance / Cache -->
-  <div class="card">
-    <div class="card-title">Performance / Cache</div>
+  <div class="card" data-sec="maintenance">
+    <div class="card-title">Cache du navigateur</div>
     <div class="form-group">
       <label style="display:flex; align-items:center; gap:.75rem; cursor:pointer;">
         <input type="hidden" name="cache_enabled" value="0">
@@ -584,12 +606,10 @@ function s(array $settings, string $key, string $default = ''): string {
     </div>
   </div>
 
-  <div class="form-actions">
-    <button type="submit" class="btn">Enregistrer les réglages</button>
-  </div>
+  <div class="st-savebar"><span class="st-dirty" hidden>Modifications non enregistrées</span><button type="submit" class="btn">Enregistrer</button></div>
 </form>
 
-<div class="card" id="app-interne" style="margin-top:1.5rem;">
+<div class="card" id="app-interne" style="margin-top:1.5rem;" data-sec="appli">
   <div class="card-title">Application interne (app.keepnew.be)</div>
   <p class="help-text" style="margin-top:0">L'application vient chercher toute seule les demandes de nettoyage de tapis du site, puis confirme leur réception. Elle s'identifie avec un jeton secret : générez-le ici et collez-le dans l'application (Administration › Tapis).</p>
   <?php if (!empty($token_once)): ?>
@@ -615,11 +635,37 @@ function s(array $settings, string $key, string $default = ''): string {
   </form>
 </div>
 
-<form method="POST" action="/admin/settings/clear-cache" style="margin-top:1rem;">
+<form method="POST" action="/admin/settings/clear-cache" class="card" data-sec="maintenance">
+  <div class="card-title">Vider le cache</div>
   <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token) ?>">
   <button type="submit" class="btn btn-secondary">Vider le cache navigateur</button>
   <span class="help-text" style="margin-left:.75rem;">Force les navigateurs à re-télécharger les fichiers CSS et JS.</span>
 </form>
+</div>
+</div>
+<script>
+(function () {
+  var alias = { booking: 'plateforme', 'app-interne': 'appli' };
+  var secs = document.querySelectorAll('.st-main [data-sec]'), links = document.querySelectorAll('[data-sec-link]');
+  var input = document.getElementById('st-section'), form = document.getElementById('st-form');
+  function show(k) {
+    k = alias[k] || k;
+    if (!document.querySelector('.st-main [data-sec="' + k + '"]')) k = 'identite';
+    secs.forEach(function (el) { el.hidden = el.getAttribute('data-sec') !== k; });
+    links.forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-sec-link') === k); });
+    input.value = k;
+    form.querySelector('.st-savebar').hidden = !form.querySelector('[data-sec="' + k + '"]');
+    var on = document.querySelector('.st-nav__a.on'); if (on && on.scrollIntoView && window.innerWidth < 900) on.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }
+  function fromHash() { var h = location.hash.replace('#', ''); var el = h && document.getElementById(h); show(h); if (el && !el.hasAttribute('data-sec')) el.scrollIntoView(); else window.scrollTo(0, 0); }
+  window.addEventListener('hashchange', fromHash); fromHash();
+  var dirty = false, flag = form.querySelector('.st-dirty');
+  function on() { dirty = true; flag.hidden = false; }
+  form.addEventListener('input', on); form.addEventListener('change', on);
+  form.addEventListener('submit', function () { dirty = false; });
+  window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+})();
+</script>
 <script>
 document.getElementById('logo-media-btn').addEventListener('click', function() {
   openMediaModal(function(media) {
