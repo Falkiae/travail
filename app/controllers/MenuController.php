@@ -11,7 +11,10 @@ class MenuController extends BaseController
     {
         $this->requireLogin();
         $pdo   = $this->db();
-        $menus = $pdo->query("SELECT * FROM kn_menus ORDER BY lang, location")->fetchAll();
+        $menus = $pdo->query("SELECT * FROM kn_menus ORDER BY lang, FIELD(location, 'header', 'footer', 'footer_legal'), id")->fetchAll();
+        if ($menus) {
+            $this->redirect('/' . ADMIN_PATH . '/menus/' . (int)$menus[0]['id'] . '/edit');
+        }
         $this->view->render('admin/menus/index', array(
             'title' => 'Menus',
             'menus' => $menus,
@@ -81,18 +84,24 @@ class MenuController extends BaseController
             $items = array();
         }
 
-        $pagesStmt = $pdo->prepare(
-            "SELECT slug, title, lang FROM kn_pages WHERE status = 'published' AND lang = ? ORDER BY title"
-        );
+        $pagesStmt = $pdo->prepare("SELECT id, slug, title, status FROM kn_pages WHERE lang = ? ORDER BY title");
         $pagesStmt->execute(array($menu['lang']));
         $pages = $pagesStmt->fetchAll(\PDO::FETCH_ASSOC);
-
+        $postsStmt = $pdo->prepare("SELECT id, slug, title, status FROM kn_posts WHERE lang = ? ORDER BY COALESCE(published_at, created_at) DESC");
+        $postsStmt->execute(array($menu['lang']));
+        $posts = $postsStmt->fetchAll(\PDO::FETCH_ASSOC);
+        $all = $pdo->prepare("SELECT id, name, location FROM kn_menus WHERE lang = ? ORDER BY FIELD(location, 'header', 'footer', 'footer_legal'), id");
+        $all->execute(array($menu['lang']));
+        $booking = (string)($pdo->query("SELECT `value` FROM kn_settings WHERE `key` = 'booking_url'")->fetchColumn() ?: '');
         $csrfToken = Auth::generateCsrfToken();
         $this->view->render('admin/menus/edit', array(
-            'title'      => 'Modifier le menu : ' . $menu['name'],
+            'title'      => 'Menus',
             'menu'       => $menu,
             'items'      => $items,
             'pages'      => $pages,
+            'posts'      => $posts,
+            'menus'      => $all->fetchAll(\PDO::FETCH_ASSOC),
+            'booking'    => $booking,
             'csrf_token' => $csrfToken,
         ), 'admin');
     }
@@ -133,13 +142,17 @@ class MenuController extends BaseController
         $upd = $pdo->prepare("UPDATE kn_menus SET items = ?, name = ?, location = ? WHERE id = ?");
         $upd->execute(array($itemsJson, $name, $location, (int)$id));
 
-        Auth::setFlash('success', 'Menu mis à jour.');
+        Auth::setFlash('success', 'Menu enregistré. Il est en ligne sur le site.');
         $this->redirect('/' . ADMIN_PATH . '/menus/' . (int)$id . '/edit');
     }
 
     public function deleteMenu(string $id): void
     {
         $this->requireLogin();
+        if (!Auth::verifyCsrfToken(isset($_POST['csrf_token']) ? $_POST['csrf_token'] : '')) {
+            Auth::setFlash('error', 'Token CSRF invalide.');
+            $this->redirect('/' . ADMIN_PATH . '/menus');
+        }
         $pdo  = $this->db();
         $stmt = $pdo->prepare("DELETE FROM kn_menus WHERE id = ?");
         $stmt->execute(array((int)$id));

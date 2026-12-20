@@ -106,7 +106,7 @@ class FrontController extends BaseController
                 $items = json_decode($row['items'] ?? '[]', true);
                 $out[] = [
                     'name'  => $row['name'],
-                    'items' => is_array($items) ? $items : [],
+                    'items' => is_array($items) ? \App\Models\Menu::resolveLinks($items) : [],
                 ];
             }
             return $out;
@@ -140,7 +140,7 @@ class FrontController extends BaseController
                 return array();
             }
             $decoded = json_decode($row['items'], true);
-            return is_array($decoded) ? $decoded : array();
+            return is_array($decoded) ? \App\Models\Menu::resolveLinks($decoded) : array();
         } catch (\Exception $e) {
             return array();
         }

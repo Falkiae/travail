@@ -627,7 +627,7 @@ if (!function_exists('knSettings')) {
         try {
             $st = \App\Core\Database::getInstance()->prepare("SELECT name, items FROM kn_menus WHERE location = ? AND lang = ? ORDER BY id");
             $st->execute(array($location, $lang));
-            foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $r) { $i = json_decode((string) $r['items'], true); $out[] = array('name' => $r['name'], 'items' => is_array($i) ? $i : array()); }
+            foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $r) { $i = json_decode((string) $r['items'], true); $out[] = array('name' => $r['name'], 'items' => is_array($i) ? \App\Models\Menu::resolveLinks($i) : array()); }
         } catch (\Throwable $e) {}
         return $out;
     }

@@ -9,15 +9,15 @@
 
     <div class="form-group">
       <label for="name">Nom du menu</label>
-      <input type="text" id="name" name="name" class="form-control" required placeholder="Ex: Navigation principale">
+      <input type="text" id="name" name="name" class="form-control" required placeholder="Ex. Nos services">
     </div>
 
     <div class="form-group">
       <label for="location">Emplacement</label>
       <select id="location" name="location" class="form-control">
-        <option value="header">Header</option>
-        <option value="footer">Footer (colonne)</option>
-        <option value="footer_legal">Footer : liens légaux (barre du bas)</option>
+        <option value="header">Menu principal (en haut du site)</option>
+        <option value="footer">Colonne du pied de page</option>
+        <option value="footer_legal">Liens légaux (tout en bas)</option>
       </select>
     </div>
 
