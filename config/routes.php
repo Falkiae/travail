@@ -78,6 +78,7 @@ return [
     'GET /admin/messages'                       => ['ContactMessageController', 'index'],
     'POST /admin/messages/{id}/status'          => ['ContactMessageController', 'status'],
     'POST /admin/messages/{id}/delete'          => ['ContactMessageController', 'delete'],
+    'POST /admin/messages/retry'                => ['ContactMessageController', 'retry'],
 
     'GET /admin/settings'                       => ['SettingsController', 'index'],
     'POST /admin/settings'                      => ['SettingsController', 'update'],
@@ -85,9 +86,6 @@ return [
     'POST /admin/settings/clear-cache'          => ['SettingsController', 'clearCache'],
     'POST /admin/settings/test-google-reviews'  => ['SettingsController', 'testGoogleReviews'],
     'POST /admin/settings/test-booking'         => ['SettingsController', 'testBooking'],
-
-    'GET /admin/sofa'                           => ['SofaController', 'index'],
-    'POST /admin/sofa'                          => ['SofaController', 'update'],
 
     'GET /admin/car-advisor'                    => ['CarAdvisorController', 'index'],
     'POST /admin/car-advisor'                   => ['CarAdvisorController', 'update'],

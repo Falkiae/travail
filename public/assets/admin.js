@@ -95,7 +95,7 @@ const BLOCK_TYPES = {
   'logos':        'Logos partenaires',
   'seo-content':  'Contenu SEO',
   'domicile-vs-atelier': 'Domicile vs Atelier',
-  'sofa-simulator':      'Simulateur canapé',
+  'sofa-simulator':      'Simulateur canapé (retiré)',
   'prestation':          'Prestation détaillée',
   'blog-latest':         'Derniers articles',
   'vehicle-pricing':     'Tarifs véhicules (adaptatif)',

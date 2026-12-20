@@ -23,6 +23,28 @@ $errors404     = isset($stats['errors404']) && is_array($stats['errors404']) ? $
 </div>
 <!-- /BOUTON TEMPORAIRE -->
 
+<?php $__push = isset($stats['push']) ? $stats['push'] : array('pending' => 0, 'failed' => 0, 'oldest' => null); ?>
+<?php if ($__push['pending'] + $__push['failed'] > 0): ?>
+<a href="/admin/messages" style="display:block;margin-bottom:1.5rem;padding:1rem 1.25rem;background:#fbe9e7;border:1px solid #e3b1a8;border-radius:8px;color:inherit;text-decoration:none">
+  <strong><?= (int) ($__push['pending'] + $__push['failed']) ?> message(s) du formulaire pas encore arrivé(s) dans l'app booking</strong>
+  <span style="display:block;font-size:.85rem;color:#666;margin-top:.25rem"><?php if ($__push['pending'] > 0): ?>La plateforme ne répond pas<?= $__push['oldest'] ? ' depuis le ' . htmlspecialchars(date('d/m à H:i', strtotime($__push['oldest']))) : '' ?> : le site réessaie tout seul. <?php endif; ?><?php if ($__push['failed'] > 0): ?><?= (int) $__push['failed'] ?> refusé(s) par la plateforme. <?php endif; ?>Ils ont aussi été envoyés par e-mail. Voir et réessayer →</span>
+</a>
+<?php endif; ?>
+<?php if (!empty($stats['old_messages'])): ?>
+<p style="margin:-.5rem 0 1.25rem;font-size:.85rem"><a href="/admin/messages"><?= (int) $stats['old_messages'] ?> ancien(s) message(s) du site non traité(s)</a> (reçus avant la liaison avec l'app booking).</p>
+<?php endif; ?>
+<?php if (!empty($stats['sofa_pages'])): ?>
+<div style="margin-bottom:1.5rem;padding:1rem 1.25rem;background:#fff3cd;border:1px solid #ffc107;border-radius:8px">
+  <strong>Simulateur canapé retiré de l'admin</strong>
+  <p style="margin:.25rem 0 .5rem;font-size:.85rem;color:#666">Ces pages contiennent encore le bloc : il s'affiche toujours sur le site. Ouvrez la page pour le remplacer ou le supprimer.</p>
+  <ul style="margin:0;padding-left:1.1rem;font-size:.9rem">
+    <?php foreach ($stats['sofa_pages'] as $__sp): ?>
+    <li><a href="/admin/pages/<?= (int) $__sp['id'] ?>/edit"><?= htmlspecialchars((string) $__sp['title']) ?></a> <span style="color:#666">/<?= htmlspecialchars((string) $__sp['slug']) ?><?= $__sp['status'] !== 'published' ? ' · ' . htmlspecialchars((string) $__sp['status']) : '' ?></span></li>
+    <?php endforeach; ?>
+  </ul>
+</div>
+<?php endif; ?>
+
 <div class="stats-grid">
   <div class="stat-card">
     <div class="stat-value"><?= (int)$pagesCount ?></div>

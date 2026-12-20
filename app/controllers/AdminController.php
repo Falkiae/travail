@@ -18,6 +18,20 @@ class AdminController extends BaseController
         ];
         $stats['errors404'] = \App\Core\NotFoundLog::summary($pdo);
         $stats['logins'] = Auth::recentAttempts(8);
+        // Messages pas encore arrivés sur la plateforme : on réessaie à l'ouverture de l'admin.
+        ContactController::retryPending($pdo, 5);
+        $stats['push'] = ContactController::pushSummary($pdo);
+        try {
+            $stats['old_messages'] = (int) $pdo->query("SELECT COUNT(*) FROM kn_contact_messages WHERE status = 'new' AND push_status IS NULL")->fetchColumn();
+        } catch (\Throwable $e) {
+            $stats['old_messages'] = 0;
+        }
+        // Simulateur canapé retiré de l'admin : pages qui contiennent encore le bloc.
+        try {
+            $stats['sofa_pages'] = $pdo->query("SELECT id, title, slug, status FROM kn_pages WHERE content LIKE '%\"sofa-simulator\"%' ORDER BY title")->fetchAll(\PDO::FETCH_ASSOC);
+        } catch (\Throwable $e) {
+            $stats['sofa_pages'] = array();
+        }
         $this->view->render('admin/dashboard', ['title' => 'Dashboard', 'stats' => $stats], 'admin');
     }
 

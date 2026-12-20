@@ -201,7 +201,7 @@ function s(array $settings, string $key, string $default = ''): string {
   <!-- Contact (bloc « Contact ») -->
   <div class="card">
     <div class="card-title">Contact &amp; messagerie</div>
-    <p class="help-text">Utilisés par le bloc « Contact » : réception du formulaire, boutons WhatsApp et Messenger. Les messages sont toujours conservés dans <a href="/admin/messages">Messages</a>, même si l'e-mail n'arrive pas.</p>
+    <p class="help-text">Utilisés par le bloc « Contact » : réception du formulaire, boutons WhatsApp et Messenger. Les messages arrivent dans l'app booking (Demandes) et une copie part à l'adresse ci-dessous. Si la plateforme ne répond pas, le message reste sur le site et lui est renvoyé automatiquement.</p>
     <div class="form-row">
       <div class="form-group">
         <label for="contact_notify_email">E-mail qui reçoit les messages</label>
@@ -231,7 +231,7 @@ function s(array $settings, string $key, string $default = ''): string {
   <?php $__bk = \App\Core\BookingApi::config(\App\Core\Database::getInstance()); ?>
   <div class="card" id="plateforme">
     <div class="card-title">Plateforme de réservation</div>
-    <p class="help-text">Le simulateur tapis, le simulateur terrasse et les formulaires « devis sur mesure » envoient leurs demandes à la plateforme (créneaux réels, suivi, e-mails envoyés par Brevo). Si la plateforme est injoignable, la demande reste ici dans <a href="/admin/messages">Messages</a> : rien n'est perdu.</p>
+    <p class="help-text">Le formulaire de contact, le simulateur tapis, le simulateur terrasse et les formulaires « devis sur mesure » envoient leurs demandes à la plateforme (suivi, réponses et e-mails envoyés par Brevo). Si la plateforme est injoignable, la demande reste sur le site, part aussi par e-mail et est renvoyée automatiquement : l'accueil de l'admin vous prévient si elle tarde.</p>
     <div class="form-row">
       <div class="form-group">
         <label for="booking_api_url">Adresse de la plateforme</label>

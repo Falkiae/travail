@@ -52,6 +52,100 @@ class ContactController extends BaseController
               KEY `idx_status` (`status`)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
         );
+        // Renvoi vers la plateforme (ajouté sans migration : colonnes créées si absentes).
+        static $checked = false;
+        if ($checked) return;
+        $checked = true;
+        $pdo->exec(
+            "CREATE TABLE IF NOT EXISTS `kn_contact_hits` (
+              `id` int(11) NOT NULL AUTO_INCREMENT,
+              `ip_hash` char(64) NOT NULL,
+              `created_at` datetime NOT NULL,
+              PRIMARY KEY (`id`),
+              KEY `idx_ip_date` (`ip_hash`, `created_at`),
+              KEY `idx_date` (`created_at`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        );
+        try {
+            $has = $pdo->query("SHOW COLUMNS FROM `kn_contact_messages` LIKE 'push_status'")->fetch();
+            if (!$has) {
+                $pdo->exec("ALTER TABLE `kn_contact_messages`
+                    ADD COLUMN `push_status` varchar(10) DEFAULT NULL,
+                    ADD COLUMN `push_path` varchar(40) DEFAULT NULL,
+                    ADD COLUMN `push_payload` mediumtext DEFAULT NULL,
+                    ADD COLUMN `push_tries` smallint NOT NULL DEFAULT 0,
+                    ADD COLUMN `push_error` varchar(255) DEFAULT NULL,
+                    ADD COLUMN `push_tried_at` datetime DEFAULT NULL,
+                    ADD COLUMN `pushed_at` datetime DEFAULT NULL,
+                    ADD KEY `idx_push` (`push_status`)");
+            }
+        } catch (\Throwable $e) {
+            error_log('[Keepnew] kn_contact_messages : colonnes de renvoi non créées : ' . $e->getMessage());
+        }
+    }
+
+    /** Demande gardée ici parce que la plateforme n'a pas répondu (renvoyée plus tard). */
+    private $pendingPush = null;
+
+    /**
+     * Renvoie à la plateforme les messages restés sur le site (plateforme
+     * injoignable au moment de l'envoi). Appelé à l'ouverture de l'admin et
+     * après chaque envoi du formulaire, au plus toutes les 10 minutes par message.
+     *
+     * @return int nombre de messages arrivés sur la plateforme
+     */
+    public static function retryPending(\PDO $pdo, int $limit = 5): int
+    {
+        if (!\App\Core\BookingApi::enabled($pdo)) return 0;
+        self::ensureTable($pdo);
+        try {
+            $st = $pdo->prepare("SELECT id, push_path, push_payload, push_tries FROM kn_contact_messages
+                WHERE push_status = 'pending' AND (push_tried_at IS NULL OR push_tried_at < ?) ORDER BY id ASC LIMIT " . max(1, min(20, $limit)));
+            $st->execute(array(date('Y-m-d H:i:s', time() - 600)));
+            $rows = $st->fetchAll(\PDO::FETCH_ASSOC);
+        } catch (\Throwable $e) {
+            return 0;
+        }
+        $ok = 0;
+        foreach ($rows as $row) {
+            $body = json_decode((string) $row['push_payload'], true);
+            $path = in_array($row['push_path'], array('/demandes'), true) ? (string) $row['push_path'] : '';
+            if (!is_array($body) || $path === '') {
+                $pdo->prepare("UPDATE kn_contact_messages SET push_status = 'failed', push_error = ? WHERE id = ?")->execute(array('Contenu illisible', (int) $row['id']));
+                continue;
+            }
+            $res = \App\Core\BookingApi::post($pdo, $path, $body);
+            $now = date('Y-m-d H:i:s');
+            if ($res['status'] === 201) {
+                $pdo->prepare("UPDATE kn_contact_messages SET push_status = 'sent', pushed_at = ?, push_tried_at = ?, push_error = NULL, status = 'done', push_tries = push_tries + 1 WHERE id = ?")
+                    ->execute(array($now, $now, (int) $row['id']));
+                $ok++;
+            } elseif ($res['status'] === 422) {
+                $msg = (string) ($res['data']['message'] ?? 'Refusé par la plateforme');
+                $pdo->prepare("UPDATE kn_contact_messages SET push_status = 'failed', push_error = ?, push_tried_at = ?, push_tries = push_tries + 1 WHERE id = ?")
+                    ->execute(array(mb_substr($msg, 0, 255), $now, (int) $row['id']));
+            } else {
+                $pdo->prepare("UPDATE kn_contact_messages SET push_error = ?, push_tried_at = ?, push_tries = push_tries + 1 WHERE id = ?")
+                    ->execute(array('Plateforme injoignable (code ' . (int) $res['status'] . ')', $now, (int) $row['id']));
+            }
+        }
+        return $ok;
+    }
+
+    /**
+     * Messages pas encore arrivés sur la plateforme (pour l'alerte de l'accueil).
+     *
+     * @return array{pending:int, failed:int, oldest:?string}
+     */
+    public static function pushSummary(\PDO $pdo): array
+    {
+        try {
+            self::ensureTable($pdo);
+            $row = $pdo->query("SELECT SUM(push_status = 'pending') AS p, SUM(push_status = 'failed' AND status = 'new') AS f, MIN(CASE WHEN push_status = 'pending' THEN created_at END) AS o FROM kn_contact_messages")->fetch(\PDO::FETCH_ASSOC);
+            return array('pending' => (int) ($row['p'] ?? 0), 'failed' => (int) ($row['f'] ?? 0), 'oldest' => $row['o'] ?? null);
+        } catch (\Throwable $e) {
+            return array('pending' => 0, 'failed' => 0, 'oldest' => null);
+        }
     }
 
     private function wantsJson(): bool
@@ -126,14 +220,20 @@ class ContactController extends BaseController
         $ip     = isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : '0.0.0.0';
         $ipHash = hash('sha256', $ip . '|kn_contact|' . (defined('DB_NAME') ? DB_NAME : ''));
 
-        $stmt = $pdo->prepare("SELECT COUNT(*) FROM kn_contact_messages WHERE ip_hash = ? AND created_at >= ?");
+        // Limites d'envoi : comptées sur kn_contact_hits (empreinte d'IP et date seulement), car les
+        // demandes arrivées sur la plateforme ne sont plus enregistrées sur le site.
+        $stmt = $pdo->prepare("SELECT COUNT(*) FROM kn_contact_hits WHERE ip_hash = ? AND created_at >= ?");
         $stmt->execute(array($ipHash, date('Y-m-d H:i:s', time() - 3600)));
         $perIp = (int) $stmt->fetchColumn();
-        $stmt = $pdo->prepare("SELECT COUNT(*) FROM kn_contact_messages WHERE created_at >= ?");
+        $stmt = $pdo->prepare("SELECT COUNT(*) FROM kn_contact_hits WHERE created_at >= ?");
         $stmt->execute(array(date('Y-m-d H:i:s', time() - 86400)));
         $perDay = (int) $stmt->fetchColumn();
         if ($perIp >= self::MAX_PER_IP_HOUR || $perDay >= self::MAX_PER_DAY) {
             $this->reply(false, array('error' => 'Vous avez envoyé plusieurs messages à la suite. Merci de réessayer un peu plus tard, ou appelez-nous directement.'), 429);
+        }
+        $pdo->prepare("INSERT INTO kn_contact_hits (ip_hash, created_at) VALUES (?, ?)")->execute(array($ipHash, date('Y-m-d H:i:s')));
+        if (mt_rand(1, 50) === 1) {
+            $pdo->prepare("DELETE FROM kn_contact_hits WHERE created_at < ?")->execute(array(date('Y-m-d H:i:s', time() - 172800)));
         }
 
         if (isset($_POST['form']) && $_POST['form'] === 'rug') {
@@ -206,16 +306,22 @@ class ContactController extends BaseController
             $this->sendRequestLive($pdo, 'quote', array('title' => $title !== '' ? $title : $subject, 'message' => $message, 'details' => $details,
                 'name' => $name, 'email' => $email, 'phone' => $phone, 'city' => $commune, 'page' => $page, 'photos' => $photos));
             if ($commune !== '') $message = 'Commune : ' . $commune . "\n\n" . $message;
+        } else {
+            // Formulaire de contact : le message arrive dans Demandes (type « Message ») sur la plateforme.
+            $this->sendRequestLive($pdo, 'message', array('title' => $subject !== 'Autre' ? $subject : 'Message depuis le site', 'message' => $message,
+                'details' => array(array('Sujet', $subject)), 'name' => $name, 'email' => $email, 'phone' => $phone, 'city' => '', 'page' => $page));
         }
         if ($photos) $message .= "\n\n(" . count($photos) . ' photo(s) jointe(s) au formulaire : non conservées ici, demandez-les au client si besoin.)';
 
+        $push = $this->pendingPush;
         $pdo->prepare(
-            "INSERT INTO kn_contact_messages (name, email, phone, subject, message, page_url, ip_hash, mail_sent, status, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, 0, 'new', ?)"
-        )->execute(array($name, $email, $phone === '' ? null : $phone, $subject, $message, $page === '' ? null : $page, $ipHash, date('Y-m-d H:i:s')));
+            "INSERT INTO kn_contact_messages (name, email, phone, subject, message, page_url, ip_hash, mail_sent, status, created_at, push_status, push_path, push_payload)
+             VALUES (?, ?, ?, ?, ?, ?, ?, 0, 'new', ?, ?, ?, ?)"
+        )->execute(array($name, $email, $phone === '' ? null : $phone, $subject, $message, $page === '' ? null : $page, $ipHash, date('Y-m-d H:i:s'),
+            $push ? 'pending' : null, $push ? $push['path'] : null, $push ? json_encode($push['body'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : null));
         $id = (int) $pdo->lastInsertId();
 
-        $sent = $this->notify($pdo, $name, $email, $phone, $subject, $message, $page);
+        $sent = $this->notify($pdo, $name, $email, $phone, $subject, $message, $page, $push ? 'pending' : '');
         if ($sent) {
             $pdo->prepare("UPDATE kn_contact_messages SET mail_sent = 1 WHERE id = ?")->execute(array($id));
         }
@@ -436,6 +542,11 @@ class ContactController extends BaseController
         if (!empty($v['photos'])) $body['photos'] = $v['photos'];
         $res = \App\Core\BookingApi::post($pdo, '/demandes', $body);
         if ($res['status'] === 201) {
+            if ($kind === 'message') {
+                // Copie à l'équipe, comme avant : la réponse se fait depuis la plateforme.
+                $this->notify($pdo, $v['name'], $v['email'], $v['phone'], $v['title'], $v['message'], $v['page'], 'sent', (int) ($res['data']['request_id'] ?? 0));
+            }
+            self::retryPending($pdo, 2);
             $this->reply(true, array('message' => 'ok'));
         }
         if ($res['status'] === 422) {
@@ -445,6 +556,10 @@ class ContactController extends BaseController
             ), 'message');
             $this->reply(false, array('errors' => $errs, 'error' => (string) ($res['data']['message'] ?? 'Merci de vérifier les champs signalés.')), 422);
         }
+        // Injoignable (0), clé refusée (401), indisponible (503), 5xx : gardé ici et renvoyé plus tard (sans les photos).
+        unset($body['photos']);
+        if (!empty($v['photos'])) $body['message'] = trim((string) $body['message'] . "\n\n(" . count($v['photos']) . ' photo(s) envoyée(s) avec le formulaire : non transmises, demandez-les au client si besoin.)');
+        $this->pendingPush = array('path' => '/demandes', 'body' => $body);
         return false;
     }
 
@@ -597,10 +712,17 @@ class ContactController extends BaseController
         return (bool) @mail($to, mb_encode_mimeheader($subject, 'UTF-8', 'B', "\r\n"), $body, implode("\r\n", $headers));
     }
 
+    /** « https://booking.keepnew.be/api/site » → « https://booking.keepnew.be ». */
+    private static function platformAdminUrl(\PDO $pdo): string
+    {
+        $c = \App\Core\BookingApi::config($pdo);
+        return (string) preg_replace('#/api/site$#', '', (string) $c['url']);
+    }
+
     /** Identité d'envoi, réutilisée par l'admin (aperçu et e-mail de test). */
     public function identity(\PDO $pdo): array { return $this->mailIdentity($pdo); }
 
-    private function notify(\PDO $pdo, string $name, string $email, string $phone, string $subject, string $message, string $page): bool
+    private function notify(\PDO $pdo, string $name, string $email, string $phone, string $subject, string $message, string $page, string $platform = '', int $requestId = 0): bool
     {
         try {
             $rows = $pdo->query("SELECT `key`, `value` FROM kn_settings WHERE `key` IN ('contact_notify_email','contact_from_email','site_name')")->fetchAll(\PDO::FETCH_ASSOC);
@@ -637,7 +759,12 @@ class ContactController extends BaseController
               . 'Sujet : ' . $subject . "\r\n"
               . 'Page : ' . ($page !== '' ? $page : '—') . "\r\n\r\n"
               . str_replace(array("\r\n", "\r"), "\n", $message) . "\r\n\r\n"
-              . "—\r\nVous pouvez répondre directement à cet e-mail. Le message est aussi conservé dans l'admin (Messages).";
+              . "—\r\n" . ($platform === 'sent'
+                  ? "Ce message est dans l'app booking (Demandes) : répondez de préférence depuis la plateforme, pour garder le suivi."
+                      . ($requestId > 0 && ($base = self::platformAdminUrl($pdo)) !== '' ? "\r\n" . $base . '/admin/demande/' . $requestId : '')
+                  : ($platform === 'pending'
+                      ? "La plateforme ne répondait pas : le site le lui renverra automatiquement. Vous pouvez aussi répondre directement à cet e-mail."
+                      : "Vous pouvez répondre directement à cet e-mail."));
 
         return (bool) @mail($to, $subjectLine, $body, implode("\r\n", $headers));
     }
