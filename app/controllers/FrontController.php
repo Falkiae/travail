@@ -826,10 +826,15 @@ class FrontController extends BaseController
         $this->view->render('portfolio', ['title' => $slug, 'slug' => $slug]);
     }
 
-    public function page(string $slug): void
+    public function page(string $slug, ?array $previewRow = null): void
     {
         $pdo      = $this->db();
         $settings = $this->fetchSettings($pdo);
+        if ($previewRow !== null) {
+            // Aperçu de l'éditeur : pas de suivi, pas de bannière cookies
+            $settings['gtm_id'] = '';
+            $settings['cookie_banner_enabled'] = '0';
+        }
 
         $booking_url = isset($settings['booking_url']) && $settings['booking_url']
             ? $settings['booking_url']
@@ -846,9 +851,13 @@ class FrontController extends BaseController
         $page_row = null;
         $template = 'page';
         try {
-            $stmt = $pdo->prepare("SELECT * FROM kn_pages WHERE slug = ? AND lang = ? LIMIT 1");
-            $stmt->execute([$slug, $lang]);
-            $page_row = $stmt->fetch(\PDO::FETCH_ASSOC);
+            if ($previewRow !== null) {
+                $page_row = $previewRow;
+            } else {
+                $stmt = $pdo->prepare("SELECT * FROM kn_pages WHERE slug = ? AND lang = ? LIMIT 1");
+                $stmt->execute([$slug, $lang]);
+                $page_row = $stmt->fetch(\PDO::FETCH_ASSOC);
+            }
             if ($page_row && isset($page_row['content']) && $page_row['content']) {
                 $decoded = json_decode($page_row['content'], true);
                 if (is_array($decoded)) {

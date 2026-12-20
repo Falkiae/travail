@@ -11,7 +11,9 @@ $blocks      = isset($blocks) && is_array($blocks) ? $blocks : array();
     $safeType = preg_replace('/[^a-z0-9\-]/', '', $btype);
     $blockFile = APP_PATH . '/views/blocks/' . $safeType . '.php';
     if ($safeType && file_exists($blockFile)) {
+        if (!empty($GLOBALS['kn_preview'])) echo '<div data-kn-block="' . (int) $__block_index . '" style="display:contents">';
         include $blockFile;
+        if (!empty($GLOBALS['kn_preview'])) echo '</div>';
     }
 endforeach; ?>
 <?php endif; ?>

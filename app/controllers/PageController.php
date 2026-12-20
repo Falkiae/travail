@@ -46,14 +46,14 @@ class PageController extends BaseController
         $lang     = in_array(isset($_POST['lang']) ? $_POST['lang'] : 'fr', ['fr', 'nl']) ? $_POST['lang'] : 'fr';
         $slug     = $this->slugify(trim(isset($_POST['slug']) ? $_POST['slug'] : '') ?: $title);
         $slug     = $this->ensureUniqueSlug('pages', $slug, $lang);
-        $template = in_array(isset($_POST['template']) ? $_POST['template'] : 'page', ['home','page','blog-list','portfolio']) ? $_POST['template'] : 'page';
+        $template = in_array(isset($_POST['template']) ? $_POST['template'] : 'page', ['home','page','service','blog-list','portfolio']) ? $_POST['template'] : 'page';
         $status   = in_array(isset($_POST['status']) ? $_POST['status'] : 'draft', ['draft','published']) ? $_POST['status'] : 'draft';
         if (isset($_POST['publish'])) $status = 'published';
         $content  = isset($_POST['content']) ? $_POST['content'] : null;
         if ($content !== null && json_decode($content) === null) $content = null;
         $robots   = in_array(isset($_POST['robots']) ? $_POST['robots'] : 'index,follow', ['index,follow','noindex,follow','noindex,nofollow']) ? $_POST['robots'] : 'index,follow';
 
-        $this->pageModel->create([
+        $newId = $this->pageModel->create([
             'lang'             => $lang,
             'slug'             => $slug,
             'title'            => $title,
@@ -66,8 +66,8 @@ class PageController extends BaseController
             'canonical_url'    => trim(isset($_POST['canonical_url']) ? $_POST['canonical_url'] : ''),
             'robots'           => $robots,
         ]);
-        Auth::setFlash('success', 'Page créée.');
-        $this->redirect('/' . ADMIN_PATH . '/pages');
+        Auth::setFlash('success', $status === 'published' ? 'Page créée et mise en ligne.' : 'Page créée en brouillon.');
+        $this->redirect('/' . ADMIN_PATH . '/pages' . ((int) $newId > 0 ? '/' . (int) $newId . '/edit' : ''));
     }
 
     public function edit(string $id): void
@@ -108,7 +108,7 @@ class PageController extends BaseController
             $pdo->prepare("INSERT INTO kn_redirections (from_url, to_url) VALUES (?, ?) ON DUPLICATE KEY UPDATE to_url = ?")
                 ->execute(['/' . $page['slug'], '/' . $slug, '/' . $slug]);
         }
-        $template = in_array(isset($_POST['template']) ? $_POST['template'] : 'page', ['home','page','blog-list','portfolio']) ? $_POST['template'] : 'page';
+        $template = in_array(isset($_POST['template']) ? $_POST['template'] : 'page', ['home','page','service','blog-list','portfolio']) ? $_POST['template'] : 'page';
         $status   = in_array(isset($_POST['status']) ? $_POST['status'] : 'draft', ['draft','published']) ? $_POST['status'] : 'draft';
         if (isset($_POST['publish'])) $status = 'published';
         $content  = isset($_POST['content']) ? $_POST['content'] : null;
@@ -127,8 +127,32 @@ class PageController extends BaseController
             'canonical_url'    => trim(isset($_POST['canonical_url']) ? $_POST['canonical_url'] : ''),
             'robots'           => $robots,
         ]);
-        Auth::setFlash('success', 'Page mise à jour.');
-        $this->redirect('/' . ADMIN_PATH . '/pages');
+        Auth::setFlash('success', $status === 'published' ? 'Modifications publiées : la page est en ligne.' : 'Brouillon enregistré.');
+        $this->redirect('/' . ADMIN_PATH . '/pages/' . (int)$id . '/edit' . (!empty($_POST['_tab']) && $_POST['_tab'] === 'seo' ? '#seo' : ''));
+    }
+
+    /** POST : rend la page avec le contenu non enregistré de l'éditeur (aperçu en direct). */
+    public function preview(): void
+    {
+        $this->requireLogin();
+        if (!Auth::verifyCsrfToken(isset($_POST['csrf_token']) ? $_POST['csrf_token'] : '')) {
+            http_response_code(403);
+            echo 'Session expirée : rechargez la page.';
+            return;
+        }
+        $content = isset($_POST['content']) ? (string) $_POST['content'] : '[]';
+        if (json_decode($content) === null) $content = '[]';
+        $template = isset($_POST['template']) && in_array($_POST['template'], ['home', 'page', 'service'], true) ? $_POST['template'] : 'page';
+        $slug = preg_replace('/[^a-z0-9\-]/', '', strtolower((string) ($_POST['slug'] ?? ''))) ?: 'apercu';
+        $row = [
+            'slug' => $slug, 'title' => trim((string) ($_POST['title'] ?? '')) ?: 'Aperçu', 'template' => $template, 'status' => 'published',
+            'content' => $content, 'meta_title' => (string) ($_POST['meta_title'] ?? ''), 'meta_description' => (string) ($_POST['meta_description'] ?? ''),
+            'og_image' => (string) ($_POST['og_image'] ?? ''), 'canonical_url' => '', 'robots' => 'noindex,nofollow', 'updated_at' => date('Y-m-d H:i:s'),
+        ];
+        header('X-Robots-Tag: noindex, nofollow');
+        header('Cache-Control: no-store');
+        $GLOBALS['kn_preview'] = true;
+        (new FrontController())->page($slug, $row);
     }
 
     public function duplicate(string $id): void

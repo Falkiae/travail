@@ -232,7 +232,7 @@ function buildBlockForm(type, data) {
 
     case 'text':
       d.innerHTML =
-        fg('Contenu HTML', ta('text', data.text, '<p>Votre texte…</p>', 6)) +
+        fg('Contenu HTML', ta('text', data.text != null ? data.text : data.html, '<p>Votre texte…</p>', 6)) +
         bgField(data.bg) +
         visibilityField(data.visible);
       break;
@@ -523,7 +523,7 @@ function buildBlockForm(type, data) {
       d.innerHTML =
         fg('Eyebrow', inp('eyebrow', data.eyebrow, 'OÙ ON INTERVIENT')) +
         fg('H2', inp('h2', data.h2, 'Nettoyage à domicile à Liège, Namur, Bruxelles et Luxembourg')) +
-        fg('Corps', ta('body', data.body, 'Description de la zone…', 3)) +
+        fg('Corps', ta('body', data.desc || data.body, 'Description de la zone…', 3)) +
         bgField(data.bg || 'night') +
         fg('Carte illustrée', sel('show_map', [['1','Afficher la carte'],['0','Masquer la carte']], data.show_map || '1')) +
         fg('Provinces mises en avant sur la carte <small style="font-weight:400;opacity:.6">(séparées par des virgules : liege, namur, luxembourg, hainaut, brabant-wallon, bruxelles…)</small>', inp('provinces', data.provinces, 'liege, namur, luxembourg')) +
@@ -1357,7 +1357,42 @@ function addAccordionItem(container, data) {
   container.appendChild(item);
 }
 
+/* Les formulaires ne connaissent pas toujours tous les champs d'un bloc (anciens contenus,
+   champs posés à la main) : on conserve ce qu'ils n'ont pas lu au lieu de l'effacer à l'enregistrement. */
+var KN_BLOCK_ALIASES = { text: ['html'], zone: ['desc'], 'price-nav': ['pills'] };
+function knTagOriginals(item, form, data) {
+  item._knOrig = data ? JSON.parse(JSON.stringify(data)) : {};
+  form.querySelectorAll('[data-repeater]').forEach(function(box) {
+    var src = item._knOrig[box.dataset.repeater];
+    if (!Array.isArray(src)) return;
+    var rows = Array.prototype.filter.call(box.querySelectorAll('.block-repeater-row'), function(r) { return r.closest('[data-repeater]') === box; });
+    rows.forEach(function(r, i) { if (src[i] && typeof src[i] === 'object' && !Array.isArray(src[i])) r._knOrig = src[i]; });
+  });
+}
 function serializeBlock(blockItem) {
+  var data = knSerializeForm(blockItem);
+  var orig = blockItem._knOrig;
+  if (!orig || typeof orig !== 'object') return data;
+  var skip = KN_BLOCK_ALIASES[data.type] || [];
+  Object.keys(orig).forEach(function(k) {
+    if (k === 'visible' || k === 'type' || k in data || skip.indexOf(k) !== -1) return;
+    data[k] = orig[k];
+  });
+  var body = blockItem.querySelector('.block-body');
+  if (body) body.querySelectorAll('[data-repeater]').forEach(function(box) {
+    var key = box.dataset.repeater, out = data[key];
+    if (!Array.isArray(out)) return;
+    var rows = Array.prototype.filter.call(box.querySelectorAll('.block-repeater-row'), function(r) { return r.closest('[data-repeater]') === box; });
+    if (rows.length !== out.length) return;
+    rows.forEach(function(r, i) {
+      if (!r._knOrig || !out[i] || typeof out[i] !== 'object') return;
+      Object.keys(r._knOrig).forEach(function(k) { if (!(k in out[i])) out[i][k] = r._knOrig[k]; });
+    });
+  });
+  return data;
+}
+
+function knSerializeForm(blockItem) {
   var type = blockItem.dataset.blockType;
   var body = blockItem.querySelector('.block-body');
   var data = { type: type };
@@ -1505,6 +1540,7 @@ function createBlockItem(type, data) {
     '</div>';
 
   var form = buildBlockForm(type, data);
+  knTagOriginals(item, form, data);
   // Start collapsed
   form.style.display = 'none';
   item.classList.add('collapsed');

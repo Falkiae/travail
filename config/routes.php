@@ -26,6 +26,7 @@ return [
     'POST /admin/pages/{id}/duplicate' => ['PageController', 'duplicate'],
     'POST /admin/pages/{id}/delete'   => ['PageController', 'delete'],
     'POST /admin/pages/{id}/status'   => ['PageController', 'status'],
+    'POST /admin/pages/preview'       => ['PageController', 'preview'],
 
     'GET /admin/posts'                => ['PostController', 'index'],
     'GET /admin/posts/new'            => ['PostController', 'create'],
