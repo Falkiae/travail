@@ -6,3 +6,8 @@
 config/config.local.php
 # Journaux
 storage/logs/
+
+# Fichiers envoyés via l'admin (jamais dans le dépôt)
+storage/uploads/*
+!storage/uploads/.gitkeep
+!storage/uploads/.htaccess
