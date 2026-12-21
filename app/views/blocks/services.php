@@ -7,6 +7,8 @@ $items = isset($block['items']) && is_array($block['items']) ? $block['items'] :
   array('icon' => 'terrasse',  'title' => 'Terrasse', 'desc' => 'Carrelage, pierre naturelle, bois composite.', 'url' => '/services/terrasse'),
   array('icon' => 'polissage', 'title' => 'Polissage', 'desc' => 'Céramique, lustrage carrosserie, protection.', 'url' => '/services/polissage'),
 );
+$svcLayout = isset($block['layout']) && $block['layout'] === 'tuiles' ? 'tuiles' : 'cartes';
+if ($svcLayout === 'tuiles') { include __DIR__ . '/_services-tuiles.php'; return; }
 ?>
 <section class="<?php echo blockClasses($block, 'white'); ?>">
   <div class="container">

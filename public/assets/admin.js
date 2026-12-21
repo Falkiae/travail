@@ -410,12 +410,24 @@ function buildBlockForm(type, data) {
 
     case 'services':
       d.innerHTML =
-        fg('Eyebrow', inp('eyebrow', data.eyebrow, 'NOS SERVICES')) +
-        fg('H2', inp('h2', data.h2, 'Nettoyage de canapés, matelas & voitures à domicile')) +
+        fg('Présentation', sel('layout', [['cartes','Grandes cartes avec bouton « Découvrir »'],['tuiles','Vignettes photo compactes (4 par ligne, 2 sur mobile)']], data.layout || 'cartes')) +
+        fg('Eyebrow <small style="font-weight:400;opacity:.6">(petit texte au-dessus du titre ; « - » pour le masquer)</small>', inp('eyebrow', data.eyebrow, 'NOS SERVICES')) +
+        fg('Titre (H2)', inp('h2', data.h2, "Tout ce qu'on nettoie, chez vous ou à l'atelier")) +
         fg('Intro <small style="font-weight:400;opacity:.6">(optionnel, HTML autorisé)</small>', ta('intro', data.intro, 'Keepnew propose le <strong>nettoyage de canapé</strong>, de matelas et de voiture à domicile…', 3)) +
+        '<div class="svc-tiles-only">'
+        + '<div class="form-row">'
+        +   fg('Lien après l\'intro <small style="font-weight:400;opacity:.6">(texte, vide = pas de lien)</small>', inp('link_label', data.link_label, 'Voir tous les tarifs'))
+        +   fg('Adresse du lien', inp('link_url', data.link_url, '/tarifs'))
+        + '</div>'
+        + fg('Texte du bas <small style="font-weight:400;opacity:.6">(HTML autorisé ; vide = « Un doute… Appelez-nous » avec le téléphone du site ; « - » pour masquer)</small>', ta('foot_text', data.foot_text, "Un doute sur le service qu'il vous faut ? Appelez-nous au <strong>…</strong>.", 2))
+        + '<div class="form-row">'
+        +   fg('Bouton du bas <small style="font-weight:400;opacity:.6">(« - » pour masquer)</small>', inp('cta_label', data.cta_label, 'Prendre RDV en 2 min'))
+        +   fg('Adresse du bouton <small style="font-weight:400;opacity:.6">(vide = prise de RDV)</small>', inp('cta_url', data.cta_url, ''))
+        + '</div>'
+        + '</div>' +
         bgField(data.bg) +
         visibilityField(data.visible) +
-        '<div class="form-group"><label>Services <small style="font-weight:400;opacity:.6">(photo optionnelle — sans photo, la carte revient à l\'ancien format icône seule)</small></label><div class="block-repeater" data-repeater="items"></div>'
+        '<div class="form-group"><label>Services <small style="font-weight:400;opacity:.6">(↑ ↓ pour changer l\'ordre ; sans photo, la vignette affiche l\'icône)</small></label><div class="block-repeater" data-repeater="items"></div>'
         + '<button type="button" class="btn btn-secondary btn-sm block-repeater-add" data-repeater-add="items">+ Ajouter un service</button></div>';
       (data.items || []).forEach(function(item) {
         addServiceItem(d.querySelector('[data-repeater="items"]'), item);
@@ -423,6 +435,11 @@ function buildBlockForm(type, data) {
       d.querySelector('[data-repeater-add="items"]').addEventListener('click', function() {
         addServiceItem(d.querySelector('[data-repeater="items"]'), {});
       });
+      (function () {
+        var layoutSel = d.querySelector('[data-field="layout"]');
+        var sync = function () { d.classList.toggle('svc-is-tiles', layoutSel.value === 'tuiles'); };
+        layoutSel.addEventListener('change', sync); sync();
+      })();
       break;
 
     case 'prestation':
@@ -1291,33 +1308,66 @@ function addRepeaterRow(container, repeaterName, fields, labels, data) {
 function addServiceItem(container, data) {
   data = data || {};
   var row = document.createElement('div');
-  row.className = 'block-repeater-row';
+  row.className = 'block-repeater-row svc-row';
+  var img = data.image_url || '';
   row.innerHTML =
-    '<div class="block-repeater-row__fields">'
-    + '<label class="block-repeater-row__label">Nom<input type="text" data-rfield="title" value="' + esc(data.title || data.name || '') + '" placeholder="Ex : Canapé & fauteuil"></label>'
-    + '<label class="block-repeater-row__label">Description<input type="text" data-rfield="desc" value="' + esc(data.desc || '') + '" placeholder="Ex : Aspiration profonde, vapeur, anti-odeurs."></label>'
-    + '<label class="block-repeater-row__label">URL<input type="text" data-rfield="url" value="' + esc(data.url || '') + '" placeholder="/services/canape"></label>'
-    + '<label class="block-repeater-row__label">Texte du bouton <small style="font-weight:400;opacity:.6">(optionnel)</small><input type="text" data-rfield="cta_label" value="' + esc(data.cta_label || '') + '" placeholder="Découvrir"></label>'
-    + '<label class="block-repeater-row__label">Icône'
-    +   '<span class="input-row icon-field">'
-    +     '<input type="text" list="kn-icon-list" data-rfield="icon" placeholder="canape, voiture…" value="' + esc(data.icon || '') + '" style="flex:1;min-width:0">'
-    +     '<button type="button" class="btn btn-secondary btn-sm icon-pick-btn">Choisir</button>'
-    +     '<span class="icon-field__preview"></span>'
-    +   '</span></label>'
-    + '<label class="block-repeater-row__label">Photo <small style="font-weight:400;opacity:.6">(optionnel)</small>'
+    '<div class="svc-row__thumb" title="Photo">' + (img ? '<img src="' + esc(img) + '" alt="">' : '<span>Pas de photo</span>') + '</div>'
+    + '<div class="block-repeater-row__fields">'
+    + '<label class="block-repeater-row__label">Nom<input type="text" data-rfield="title" value="' + esc(data.title || data.name || '') + '" placeholder="Ex : Canapés & fauteuils"></label>'
+    + '<label class="block-repeater-row__label">Phrase courte<input type="text" data-rfield="desc" value="' + esc(data.desc || '') + '" placeholder="Ex : Tissu, cuir, velours : taches et odeurs."></label>'
+    + '<label class="block-repeater-row__label">Lien<input type="text" data-rfield="url" value="' + esc(data.url || '') + '" placeholder="Ex : /nettoyage-tapis (vide = prise de RDV)"></label>'
+    + '<label class="block-repeater-row__label">Photo'
     +   '<div class="input-row" style="gap:.35rem">'
-    +     '<input type="text" data-rfield="image_url" value="' + esc(data.image_url || '') + '" placeholder="/uploads/…" style="flex:1;min-width:0">'
+    +     '<input type="text" data-rfield="image_url" value="' + esc(img) + '" placeholder="/uploads/…" style="flex:1;min-width:0">'
     +     '<button type="button" class="btn btn-secondary btn-sm service-media-btn">Médiathèque</button>'
     +   '</div>'
     + '</label>'
+    + '<label class="block-repeater-row__label">Texte alternatif de la photo <small style="font-weight:400;opacity:.6">(référencement ; vide = le nom)</small><input type="text" data-rfield="image_alt" value="' + esc(data.image_alt || '') + '" placeholder="Ex : Canapé en tissu nettoyé à domicile"></label>'
+    + '<label class="block-repeater-row__label svc-tiles-only">Étiquette blanche <small style="font-weight:400;opacity:.6">(optionnel)</small><input type="text" data-rfield="tag" value="' + esc(data.tag || '') + '" placeholder="Ex : Aussi en atelier"></label>'
+    + '<label class="block-repeater-row__label svc-tiles-only">Étiquette rose <small style="font-weight:400;opacity:.6">(optionnel)</small><input type="text" data-rfield="tag_alt" value="' + esc(data.tag_alt || '') + '" placeholder="Ex : Sur devis"></label>'
+    + '<label class="block-repeater-row__label">Icône <small style="font-weight:400;opacity:.6">(si pas de photo)</small>'
+    +   '<span class="input-row icon-field">'
+    +     '<input type="text" list="kn-icon-list" data-rfield="icon" placeholder="canape, tapis, caravane…" value="' + esc(data.icon || '') + '" style="flex:1;min-width:0">'
+    +     '<button type="button" class="btn btn-secondary btn-sm icon-pick-btn">Choisir</button>'
+    +     '<span class="icon-field__preview"></span>'
+    +   '</span></label>'
+    + '<label class="block-repeater-row__label svc-tiles-only">Fond sans photo<select data-rfield="ph">'
+    +   '<option value=""' + (data.ph === 'rose' ? '' : ' selected') + '>Bleu nuit</option>'
+    +   '<option value="rose"' + (data.ph === 'rose' ? ' selected' : '') + '>Rose</option>'
+    + '</select></label>'
+    + '<label class="block-repeater-row__label svc-cards-only">Texte du bouton <small style="font-weight:400;opacity:.6">(optionnel)</small><input type="text" data-rfield="cta_label" value="' + esc(data.cta_label || '') + '" placeholder="Découvrir"></label>'
     + '</div>'
-    + '<button type="button" class="btn btn-danger btn-sm remove-repeater-row" title="Supprimer">×</button>';
-  row.querySelector('.remove-repeater-row').addEventListener('click', function() { row.remove(); });
+    + '<div class="svc-row__actions">'
+    +   '<button type="button" class="btn btn-secondary btn-sm svc-row-up" title="Monter" aria-label="Monter">↑</button>'
+    +   '<button type="button" class="btn btn-secondary btn-sm svc-row-down" title="Descendre" aria-label="Descendre">↓</button>'
+    +   '<button type="button" class="btn btn-danger btn-sm remove-repeater-row" title="Supprimer" aria-label="Supprimer">×</button>'
+    + '</div>';
+  var imgField = row.querySelector('[data-rfield="image_url"]');
+  var thumb = row.querySelector('.svc-row__thumb');
+  function refreshThumb() {
+    var v = imgField.value.trim();
+    thumb.innerHTML = v ? '<img src="' + esc(v) + '" alt="">' : '<span>Pas de photo</span>';
+  }
+  function changed() { imgField.dispatchEvent(new Event('input', { bubbles: true })); }
+  imgField.addEventListener('input', refreshThumb);
+  row.querySelector('.remove-repeater-row').addEventListener('click', function() {
+    var parent = row.parentNode; row.remove();
+    if (parent) parent.dispatchEvent(new Event('input', { bubbles: true }));
+  });
   row.querySelector('.service-media-btn').addEventListener('click', function() {
-    var imgField = row.querySelector('[data-rfield="image_url"]');
     openMediaModal(function(media) {
       imgField.value = media.webp_path || media.path || '';
+      refreshThumb(); changed();
     });
+  });
+  thumb.addEventListener('click', function () { row.querySelector('.service-media-btn').click(); });
+  row.querySelector('.svc-row-up').addEventListener('click', function () {
+    var prev = row.previousElementSibling;
+    if (prev) { row.parentNode.insertBefore(row, prev); changed(); }
+  });
+  row.querySelector('.svc-row-down').addEventListener('click', function () {
+    var next = row.nextElementSibling;
+    if (next) { row.parentNode.insertBefore(next, row); changed(); }
   });
   container.appendChild(row);
 }
