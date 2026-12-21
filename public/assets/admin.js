@@ -496,16 +496,31 @@ function buildBlockForm(type, data) {
       d.innerHTML =
         fg('Eyebrow', inp('eyebrow', data.eyebrow, 'RÉSERVATION EN LIGNE')) +
         fg('H2', inp('h2', data.h2, 'Réservez votre nettoyage à domicile en 2 minutes')) +
+        fg('Introduction <small style="font-weight:400;opacity:.6">(optionnel)</small>', ta('intro', data.intro, 'Une phrase sous le titre', 2)) +
         bgField(data.bg || 'alt') +
         fg('Colonnes (ordinateur)', sel('columns', [['3','3 colonnes (défaut)'],['4','4 colonnes (pour 4 étapes)']], data.columns || '3')) +
         visibilityField(data.visible) +
         '<div class="form-group"><label>Étapes</label><div class="block-repeater" data-repeater="steps"></div>'
-        + '<button type="button" class="btn btn-secondary btn-sm block-repeater-add" data-repeater-add="steps">+ Ajouter une étape</button></div>';
+        + '<button type="button" class="btn btn-secondary btn-sm block-repeater-add" data-repeater-add="steps">+ Ajouter une étape</button></div>'
+        + '<fieldset class="form-group" style="border:1px solid var(--adm-border,#e4decf);border-radius:10px;padding:.75rem 1rem">'
+        + '<legend style="padding:0 .35rem;font-weight:600">Carte de suivi <small style="font-weight:400;opacity:.6">(optionnelle : laissez le titre vide pour la masquer)</small></legend>'
+        + fg('Titre de la carte', inp('track_title', data.track_title, 'Votre lien de suivi'))
+        + fg('Texte de la carte', ta('track_body', data.track_body, 'Sans compte ni mot de passe…', 2))
+        + fg('Étape mise en avant dans l\'exemple (numéro)', inp('track_current', data.track_current, '3'))
+        + '<div class="form-group"><label>Points de progression</label><div class="block-repeater" data-repeater="track_points"></div>'
+        + '<button type="button" class="btn btn-secondary btn-sm block-repeater-add" data-repeater-add="track_points">+ Ajouter un point</button></div>'
+        + '</fieldset>';
       (data.steps || []).forEach(function(item) {
         addHowStepItem(d.querySelector('[data-repeater="steps"]'), item);
       });
       d.querySelector('[data-repeater-add="steps"]').addEventListener('click', function() {
         addHowStepItem(d.querySelector('[data-repeater="steps"]'), {});
+      });
+      (data.track_points || []).forEach(function(item) {
+        addRepeaterRow(d.querySelector('[data-repeater="track_points"]'), 'track_points', ['label','sub'], ['Libellé','Précision (optionnel)'], item);
+      });
+      d.querySelector('[data-repeater-add="track_points"]').addEventListener('click', function() {
+        addRepeaterRow(d.querySelector('[data-repeater="track_points"]'), 'track_points', ['label','sub'], ['Libellé','Précision (optionnel)'], {});
       });
       break;
 
@@ -1182,6 +1197,15 @@ function addHowStepItem(container, data) {
     '<div class="block-repeater-row__fields">'
     + '<label class="block-repeater-row__label">Titre<input type="text" data-rfield="title" value="' + esc(data.title || '') + '" placeholder="Ex : Réservez en ligne"></label>'
     + '<label class="block-repeater-row__label">Description<input type="text" data-rfield="body" value="' + esc(data.body || data.desc || '') + '" placeholder="Choisissez votre service et votre créneau…"></label>'
+    + '<label class="block-repeater-row__label">Note secondaire <small style="font-weight:400;opacity:.6">(optionnel, en gris)</small><input type="text" data-rfield="alt" value="' + esc(data.alt || '') + '" placeholder="Ex : Ou déposez-les à l\'atelier…"></label>'
+    + '<label class="block-repeater-row__label">Étiquette <small style="font-weight:400;opacity:.6">(optionnel)</small>'
+    +   '<div class="input-row" style="gap:.35rem">'
+    +     '<select data-rfield="tag_icon" style="flex:none;width:auto">'
+    +       [['mail','E-mail'],['sms','SMS'],['both','E-mail + SMS']].map(function(o) { return '<option value="' + o[0] + '"' + ((data.tag_icon || 'mail') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('')
+    +     '</select>'
+    +     '<input type="text" data-rfield="tag" value="' + esc(data.tag || '') + '" placeholder="Ex : SMS : heure de passage" style="flex:1;min-width:0">'
+    +   '</div>'
+    + '</label>'
     + '<label class="block-repeater-row__label">Photo <small style="font-weight:400;opacity:.6">(optionnel, petit format)</small>'
     +   '<div class="input-row" style="gap:.35rem">'
     +     '<input type="text" data-rfield="image_url" value="' + esc(data.image_url || '') + '" placeholder="/uploads/…" style="flex:1;min-width:0">'
@@ -1420,7 +1444,7 @@ function knSerializeForm(blockItem) {
   // Types with repeater sub-items (string or array of keys)
   var repeaterTypes = {
     'services':     'items',
-    'how':          'steps',
+    'how':          ['steps','track_points'],
     'zone':         'pills',
     'hero':         'pills',
     'pricing':      'items',

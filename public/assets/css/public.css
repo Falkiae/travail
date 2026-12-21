@@ -3567,3 +3567,34 @@ a.kn-topbar__item:hover { color: var(--kn-white); }
 /* Sécurité : marge sous le footer pour qu'aucune barre fixe ne recouvre la barre légale */
 body:has(#kn-sticky-cta) .kn-footer { padding-bottom: 5.5rem; }
 @media (min-width: 900px) { body:has(#kn-sticky-cta) .kn-footer { padding-bottom: 2rem; } }
+
+/* Comment ça marche : introduction, note secondaire, étiquette par étape et carte de suivi (tous optionnels) */
+.kn-how__intro { max-width: 680px; margin: .25rem 0 0; font-size: 1.0625rem; }
+.kn-how__body p:has(+ .kn-how__alt), .kn-how__body p:has(+ .kn-how__tagrow) { margin-bottom: .75rem; }
+.kn-how__body p.kn-how__alt { color: var(--kn-muted); font-size: .9rem; }
+.kn-how__tagrow { margin-bottom: 1.75rem; }
+.kn-how__tag { display: inline-flex; align-items: center; gap: .45rem; background: var(--kn-white); color: var(--kn-navy); border: 1px solid var(--kn-border); border-radius: 999px; padding: .3rem .8rem .3rem .6rem; font-size: .8125rem; font-weight: 500; line-height: 1.3; }
+.kn-how__tag svg { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--kn-rose-600); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.kn-how__track { display: grid; gap: 1.25rem; align-items: center; margin: .5rem 0 2.5rem; padding: 1.5rem 1.25rem; background: var(--kn-white); color: var(--kn-navy); border: 1px solid var(--kn-border); border-radius: 16px; }
+.kn-how__track-title { font-family: var(--font-display); font-size: 1.375rem; font-weight: 600; line-height: 1.2; margin: 0 0 .35rem; }
+.kn-how__track-text p { margin: 0; font-size: .95rem; }
+.kn-how__bar { list-style: none; margin: 0; padding: 0; display: grid; position: relative; }
+.kn-how__bar::before { content: ""; position: absolute; left: 13px; top: 14px; bottom: 14px; width: 2px; background: var(--kn-border); }
+.kn-how__pt { position: relative; z-index: 1; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: .75rem; align-items: center; padding: .3rem 0; font-size: .875rem; line-height: 1.3; }
+.kn-how__pt small { color: var(--kn-muted); font-size: .75rem; }
+.kn-how__dot { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--kn-white); border: 2px solid var(--kn-border); }
+.kn-how__pt.is-done .kn-how__dot { background: var(--kn-navy); border-color: var(--kn-navy); }
+.kn-how__dot svg { width: 14px; height: 14px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.kn-how__pt.is-now .kn-how__dot { border-color: var(--kn-navy); box-shadow: 0 0 0 5px var(--kn-rose); }
+.kn-how__pt.is-now .kn-how__dot::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--kn-navy); }
+.kn-how__pt.is-now .kn-how__pt-text { font-weight: 600; }
+.kn-how__pt.is-now small { font-weight: 400; }
+.kn-how__track-ex { margin: .75rem 0 0; font-size: .75rem; color: var(--kn-muted); text-align: right; }
+@media (min-width: 900px) {
+  .kn-how__track { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 2rem; padding: 1.6rem 1.75rem; }
+  .kn-how__bar { grid-template-columns: repeat(var(--kn-cols, 5), minmax(0, 1fr)); }
+  .kn-how__bar::before { left: calc(50% / var(--kn-cols, 5)); right: calc(50% / var(--kn-cols, 5)); top: 13px; bottom: auto; width: auto; height: 2px; }
+  .kn-how__bar::after { content: ""; position: absolute; left: calc(50% / var(--kn-cols, 5)); top: 13px; height: 2px; background: var(--kn-navy); width: calc((100% - 100% / var(--kn-cols, 5)) * var(--kn-fill, 0) / 100); }
+  .kn-how__pt { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: .5rem; padding: 0 .25rem; font-size: .8125rem; }
+  .kn-how__pt small { display: block; margin-top: .1rem; }
+}
