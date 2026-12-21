@@ -136,7 +136,8 @@ $e = function ($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); 
     <?php endif; ?>
 
     <div class="kn-bsteps__ctas">
-      <a class="kn-bsteps__cta" href="<?php echo $e($ctaUrl); ?>"><?php echo $e($bs('cta_label', 'Réserver mon nettoyage')); ?><?php echo knBsIcon('arrow', 18); ?></a>
+      <?php $__bg = isset($block['bg']) ? $block['bg'] : 'cream'; $__dark = ($__bg === 'blue' || $__bg === 'night'); $bsRdv = knIsRdv($ctaUrl, $booking); ?>
+      <a class="kn-bsteps__cta<?php echo $bsRdv ? ' kn-btn kn-rdv' . ($__dark ? ' kn-rdv--on-dark' : '') : ''; ?>" href="<?php echo $e($ctaUrl); ?>"><?php if ($bsRdv) echo knRdvIco(18); ?><?php echo $e($bs('cta_label', 'Réserver mon nettoyage')); ?><?php if (!$bsRdv) echo knBsIcon('arrow', 18); ?></a>
       <?php if ($bs('phone_label', "Vous préférez parler à quelqu'un ?") !== '-'): ?>
       <p class="kn-bsteps__tel"><?php echo $e($bs('phone_label', "Vous préférez parler à quelqu'un ?")); ?> <a href="<?php echo $e($phoneHref); ?>"><?php echo $e($phone); ?></a></p>
       <?php endif; ?>

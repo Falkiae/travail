@@ -79,7 +79,8 @@ $arrow   = '<svg class="kn-svc-tile__arrow" width="18" height="18" viewBox="0 0 
       <p><?php echo $foot !== '' ? $foot : 'Un doute sur le service qu\'il vous faut ? Appelez-nous au <a href="tel:' . $e(preg_replace('/[^+0-9]/', '', $phone)) . '"><strong>' . $e($phone) . '</strong></a>.'; ?></p>
       <?php endif; ?>
       <?php if ($ctaLbl !== '-'): ?>
-      <a class="kn-btn kn-svc-tiles__cta" href="<?php echo $e($ctaUrl); ?>"><?php echo $e($ctaLbl); ?> <?php echo str_replace('kn-svc-tile__arrow', '', $arrow); ?></a>
+      <?php $__bg = isset($block['bg']) ? $block['bg'] : 'white'; $__dark = ($__bg === 'blue' || $__bg === 'night'); $stRdv = knIsRdv($ctaUrl, isset($booking_url) ? $booking_url : ''); ?>
+      <a class="kn-btn kn-svc-tiles__cta<?php echo $stRdv ? ' kn-rdv' . ($__dark ? ' kn-rdv--on-dark' : '') : ''; ?>" href="<?php echo $e($ctaUrl); ?>"><?php if ($stRdv) echo knRdvIco(18); ?><?php echo $e($ctaLbl); ?><?php if (!$stRdv) echo ' ' . str_replace('kn-svc-tile__arrow', '', $arrow); ?></a>
       <?php endif; ?>
     </div>
     <?php endif; ?>

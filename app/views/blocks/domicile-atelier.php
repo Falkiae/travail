@@ -76,6 +76,7 @@ $uid    = 'kn-lx-' . $knLxCount;
 $anchor = blockAnchor($block);
 $baseId = $anchor !== '' ? trim(substr($anchor, 5), '"') : ($knLxCount > 1 ? $uid : 'domicile-ou-atelier');
 $booking = isset($booking_url) ? $booking_url : '#';
+$__bg = isset($block['bg']) ? $block['bg'] : 'rose'; $__dark = ($__bg === 'blue' || $__bg === 'night');
 
 $street = $bs('ws_street', 'Rue des Cyclistes Frontières 24');
 $city   = $bs('ws_city', '4600 Visé');
@@ -143,7 +144,8 @@ $footEnd = $bs('phone_after', ', on vous conseille.');
         <?php if ($on($tip)): ?><p class="kn-lx__tip"><?php echo knLxIcon('drop', 20, 2); ?><span><?php echo $e($tip); ?></span></p><?php endif; ?>
         <div class="kn-lx__grow"></div>
         <?php if ($on($hCta)): ?>
-        <div class="kn-lx__ctas"><a class="kn-lx__cta" href="<?php echo $e($bs('home_cta_url', $booking)); ?>"><?php echo $e($hCta) . knLxIcon('arrow', 18, 2); ?></a></div>
+        <?php $lxU = $bs('home_cta_url', $booking); $lxR = knIsRdv($lxU, $booking); ?>
+        <div class="kn-lx__ctas"><a class="kn-lx__cta<?php echo $lxR ? ' kn-btn kn-rdv' . ($__dark ? ' kn-rdv--on-dark' : '') : ''; ?>" href="<?php echo $e($lxU); ?>"><?php echo $lxR ? knRdvIco(18) . $e($hCta) : $e($hCta) . knLxIcon('arrow', 18, 2); ?></a></div>
         <?php endif; ?>
       </article>
 
@@ -203,7 +205,8 @@ $footEnd = $bs('phone_after', ', on vous conseille.');
         <?php endif; ?>
         <div class="kn-lx__grow"></div>
         <?php if ($on($wCta)): ?>
-        <div class="kn-lx__ctas"><a class="kn-lx__cta" href="<?php echo $e($bs('ws_cta_url', $booking)); ?>"><?php echo $e($wCta) . knLxIcon('arrow', 18, 2); ?></a></div>
+        <?php $lxU = $bs('ws_cta_url', $booking); $lxR = knIsRdv($lxU, $booking); ?>
+        <div class="kn-lx__ctas"><a class="kn-lx__cta<?php echo $lxR ? ' kn-btn kn-rdv kn-rdv--on-dark' : ''; ?>" href="<?php echo $e($lxU); ?>"><?php echo $lxR ? knRdvIco(18) . $e($wCta) : $e($wCta) . knLxIcon('arrow', 18, 2); ?></a></div>
         <?php endif; ?>
       </article>
     </div>

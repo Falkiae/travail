@@ -315,7 +315,8 @@ $vpIco = function ($id, $extra = '') {
         <?php else: ?>
         <div class="kn-vp-more kn-vp-more--empty"></div>
         <?php endif; ?>
-        <a href="<?php echo htmlspecialchars($ctaUrl); ?>" class="kn-vp-card__cta"><?php echo $vpIco('cal'); ?><?php echo htmlspecialchars($ctaText); ?></a>
+        <?php $vpRdv = knIsRdv($ctaUrl, $booking_url); ?>
+        <a href="<?php echo htmlspecialchars($ctaUrl); ?>" class="kn-vp-card__cta<?php echo $vpRdv ? ' kn-btn kn-rdv' : ''; ?>"><?php echo $vpRdv ? knRdvIco(16) : $vpIco('cal'); ?><?php echo htmlspecialchars($ctaText); ?></a>
       </article>
       <?php endforeach; ?>
     </div>
