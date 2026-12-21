@@ -28,6 +28,7 @@
     ['services', 'sec', 'Grille de prestations', 'Vos services en cartes cliquables'],
     ['two-col', 'sec', 'Texte et image', 'Deux colonnes côte à côte'],
     ['how', 'sec', 'Comment ça marche', 'Les étapes, de la réservation au résultat'],
+    ['booking-steps', 'sec', 'Réservation en ligne', 'Étapes du formulaire, espace rendez-vous et garanties'],
     ['reviews', 'sec', 'Avis clients', 'Les avis Google de vos clients'],
     ['zone', 'sec', 'Zone d\'intervention', 'Les communes desservies'],
     ['accordion', 'sec', 'Questions fréquentes', 'Questions et réponses repliables'],

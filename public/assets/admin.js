@@ -87,6 +87,7 @@ const BLOCK_TYPES = {
   'services':  'Grille services',
   'two-col':   'Deux colonnes',
   'how':       'Comment ça marche',
+  'booking-steps': 'Réservation en ligne (étapes + espace RDV)',
   'reviews':   'Avis clients',
   'zone':      'Zone d\'intervention',
   'cta-final':    'CTA final',
@@ -522,6 +523,67 @@ function buildBlockForm(type, data) {
       d.querySelector('[data-repeater-add="track_points"]').addEventListener('click', function() {
         addRepeaterRow(d.querySelector('[data-repeater="track_points"]'), 'track_points', ['label','sub'], ['Libellé','Précision (optionnel)'], {});
       });
+      break;
+
+    case 'booking-steps':
+      d.innerHTML =
+        '<p style="color:var(--color-muted);font-size:.85em;margin:0 0 .75rem">Tous les champs sont facultatifs : vide = texte de la maquette. Tapez « - » pour masquer un élément (sur-titre, mention chrono, bandeau espace RDV, badge, phrase téléphone).</p>' +
+        fg('Sur-titre', inp('eyebrow', data.eyebrow, 'Réservation en ligne')) +
+        fg('Titre H2 <small style="font-weight:400;opacity:.6">(un seul H2 : mettez-y votre mot-clé principal)</small>', inp('h2', data.h2, 'Réservez votre nettoyage en 2 minutes')) +
+        fg('Introduction', ta('intro', data.intro, 'Vous voyez le prix avant de réserver…', 2)) +
+        fg('Mention chrono', inp('chrono', data.chrono, '3 étapes, environ 2 minutes, sans créer de compte')) +
+        bgField(data.bg || 'cream') +
+        visibilityField(data.visible) +
+        '<div class="form-group"><label>Étapes <small style="font-weight:400;opacity:.6">(2 à 4 ; capture d\'écran au format téléphone)</small></label><div class="block-repeater" data-repeater="steps"></div>'
+        + '<button type="button" class="btn btn-secondary btn-sm block-repeater-add" data-repeater-add="steps">+ Ajouter une étape</button></div>'
+        + '<fieldset class="form-group" style="border:1px solid var(--adm-border,#e4decf);border-radius:10px;padding:.75rem 1rem">'
+        + '<legend style="padding:0 .35rem;font-weight:600">Bandeau « espace rendez-vous » <small style="font-weight:400;opacity:.6">(titre « - » pour le masquer)</small></legend>'
+        + fg('Titre', inp('space_title', data.space_title, 'Ensuite, tout se passe dans votre espace rendez-vous'))
+        + fg('Texte', ta('space_body', data.space_body, 'Dès la confirmation, vous recevez…', 2))
+        + fg('Capture de l\'espace rendez-vous <small style="font-weight:400;opacity:.6">(vide = capture fournie)</small>', mediaBtn('space_image', 'Médiathèque'))
+        + fg('Texte alternatif de la capture <small style="font-weight:400;opacity:.6">(SEO et accessibilité)</small>', inp('space_image_alt', data.space_image_alt, 'Espace rendez-vous Keepnew : date, adresse…'))
+        + '<div class="form-group"><label>Avantages</label><div class="block-repeater" data-repeater="space_feats"></div>'
+        + '<button type="button" class="btn btn-secondary btn-sm block-repeater-add" data-repeater-add="space_feats">+ Ajouter un avantage</button></div>'
+        + fg('Badge', inp('space_badge', data.space_badge, 'Pas de compte, pas de mot de passe : un seul lien privé'))
+        + '</fieldset>'
+        + '<div class="form-group"><label>Garanties <small style="font-weight:400;opacity:.6">(4 conseillées)</small></label><div class="block-repeater" data-repeater="trust"></div>'
+        + '<button type="button" class="btn btn-secondary btn-sm block-repeater-add" data-repeater-add="trust">+ Ajouter une garantie</button></div>'
+        + fg('Texte du bouton', inp('cta_label', data.cta_label, 'Réserver mon nettoyage'))
+        + fg('Lien du bouton <small style="font-weight:400;opacity:.6">(vide = lien de réservation des réglages)</small>', inp('cta_url', data.cta_url, ''))
+        + fg('Phrase avant le téléphone', inp('phone_label', data.phone_label, 'Vous préférez parler à quelqu\'un ?'))
+        + fg('Téléphone <small style="font-weight:400;opacity:.6">(vide = téléphone du pied de page)</small>', inp('phone', data.phone, ''))
+        + '<fieldset class="form-group" style="border:1px solid var(--adm-border,#e4decf);border-radius:10px;padding:.75rem 1rem">'
+        + '<legend style="padding:0 .35rem;font-weight:600">Référencement</legend>'
+        + '<label style="display:flex;align-items:center;gap:.4rem;font-weight:400"><input type="checkbox" data-field="seo_howto" value="1"' + (data.seo_howto === false || data.seo_howto === '0' ? '' : ' checked') + '> Décrire ces étapes aux moteurs de recherche (données structurées HowTo)</label>'
+        + fg('Durée annoncée (minutes)', inp('seo_minutes', data.seo_minutes, '2'))
+        + '</fieldset>';
+      (function () {
+        var img = d.querySelector('[data-field="space_image"]'); if (img) img.value = data.space_image || '';
+        var defs = {
+          steps: [
+            { title: 'Où ?', desc: "Chez vous ou à l'atelier de Visé : indiquez simplement votre code postal.", tag_icon: 'home', tag: 'Déplacement offert', image_url: '/public/assets/img/reservation/lieu.webp', image_alt: 'Formulaire Keepnew, étape 1 : choix du lieu et du code postal' },
+            { title: 'Quoi ?', desc: "Choisissez votre canapé, matelas, véhicule ou tapis. Le prix s'affiche aussitôt.", tag_icon: 'tag', tag: 'Prix ferme, sans surprise', image_url: '/public/assets/img/reservation/prestation.webp', image_alt: 'Formulaire Keepnew, étape 2 : modèle de canapé et prix ferme' },
+            { title: 'Quand ?', desc: "Les créneaux libres s'affichent en direct. Vous choisissez le jour et l'heure.", tag_icon: 'sms', tag: 'SMS quand le technicien part', image_url: '/public/assets/img/reservation/creneau.webp', image_alt: 'Formulaire Keepnew, étape 3 : calendrier et créneau disponible' }
+          ],
+          space_feats: [
+            { icon: 'calendar', title: 'Changer la date', sub: 'Un autre créneau en quelques clics' },
+            { icon: 'agenda', title: 'Ajouter à votre agenda', sub: 'Google, Apple ou Outlook' },
+            { icon: 'sms', title: 'Être prévenu', sub: 'Rappel la veille, SMS au départ du technicien' },
+            { icon: 'list', title: 'Votre récapitulatif', sub: 'Prestations, adresse et prix ferme' }
+          ],
+          trust: [
+            { icon: 'clock', title: '2 minutes', sub: 'Sans compte à créer' },
+            { icon: 'tag', title: 'Prix ferme', sub: 'Aucun supplément sur place' },
+            { icon: 'card', title: 'Payez après', sub: 'Cash, QR code ou virement' },
+            { icon: 'home', title: 'Déplacement offert', sub: 'Liège, Visé et environs' }
+          ]
+        };
+        ['steps', 'space_feats', 'trust'].forEach(function (k) {
+          var box = d.querySelector('[data-repeater="' + k + '"]');
+          (Array.isArray(data[k]) && data[k].length ? data[k] : defs[k]).forEach(function (item) { addBsRow(box, k, item); });
+          d.querySelector('[data-repeater-add="' + k + '"]').addEventListener('click', function () { addBsRow(box, k, {}); });
+        });
+      })();
       break;
 
     case 'reviews':
@@ -1189,6 +1251,40 @@ function addServiceItem(container, data) {
   container.appendChild(row);
 }
 
+var BS_ICONS = [['check','Coche'],['home','Maison'],['tag','Prix'],['sms','Message / SMS'],['calendar','Calendrier'],['agenda','Agenda +'],['list','Liste'],['card','Paiement'],['clock','Chrono'],['lock','Cadenas'],['phone','Téléphone'],['star','Étoile']];
+function addBsRow(container, kind, data) {
+  data = data || {};
+  var iconKey = kind === 'steps' ? 'tag_icon' : 'icon';
+  var iconSel = '<select data-rfield="' + iconKey + '" style="flex:none;width:auto">'
+    + BS_ICONS.map(function (o) { return '<option value="' + o[0] + '"' + ((data[iconKey] || (kind === 'steps' ? 'check' : 'check')) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('')
+    + '</select>';
+  var row = document.createElement('div');
+  row.className = 'block-repeater-row';
+  var h = '<div class="block-repeater-row__fields">'
+    + '<label class="block-repeater-row__label">Titre<input type="text" data-rfield="title" value="' + esc(data.title || '') + '" placeholder="' + (kind === 'steps' ? 'Ex : Où ?' : 'Ex : Prix ferme') + '"></label>';
+  if (kind === 'steps') {
+    h += '<label class="block-repeater-row__label">Description<input type="text" data-rfield="desc" value="' + esc(data.desc || '') + '" placeholder="Une phrase courte"></label>'
+      + '<label class="block-repeater-row__label">Étiquette <small style="font-weight:400;opacity:.6">(optionnel)</small><div class="input-row" style="gap:.35rem">' + iconSel
+      + '<input type="text" data-rfield="tag" value="' + esc(data.tag || '') + '" placeholder="Ex : Déplacement offert" style="flex:1;min-width:0"></div></label>'
+      + '<label class="block-repeater-row__label">Capture (format téléphone)<div class="input-row" style="gap:.35rem">'
+      + '<input type="text" data-rfield="image_url" value="' + esc(data.image_url || '') + '" placeholder="/uploads/…" style="flex:1;min-width:0">'
+      + '<button type="button" class="btn btn-secondary btn-sm bs-media-btn">Médiathèque</button></div></label>'
+      + '<label class="block-repeater-row__label">Texte alternatif de la capture<input type="text" data-rfield="image_alt" value="' + esc(data.image_alt || '') + '" placeholder="Décrivez l\'écran (SEO et accessibilité)"></label>';
+  } else {
+    h += '<label class="block-repeater-row__label">Précision<input type="text" data-rfield="sub" value="' + esc(data.sub || '') + '" placeholder="Une ligne"></label>'
+      + '<label class="block-repeater-row__label">Icône<div class="input-row">' + iconSel + '</div></label>';
+  }
+  h += '</div><button type="button" class="btn btn-danger btn-sm remove-repeater-row" title="Supprimer">×</button>';
+  row.innerHTML = h;
+  row.querySelector('.remove-repeater-row').addEventListener('click', function () { row.remove(); });
+  var mb = row.querySelector('.bs-media-btn');
+  if (mb) mb.addEventListener('click', function () {
+    var f = row.querySelector('[data-rfield="image_url"]');
+    openMediaModal(function (media) { f.value = media.webp_path || media.path || ''; });
+  });
+  container.appendChild(row);
+}
+
 function addHowStepItem(container, data) {
   data = data || {};
   var row = document.createElement('div');
@@ -1445,6 +1541,7 @@ function knSerializeForm(blockItem) {
   var repeaterTypes = {
     'services':     'items',
     'how':          ['steps','track_points'],
+    'booking-steps': ['steps','space_feats','trust'],
     'zone':         'pills',
     'hero':         'pills',
     'pricing':      'items',

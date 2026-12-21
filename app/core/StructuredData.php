@@ -85,6 +85,7 @@ class StructuredData
         }
 
         if ($faq = $this->faq()) $nodes[] = $faq;
+        if ($how = $this->howTo()) $nodes[] = $how;
         foreach ($this->services() as $s) $nodes[] = $s;
         if (!empty($o['extra']) && is_array($o['extra'])) foreach ($o['extra'] as $n) if ($n) $nodes[] = $n;
 
@@ -202,6 +203,64 @@ class StructuredData
         }
         if (!$qs) return null;
         return array('@type' => 'FAQPage', '@id' => $this->url . '#faq', 'isPartOf' => array('@id' => $this->url . '#webpage'), 'mainEntity' => $qs);
+    }
+
+    // ── Étapes de réservation (bloc booking-steps) ─────────────
+    /**
+     * HowTo « Comment réserver » déduit du premier bloc booking-steps visible.
+     * Google n'affiche plus de résultat enrichi HowTo, mais le balisage reste
+     * valide et aide les moteurs (et les IA) à comprendre le parcours.
+     */
+    private function howTo(): ?array
+    {
+        foreach ($this->blocks as $b) {
+            if (($b['type'] ?? '') !== 'booking-steps') continue;
+            if (isset($b['seo_howto']) && ($b['seo_howto'] === false || $b['seo_howto'] === '0')) return null;
+            $steps = array();
+            $src = isset($b['steps']) && is_array($b['steps']) ? array_values(array_filter($b['steps'], function ($s) { return is_array($s) && trim((string) ($s['title'] ?? '')) !== ''; })) : array();
+            if (!$src) {
+                $src = array(
+                    array('title' => 'Où ?', 'desc' => "Chez vous ou à l'atelier de Visé : indiquez simplement votre code postal.", 'tag' => 'Déplacement offert', 'image_url' => '/public/assets/img/reservation/lieu.webp'),
+                    array('title' => 'Quoi ?', 'desc' => "Choisissez votre canapé, matelas, véhicule ou tapis. Le prix s'affiche aussitôt.", 'tag' => 'Prix ferme, sans surprise', 'image_url' => '/public/assets/img/reservation/prestation.webp'),
+                    array('title' => 'Quand ?', 'desc' => "Les créneaux libres s'affichent en direct. Vous choisissez le jour et l'heure.", 'tag' => 'SMS quand le technicien part', 'image_url' => '/public/assets/img/reservation/creneau.webp'),
+                );
+            }
+            $anchor = !empty($b['anchor']) ? trim(preg_replace('/[^a-z0-9-]+/', '-', strtolower(trim((string) $b['anchor']))), '-') : 'reservation-en-ligne';
+            $pos = 1;
+            foreach ($src as $s) {
+                $name = $this->text($s['title']);
+                $text = $this->text($s['desc'] ?? '');
+                if (!empty($s['tag'])) $text = trim($text . ' ' . $this->text($s['tag']) . '.');
+                $steps[] = $this->clean(array(
+                    '@type' => 'HowToStep', 'position' => $pos, 'name' => $name, 'text' => $text !== '' ? $text : $name,
+                    'url'   => $this->url . '#' . $anchor . '-etape-' . $pos,
+                    'image' => !empty($s['image_url']) ? $this->abs((string) $s['image_url']) : null,
+                ));
+                $pos++;
+            }
+            $spaceTitle = trim((string) ($b['space_title'] ?? ''));
+            if ($spaceTitle !== '-') {
+                $steps[] = $this->clean(array(
+                    '@type' => 'HowToStep', 'position' => $pos,
+                    'name'  => $this->text($spaceTitle !== '' ? $spaceTitle : 'Ensuite, tout se passe dans votre espace rendez-vous'),
+                    'text'  => $this->text(!empty($b['space_body']) ? $b['space_body'] : "Dès la confirmation, vous recevez par e-mail et par SMS un lien personnel vers votre rendez-vous. Il reste valable jusqu'au jour de la prestation."),
+                    'url'   => $this->url . '#' . $anchor . '-espace',
+                ));
+            }
+            $min = (int) ($b['seo_minutes'] ?? 0);
+            return $this->clean(array(
+                '@type'       => 'HowTo',
+                '@id'         => $this->url . '#reservation',
+                'name'        => $this->text(!empty($b['h2']) ? $b['h2'] : 'Réservez votre nettoyage en 2 minutes'),
+                'description' => $this->text(!empty($b['intro']) ? $b['intro'] : 'Vous voyez le prix avant de réserver, vous choisissez votre créneau en direct, et vous suivez tout depuis votre espace rendez-vous.'),
+                'totalTime'   => 'PT' . ($min > 0 ? $min : 2) . 'M',
+                'inLanguage'  => 'fr-BE',
+                'isPartOf'    => array('@id' => $this->url . '#webpage'),
+                'provider'    => array('@id' => $this->base . '/#business'),
+                'step'        => $steps,
+            ));
+        }
+        return null;
     }
 
     // ── Services et tarifs ─────────────────────────────────────

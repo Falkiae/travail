@@ -12,7 +12,7 @@ use App\Core\Auth;
 class BlockPresetController extends BaseController
 {
     private const TYPES = [
-        'hero', 'services', 'two-col', 'how', 'reviews', 'zone', 'accordion',
+        'hero', 'services', 'two-col', 'how', 'booking-steps', 'reviews', 'zone', 'accordion',
         'cta-final', 'heading', 'text', 'image', 'cta', 'html', 'video', 'file',
         'quote', 'pricing', 'before-after', 'logos', 'seo-content',
         'domicile-vs-atelier', 'sofa-simulator', 'prestation', 'blog-latest',
