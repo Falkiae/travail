@@ -734,15 +734,21 @@ function buildBlockForm(type, data) {
       d.innerHTML =
         fg('Eyebrow <small style="font-weight:400;opacity:.6">(HTML autorisé)</small>', ta('eyebrow', data.eyebrow, 'NOS TARIFS', 1)) +
         fg('Titre <small style="font-weight:400;opacity:.6">(HTML autorisé)</small>', ta('h2', data.h2, 'Le bon prix pour <span class="hl">votre véhicule</span>', 2)) +
-        fg('Paragraphe intro <small style="font-weight:400;opacity:.6">(optionnel)</small>', ta('intro', data.intro, 'Choisissez votre véhicule et le lieu du nettoyage : les tarifs s\'adaptent.', 2)) +
+        fg('Paragraphe intro <small style="font-weight:400;opacity:.6">(optionnel)</small>', ta('intro', data.intro, 'Choisissez votre véhicule et le lieu : vous voyez le prix exact de chaque formule. Prix ferme et sans surprise.', 2)) +
         fg('Sélecteur', sel('selector_style', [['pills','Pastilles cliquables (recommandé)'],['select','Listes déroulantes']], data.selector_style || 'pills')) +
         fg('Libellé « véhicule »', inp('label_vehicle', data.label_vehicle, 'Mon véhicule')) +
-        fg('Libellé « lieu »', inp('label_place', data.label_place, 'Lieu du nettoyage')) +
-        fg('Mention devant le prix', inp('price_prefix', data.price_prefix, 'à partir de')) +
+        fg('Libellé « lieu »', inp('label_place', data.label_place, 'Lieu')) +
+        fg('Petite mention sous « À domicile » <small style="font-weight:400;opacity:.6">(« - » = aucune)</small>', inp('place_note_domicile', data.place_note_domicile, 'déplacement offert')) +
+        fg('Petite mention sous « À l\'atelier » <small style="font-weight:400;opacity:.6">(« - » = aucune)</small>', inp('place_note_atelier', data.place_note_atelier, 'Visé, moins cher')) +
+        fg('Ligne sous le prix, vue domicile <small style="font-weight:400;opacity:.6">(« ou 65 € … » — lien qui bascule vers l\'atelier)</small>', inp('alt_atelier', data.alt_atelier, 'à l\'atelier de Visé')) +
+        fg('Ligne sous le prix, vue atelier <small style="font-weight:400;opacity:.6">(« ou 95 € … » — lien qui bascule vers le domicile)</small>', inp('alt_domicile', data.alt_domicile, 'chez vous, déplacement offert')) +
+        fg('Mention devant le prix <small style="font-weight:400;opacity:.6">(vide recommandé : le prix affiché est le prix exact)</small>', inp('price_prefix', data.price_prefix, '')) +
         fg('Libellé du détail déroulant', inp('detail_label', data.detail_label, 'Voir le détail')) +
         fg('Détail des prestations', sel('details_default', [['closed','Fermé par défaut'],['open_desktop','Ouvert sur ordinateur, fermé sur mobile']], data.details_default || 'closed')) +
         fg('Option ozone — titre <small style="font-weight:400;opacity:.6">(optionnel)</small>', inp('ozone_title', data.ozone_title === undefined ? 'Option ozone' : data.ozone_title, 'Option ozone')) +
-        fg('Option ozone — texte <small style="font-weight:400;opacity:.6">(vide = bandeau masqué)</small>', ta('ozone_text', data.ozone_text === undefined ? 'désodorisation et suppression des odeurs, disponible sur toutes les formules. Tarif sur demande.' : data.ozone_text, '', 2)) +
+        fg('Option ozone — texte <small style="font-weight:400;opacity:.6">(vide = bandeau masqué)</small>', ta('ozone_text', data.ozone_text === undefined ? 'Supprime les odeurs tenaces (tabac, animaux, humidité). S\'ajoute à toutes les formules, au moment de la réservation.' : data.ozone_text, '', 2)) +
+        fg('Option ozone — prix <small style="font-weight:400;opacity:.6">(étiquette à droite, ex. « + 60 € » ; vide = masquée)</small>', inp('ozone_price', data.ozone_price, '+ 60 €')) +
+        fg('Garanties sous les formules <small style="font-weight:400;opacity:.6">(une par ligne ; « - » = aucune)</small>', ta('trust', data.trust === undefined ? 'Prix ferme et sans surprise\nPaiement après la prestation\nDéplacement offert à domicile' : data.trust, 'Prix ferme et sans surprise\nPaiement après la prestation\nDéplacement offert à domicile', 3)) +
         fg('Mention sous la grille <small style="font-weight:400;opacity:.6">(optionnel)</small>', ta('note', data.note, 'Ex : Prix TVAC. Supplément possible selon l\'état du véhicule.', 2)) +
         bgField(data.bg || 'cream') +
         visibilityField(data.visible) +
@@ -1467,13 +1473,13 @@ function addHowStepItem(container, data) {
 }
 
 var VEHICLE_PRICING_DEFAULTS = [
-  { title: 'Shampoing des sièges', badge: 'NOUVEAU', featured: 'no', base: '', base_scope: 'all',
+  { title: 'Shampoing des sièges', badge: 'NOUVEAU', featured: 'no', base: '', base_scope: 'all', ideal: 'des sièges tachés', duration: '≈ 1 h',
     desc: 'La formule parfaite pour nettoyer en profondeur vos sièges et faire disparaître les tâches.',
     sum_sieges: 'Aspiration + shampoing des sièges', sum_finitions: 'Parfum longue durée',
     det_sieges: 'Aspiration des sièges\nShampoing des sièges\nShampoing des carpettes (supplément)',
     det_finitions: 'Parfum longue durée',
     price_citadine_domicile: '80' },
-  { title: 'Intérieur & Extérieur', badge: 'LE PLUS DEMANDÉ', featured: 'yes', base: '', base_scope: 'all',
+  { title: 'Intérieur & Extérieur', badge: 'LE PLUS DEMANDÉ', featured: 'yes', base: '', base_scope: 'all', ideal: 'l\'entretien régulier', duration: '≈ 1 h 30',
     desc: 'Nettoyage intérieur et extérieur pour préserver votre véhicule dans les meilleures conditions.',
     sum_sieges: 'Aspiration des sièges', sum_habitacle: 'Aspiration complète, vitres, plastiques',
     sum_ext: 'Lavage manuel, jantes, brillant pneus, protection hydrophobe', sum_finitions: 'Parfum d\'ambiance',
@@ -1482,7 +1488,7 @@ var VEHICLE_PRICING_DEFAULTS = [
     det_ext: 'Prélavage mousse active et rinçage\nNettoyage jantes et passages de roues\nLavage manuel délicat\nSéchage complet + seuils de portes\nApplication brillant pneus\nProtection hydrophobe',
     det_finitions: 'Parfum d\'ambiance',
     price_citadine_domicile: '95' },
-  { title: 'Remise à neuf Intérieur', badge: '', featured: 'no', base: 'Intérieur & Extérieur', base_scope: 'interior',
+  { title: 'Remise à neuf Intérieur', badge: '', featured: 'no', base: 'Intérieur & Extérieur', base_scope: 'interior', ideal: 'un intérieur très marqué', duration: 'selon l\'état',
     desc: 'Retrouvez un intérieur de véhicule comme neuf !',
     sum_sieges: 'Shampoing des sièges, cuirs et carpettes', sum_habitacle: 'Nettoyage complet, vitres + pare-brise, volant dégraissé',
     sum_finitions: 'Parfum longue durée',
@@ -1490,7 +1496,7 @@ var VEHICLE_PRICING_DEFAULTS = [
     det_habitacle: 'Nettoyage de l\'habitacle\nNettoyage des vitres + pare-brise\nDégraissage du volant',
     det_finitions: 'Parfum longue durée',
     price_citadine_domicile: '180' },
-  { title: 'Remise à neuf complète', badge: 'IDÉAL FINS DE LEASING', featured: 'no', base: 'Remise à neuf Intérieur', base_scope: 'all',
+  { title: 'Remise à neuf complète', badge: 'IDÉAL FINS DE LEASING', badge_color: 'rose', featured: 'no', base: 'Remise à neuf Intérieur', base_scope: 'all', ideal: 'une revente, une fin de leasing', duration: 'jusqu\'à ≈ 4 h',
     desc: 'La remise à neuf intérieur, plus le nettoyage extérieur complet.',
     sum_sieges: 'Shampoing des sièges, cuirs et carpettes', sum_habitacle: 'Nettoyage complet, vitres + pare-brise, volant dégraissé',
     sum_ext: 'Lavage complet, jantes, brillant pneus, plastiques ext., hydrophobe', sum_finitions: 'Parfum longue durée',
@@ -1529,17 +1535,21 @@ function addVehiclePriceItem(container, data) {
     '<div class="block-repeater-row__fields">'
     + '<label class="block-repeater-row__label">Titre<input type="text" data-rfield="title" value="' + esc(data.title || '') + '" placeholder="Ex : Intérieur & Extérieur"></label>'
     + '<label class="block-repeater-row__label">Étiquette <small style="font-weight:400;opacity:.6">(optionnel)</small><input type="text" data-rfield="badge" value="' + esc(data.badge || '') + '" placeholder="LE PLUS DEMANDÉ"></label>'
+    + '<label class="block-repeater-row__label">Couleur de l\'étiquette'
+    +   '<select data-rfield="badge_color"><option value="blue"' + (data.badge_color === 'rose' ? '' : ' selected') + '>Bleu</option><option value="rose"' + (data.badge_color === 'rose' ? ' selected' : '') + '>Rose</option></select></label>'
     + '<label class="block-repeater-row__label">Mise en avant'
-    +   '<select data-rfield="featured"><option value="no"' + (data.featured === 'yes' ? '' : ' selected') + '>Non</option><option value="yes"' + (data.featured === 'yes' ? ' selected' : '') + '>Oui (cadre marqué)</option></select></label>'
-    + '<label class="block-repeater-row__label">Description<textarea data-rfield="desc" rows="2">' + esc(data.desc || '') + '</textarea></label>'
-    + '<label class="block-repeater-row__label">Note en italique <small style="font-weight:400;opacity:.6">(optionnel)</small><input type="text" data-rfield="note" value="' + esc(data.note || '') + '" placeholder="Idéal pour les fins de leasing"></label>'
+    +   '<select data-rfield="featured"><option value="no"' + (data.featured === 'yes' ? '' : ' selected') + '>Non</option><option value="yes"' + (data.featured === 'yes' ? ' selected' : '') + '>Oui (ruban en haut avec l\'étiquette + bouton plein)</option></select></label>'
+    + '<label class="block-repeater-row__label">Idéal pour… <small style="font-weight:400;opacity:.6">(affiché sous le titre : « Idéal pour <b>…</b> »)</small><input type="text" data-rfield="ideal" value="' + esc(data.ideal || '') + '" placeholder="l\'entretien régulier"></label>'
+    + '<label class="block-repeater-row__label">Durée <small style="font-weight:400;opacity:.6">(pastille à côté du prix ; vide = masquée)</small><input type="text" data-rfield="duration" value="' + esc(data.duration || '') + '" placeholder="≈ 1 h 30"></label>'
+    + '<label class="block-repeater-row__label">Description <small style="font-weight:400;opacity:.6">(affichée seulement si « Idéal pour » est vide ; sert aussi au référencement)</small><textarea data-rfield="desc" rows="2">' + esc(data.desc || '') + '</textarea></label>'
+    + (data.note ? '<input type="hidden" data-rfield="note" value="' + esc(data.note) + '">' : '')
     + '<label class="block-repeater-row__label">Reprend le contenu d\'une autre formule <small style="font-weight:400;opacity:.6">(optionnel : la carte affichera « Tout de … plus : » et marquera ce qui s\'ajoute ; ne listez alors dans les zones que ce qui est EN PLUS)</small>'
     +   '<select data-rfield="base"><option value="">— Aucune —</option>' + (data.base ? '<option value="' + esc(data.base) + '" selected>' + esc(data.base) + '</option>' : '') + '</select></label>'
     + '<label class="block-repeater-row__label">Ce qui est repris de cette formule'
     +   '<select data-rfield="base_scope"><option value="all"' + (data.base_scope === 'interior' ? '' : ' selected') + '>Tout (intérieur et extérieur)</option><option value="interior"' + (data.base_scope === 'interior' ? ' selected' : '') + '>La partie intérieure seulement</option></select></label>'
     + zoneFields
-    + '<div class="block-repeater-row__label">Prix « à partir de »' + grid + '</div>'
-    + '<label class="block-repeater-row__label">Texte du bouton<input type="text" data-rfield="cta_text" value="' + esc(data.cta_text || '') + '" placeholder="Prenez RDV"></label>'
+    + '<div class="block-repeater-row__label">Prix exact (€) <small style="font-weight:400;opacity:.6">(vide = « Sur devis »)</small>' + grid + '</div>'
+    + '<label class="block-repeater-row__label">Texte du bouton<input type="text" data-rfield="cta_text" value="' + esc(data.cta_text || '') + '" placeholder="Prendre RDV"></label>'
     + '<label class="block-repeater-row__label">Lien du bouton <small style="font-weight:400;opacity:.6">(vide = lien de réservation)</small><input type="text" data-rfield="cta_url" value="' + esc(data.cta_url || '') + '" placeholder="/reserver"></label>'
     + '</div>'
     + '<button type="button" class="btn btn-danger btn-sm remove-repeater-row" title="Supprimer">×</button>';
