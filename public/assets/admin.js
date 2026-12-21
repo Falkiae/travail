@@ -671,6 +671,9 @@ function buildBlockForm(type, data) {
         fg('Corps', ta('body', data.desc || data.body, 'Description de la zone…', 3)) +
         bgField(data.bg || 'night') +
         fg('Carte illustrée', sel('show_map', [['1','Afficher la carte'],['0','Masquer la carte']], data.show_map || '1')) +
+        fg('Cadrage de la carte', sel('map_view', [['belgique','Toute la Belgique'],['zone','Zoom sur les communes affichées']], data.map_view || 'belgique')) +
+        fg('Légende des provinces', inp('legend_prov', data.legend_prov, 'Intervention à domicile dans toute la province')) +
+        fg('Légende des points', inp('legend_city', data.legend_city, 'Villes repères')) +
         fg('Provinces mises en avant sur la carte <small style="font-weight:400;opacity:.6">(séparées par des virgules : liege, namur, luxembourg, hainaut, brabant-wallon, bruxelles…)</small>', inp('provinces', data.provinces, 'liege, namur, luxembourg')) +
         visibilityField(data.visible) +
         '<div class="form-group"><label>Zones (pills) <small style="font-weight:400;opacity:.6">(les grandes villes et communes de la région sont placées automatiquement sur la carte ; latitude/longitude seulement pour une commune absente)</small></label><div class="block-repeater" data-repeater="pills"></div>'

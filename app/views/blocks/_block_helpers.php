@@ -556,6 +556,8 @@ if (!function_exists('knZoneNorm')) {
             'dinant' => array(50.261, 4.912, 0), 'ciney' => array(50.295, 5.100, 0), 'marche-en-famenne' => array(50.227, 5.344, 0), 'marche' => array(50.227, 5.344, 0),
             'durbuy' => array(50.352, 5.456, 0), 'hotton' => array(50.268, 5.446, 0), 'la-roche-en-ardenne' => array(50.183, 5.576, 0), 'bastogne' => array(50.003, 5.720, 0),
             'libramont' => array(49.920, 5.379, 0), 'neufchateau' => array(49.841, 5.435, 0), 'virton' => array(49.568, 5.533, 0), 'maastricht' => array(50.851, 5.691, 0),
+            'vielsalm' => array(50.284, 5.915, 0), 'eghezee' => array(50.591, 4.911, 0), 'dison' => array(50.610, 5.853, 0), 'welkenraedt' => array(50.660, 5.970, 0),
+            'la-calamine' => array(50.718, 6.011, 0), 'raeren' => array(50.673, 6.115, 0), 'profondeville' => array(50.376, 4.869, 0), 'hamoir' => array(50.427, 5.533, 0),
         );
     }
 }
