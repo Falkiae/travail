@@ -8,7 +8,7 @@ use App\Core\Auth;
 class BlockController extends BaseController
 {
     private $blockTypes = [
-        'hero', 'services', 'two-col', 'how', 'booking-steps', 'reviews', 'zone',
+        'hero', 'services', 'two-col', 'how', 'booking-steps', 'domicile-atelier', 'reviews', 'zone',
         'accordion', 'cta-final', 'heading', 'text', 'image',
         'cta', 'html', 'video', 'file', 'quote', 'domicile-vs-atelier', 'sofa-simulator',
         'prestation', 'blog-latest', 'vehicle-pricing', 'contact', 'terrace-calculator', 'fleet-calculator', 'plan-cards', 'price-table', 'car-advisor', 'price-nav', 'rug-simulator', 'rug-sizes',

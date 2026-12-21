@@ -88,6 +88,7 @@ const BLOCK_TYPES = {
   'two-col':   'Deux colonnes',
   'how':       'Comment ça marche',
   'booking-steps': 'Réservation en ligne (étapes + espace RDV)',
+  'domicile-atelier': 'Domicile ou atelier (services + atelier de Visé)',
   'reviews':   'Avis clients',
   'zone':      'Zone d\'intervention',
   'cta-final':    'CTA final',
@@ -575,13 +576,80 @@ function buildBlockForm(type, data) {
             { icon: 'clock', title: '2 minutes', sub: 'Sans compte à créer' },
             { icon: 'tag', title: 'Prix ferme', sub: 'Aucun supplément sur place' },
             { icon: 'card', title: 'Payez après', sub: 'Cash, QR code ou virement' },
-            { icon: 'home', title: 'Déplacement offert', sub: 'Liège, Visé et environs' }
+            { icon: 'home', title: 'Déplacement offert', sub: 'Aucun frais kilométrique' }
           ]
         };
         ['steps', 'space_feats', 'trust'].forEach(function (k) {
           var box = d.querySelector('[data-repeater="' + k + '"]');
           (Array.isArray(data[k]) && data[k].length ? data[k] : defs[k]).forEach(function (item) { addBsRow(box, k, item); });
           d.querySelector('[data-repeater-add="' + k + '"]').addEventListener('click', function () { addBsRow(box, k, {}); });
+        });
+      })();
+      break;
+
+    case 'domicile-atelier':
+      d.innerHTML =
+        '<p style="color:var(--color-muted);font-size:.85em;margin:0 0 .75rem">Tous les champs sont facultatifs : vide = texte de la maquette. Tapez « - » pour masquer un élément (sur-titre, étiquette, conseil, bouton, phrase téléphone…). Une ligne de service sans lien s\'affiche sans être cliquable.</p>' +
+        fg('Sur-titre', inp('eyebrow', data.eyebrow, 'À domicile ou en atelier')) +
+        fg('Titre H2', inp('h2', data.h2, 'On vient chez vous, ou vous venez à notre atelier de Visé')) +
+        fg('Introduction', ta('intro', data.intro, 'Même équipe, mêmes produits, même prix ferme…', 2)) +
+        bgField(data.bg || 'rose') +
+        visibilityField(data.visible)
+        + '<fieldset class="form-group" style="border:1px solid var(--adm-border,#e4decf);border-radius:10px;padding:.75rem 1rem">'
+        + '<legend style="padding:0 .35rem;font-weight:600">Carte « À domicile »</legend>'
+        + fg('Titre', inp('home_title', data.home_title, 'À domicile'))
+        + fg('Sous-titre', inp('home_sub', data.home_sub, 'Chez vous, au bureau ou sur le parking de votre entreprise'))
+        + '<div class="input-row" style="gap:.5rem">' + fg('Étiquette 1', inp('home_flag1', data.home_flag1, 'Déplacement offert')) + fg('Étiquette 2', inp('home_flag2', data.home_flag2, 'Nous apportons tout le matériel')) + '</div>'
+        + fg('Intitulé de la liste', inp('home_label', data.home_label, 'Ce que nous nettoyons chez vous'))
+        + '<div class="form-group"><label>Services à domicile</label><div class="block-repeater" data-repeater="home_services"></div>'
+        + '<button type="button" class="btn btn-secondary btn-sm block-repeater-add" data-repeater-add="home_services">+ Ajouter un service</button></div>'
+        + fg('Conseil', ta('home_tip', data.home_tip, 'Pour un véhicule, prévoyez simplement un accès à l\'eau…', 2))
+        + '<div class="input-row" style="gap:.5rem">' + fg('Texte du bouton', inp('home_cta_label', data.home_cta_label, 'Réserver à domicile')) + fg('Lien <small style="font-weight:400;opacity:.6">(vide = réservation)</small>', inp('home_cta_url', data.home_cta_url, '')) + '</div>'
+        + '</fieldset>'
+        + '<fieldset class="form-group" style="border:1px solid var(--adm-border,#e4decf);border-radius:10px;padding:.75rem 1rem">'
+        + '<legend style="padding:0 .35rem;font-weight:600">Carte « Atelier »</legend>'
+        + fg('Titre', inp('ws_title', data.ws_title, 'Atelier de Visé'))
+        + fg('Sous-titre', inp('ws_sub', data.ws_sub, 'Pour les traitements qui demandent notre équipement'))
+        + '<div class="input-row" style="gap:.5rem">' + fg('Étiquette 1', inp('ws_flag1', data.ws_flag1, 'Uniquement sur rendez-vous')) + fg('Étiquette 2', inp('ws_flag2', data.ws_flag2, 'Moins cher qu\'à domicile')) + '</div>'
+        + fg('Rue et numéro', inp('ws_street', data.ws_street, 'Rue des Cyclistes Frontières 24'))
+        + '<div class="input-row" style="gap:.5rem">' + fg('Code postal et ville', inp('ws_city', data.ws_city, '4600 Visé')) + fg('Région', inp('ws_region', data.ws_region, 'Province de Liège')) + '</div>'
+        + fg('Lien Itinéraire <small style="font-weight:400;opacity:.6">(vide = Google Maps calculé depuis l\'adresse)</small>', inp('ws_maps_url', data.ws_maps_url, ''))
+        + '<div class="input-row" style="gap:.5rem">' + fg('Nom sur le plan', inp('map_label', data.map_label, 'Atelier Keepnew')) + fg('Rivière sur le plan', inp('map_river', data.map_river, 'Meuse')) + '</div>'
+        + fg('Intitulé de la liste', inp('ws_label', data.ws_label, 'Ce que nous faisons à l\'atelier'))
+        + '<div class="form-group"><label>Services à l\'atelier</label><div class="block-repeater" data-repeater="ws_services"></div>'
+        + '<button type="button" class="btn btn-secondary btn-sm block-repeater-add" data-repeater-add="ws_services">+ Ajouter un service</button></div>'
+        + '<div class="form-group"><label>Atouts de l\'atelier <small style="font-weight:400;opacity:.6">(début en gras + suite)</small></label><div class="block-repeater" data-repeater="ws_perks"></div>'
+        + '<button type="button" class="btn btn-secondary btn-sm block-repeater-add" data-repeater-add="ws_perks">+ Ajouter un atout</button></div>'
+        + '<div class="input-row" style="gap:.5rem">' + fg('Texte du bouton', inp('ws_cta_label', data.ws_cta_label, 'Réserver à l\'atelier')) + fg('Lien <small style="font-weight:400;opacity:.6">(vide = réservation)</small>', inp('ws_cta_url', data.ws_cta_url, '')) + '</div>'
+        + '</fieldset>'
+        + fg('Phrase avant le téléphone', inp('phone_label', data.phone_label, 'Vous hésitez entre les deux ? Appelez-nous au'))
+        + '<div class="input-row" style="gap:.5rem">' + fg('Téléphone <small style="font-weight:400;opacity:.6">(vide = pied de page)</small>', inp('phone', data.phone, '')) + fg('Fin de phrase', inp('phone_after', data.phone_after, ', on vous conseille.')) + '</div>';
+      (function () {
+        var defs = {
+          home_services: [
+            { icon: 'sofa', title: 'Canapés & fauteuils', sub: 'Tissu, cuir, velours', badge: '', url: '' },
+            { icon: 'bed', title: 'Matelas', sub: 'Anti-acariens, taches', badge: '', url: '' },
+            { icon: 'car', title: 'Voitures', sub: 'Intérieur & extérieur', badge: '', url: '/nettoyage-voiture-interieur-exterieur' },
+            { icon: 'rug', title: 'Tapis', sub: 'Enlevé et ramené chez vous', badge: '', url: '/nettoyage-tapis' },
+            { icon: 'terrace', title: 'Terrasses', sub: 'Haute pression, anti-mousse', badge: 'Sur devis', url: '/nettoyage-terrasse' },
+            { icon: 'van', title: 'Camping-cars & caravanes', sub: 'Intérieur et extérieur', badge: 'Sur devis', url: '/nettoyage-camping-car-et-caravane' },
+            { icon: 'fleet', title: "Flottes d'entreprise", sub: 'Sur votre parking, abonnement', badge: 'Sur devis', url: '/offre-professionnelle-de-nettoyage-voiture-entreprises-independants' }
+          ],
+          ws_services: [
+            { icon: 'car', title: 'Voitures', sub: "Jusqu'à 25 € de moins", badge: '', url: '/nettoyage-voiture-interieur-exterieur' },
+            { icon: 'spark', title: 'Polissage & céramique', sub: 'Uniquement en atelier', badge: 'Sur devis', url: '/polissage-voiture-liege' },
+            { icon: 'van', title: 'Camping-cars & caravanes', sub: 'Intérieur et extérieur', badge: 'Sur devis', url: '/nettoyage-camping-car-et-caravane' },
+            { icon: 'rug', title: 'Tapis', sub: 'Vous le déposez et le reprenez', badge: '−20 €', url: '/nettoyage-tapis' }
+          ],
+          ws_perks: [
+            { icon: 'coffee', title: "Espace d'attente", text: 'pour travailler ou vous détendre pendant le nettoyage.' },
+            { icon: 'cal', title: "Pas d'accueil sans rendez-vous :", text: "réservez votre créneau en ligne, quelqu'un vous attend." }
+          ]
+        };
+        ['home_services', 'ws_services', 'ws_perks'].forEach(function (k) {
+          var box = d.querySelector('[data-repeater="' + k + '"]');
+          (Array.isArray(data[k]) ? data[k] : defs[k]).forEach(function (item) { addLxRow(box, k, item); });
+          d.querySelector('[data-repeater-add="' + k + '"]').addEventListener('click', function () { addLxRow(box, k, {}); });
         });
       })();
       break;
@@ -1285,6 +1353,31 @@ function addBsRow(container, kind, data) {
   container.appendChild(row);
 }
 
+var LX_ICONS = [['sofa','Canapé'],['bed','Matelas'],['car','Voiture'],['rug','Tapis'],['terrace','Terrasse'],['van','Camping-car'],['fleet','Flotte / pro'],['spark','Polissage'],['home','Maison'],['ws','Atelier'],['coffee','Café / attente'],['cal','Rendez-vous'],['tag','Prix'],['gift','Cadeau'],['drop','Eau'],['shield','Protection'],['clock','Horloge'],['phone','Téléphone'],['pin','Lieu'],['check','Coche']];
+function addLxRow(container, kind, data) {
+  data = data || {};
+  var iconSel = '<select data-rfield="icon" style="flex:none;width:auto">'
+    + LX_ICONS.map(function (o) { return '<option value="' + o[0] + '"' + ((data.icon || 'check') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('')
+    + '</select>';
+  var row = document.createElement('div');
+  row.className = 'block-repeater-row';
+  var h = '<div class="block-repeater-row__fields">';
+  if (kind === 'ws_perks') {
+    h += '<label class="block-repeater-row__label">Début (en gras)<input type="text" data-rfield="title" value="' + esc(data.title || '') + '" placeholder="Ex : Espace d\'attente"></label>'
+      + '<label class="block-repeater-row__label">Suite<input type="text" data-rfield="text" value="' + esc(data.text || '') + '" placeholder="pour travailler ou vous détendre…"></label>';
+  } else {
+    h += '<label class="block-repeater-row__label">Service<input type="text" data-rfield="title" value="' + esc(data.title || '') + '" placeholder="Ex : Matelas"></label>'
+      + '<label class="block-repeater-row__label">Précision<input type="text" data-rfield="sub" value="' + esc(data.sub || '') + '" placeholder="Une ligne courte"></label>'
+      + '<label class="block-repeater-row__label">Badge <small style="font-weight:400;opacity:.6">(optionnel)</small><input type="text" data-rfield="badge" value="' + esc(data.badge || '') + '" placeholder="Ex : Sur devis"></label>'
+      + '<label class="block-repeater-row__label">Lien <small style="font-weight:400;opacity:.6">(optionnel)</small><input type="text" data-rfield="url" value="' + esc(data.url || '') + '" placeholder="/nettoyage-tapis"></label>';
+  }
+  h += '<label class="block-repeater-row__label">Icône<div class="input-row">' + iconSel + '</div></label>'
+    + '</div><button type="button" class="btn btn-danger btn-sm remove-repeater-row" title="Supprimer">×</button>';
+  row.innerHTML = h;
+  row.querySelector('.remove-repeater-row').addEventListener('click', function () { row.remove(); });
+  container.appendChild(row);
+}
+
 function addHowStepItem(container, data) {
   data = data || {};
   var row = document.createElement('div');
@@ -1542,6 +1635,7 @@ function knSerializeForm(blockItem) {
     'services':     'items',
     'how':          ['steps','track_points'],
     'booking-steps': ['steps','space_feats','trust'],
+    'domicile-atelier': ['home_services','ws_services','ws_perks'],
     'zone':         'pills',
     'hero':         'pills',
     'pricing':      'items',

@@ -141,6 +141,24 @@ class StructuredData
             'sameAs'       => $sameAs,
         );
 
+        // Atelier (bloc « Domicile ou atelier ») : adresse, plan et établissement rattaché
+        if ($w = $this->workshop()) {
+            if (empty($node['address'])) $node['address'] = $w['address'];
+            if (empty($node['geo']) && !empty($w['geo'])) $node['geo'] = $w['geo'];
+            $node['hasMap'] = $w['map'];
+            $node['department'] = $this->clean(array(
+                '@type'     => 'LocalBusiness',
+                '@id'       => $this->base . '/#atelier',
+                'name'      => $w['name'],
+                'address'   => $w['address'],
+                'geo'       => $w['geo'],
+                'hasMap'    => $w['map'],
+                'telephone' => $phone,
+                'url'       => $this->base . '/',
+                'description' => $w['description'],
+            ));
+        }
+
         // Note Google (cache 24 h) : sur toutes les pages dès qu'elle est connue
         $rating = isset($this->reviews['rating']) ? $this->reviews['rating'] : null;
         $total  = isset($this->reviews['total']) ? $this->reviews['total'] : null;
@@ -203,6 +221,43 @@ class StructuredData
         }
         if (!$qs) return null;
         return array('@type' => 'FAQPage', '@id' => $this->url . '#faq', 'isPartOf' => array('@id' => $this->url . '#webpage'), 'mainEntity' => $qs);
+    }
+
+    // ── Atelier (bloc domicile-atelier) ─────────────────────────
+    /**
+     * Adresse de l'atelier tirée du premier bloc « Domicile ou atelier » visible.
+     * Les coordonnées GPS ne sont données que pour l'adresse par défaut (Visé).
+     */
+    private function workshop(): ?array
+    {
+        foreach ($this->blocks as $b) {
+            if (($b['type'] ?? '') !== 'domicile-atelier') continue;
+            $v = function ($k, $def) use ($b) {
+                $x = isset($b[$k]) ? trim((string) $b[$k]) : '';
+                return $x !== '' && $x !== '-' ? $x : $def;
+            };
+            $street = $v('ws_street', 'Rue des Cyclistes Frontières 24');
+            $city   = $v('ws_city', '4600 Visé');
+            $postal = ''; $locality = $city;
+            if (preg_match('/^(\d{4})\s+(.+)$/u', $city, $m)) { $postal = $m[1]; $locality = $m[2]; }
+            $isDefault = $street === 'Rue des Cyclistes Frontières 24' && $postal === '4600';
+            $title = $v('ws_title', 'Atelier de Visé');
+            return array(
+                'name'    => $this->siteName() . ' – ' . $this->text($title),
+                'address' => $this->clean(array(
+                    '@type'           => 'PostalAddress',
+                    'streetAddress'   => $street,
+                    'postalCode'      => $postal,
+                    'addressLocality' => $locality,
+                    'addressRegion'   => $v('ws_region', 'Province de Liège'),
+                    'addressCountry'  => 'BE',
+                )),
+                'geo'     => $isDefault ? array('@type' => 'GeoCoordinates', 'latitude' => 50.7375, 'longitude' => 5.699) : null,
+                'map'     => $v('ws_maps_url', 'https://www.google.com/maps/dir/?api=1&destination=' . rawurlencode($street . ', ' . $city)),
+                'description' => rtrim($this->text($v('ws_sub', 'Pour les traitements qui demandent notre équipement')), '. ') . '. ' . rtrim($this->text($v('ws_flag1', 'Uniquement sur rendez-vous')), '. ') . '.',
+            );
+        }
+        return null;
     }
 
     // ── Étapes de réservation (bloc booking-steps) ─────────────

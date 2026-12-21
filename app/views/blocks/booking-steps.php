@@ -66,7 +66,7 @@ $trust = $rows('trust', array(
   array('icon' => 'clock', 'title' => '2 minutes', 'sub' => 'Sans compte à créer'),
   array('icon' => 'tag', 'title' => 'Prix ferme', 'sub' => 'Aucun supplément sur place'),
   array('icon' => 'card', 'title' => 'Payez après', 'sub' => 'Cash, QR code ou virement'),
-  array('icon' => 'home', 'title' => 'Déplacement offert', 'sub' => 'Liège, Visé et environs'),
+  array('icon' => 'home', 'title' => 'Déplacement offert', 'sub' => 'Aucun frais kilométrique'),
 ), 'title');
 
 static $knBsCount = 0;
