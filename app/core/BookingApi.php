@@ -46,6 +46,17 @@ final class BookingApi
         return self::$cfg = array('url' => self::normalizeUrl($url), 'key' => $key, 'key_source' => $source);
     }
 
+    /**
+     * Adresse publique de la plateforme (« https://booking.keepnew.be »), pour charger le
+     * formulaire de réservation (widget.js) dans le navigateur. Aucune clé n'y figure.
+     */
+    public static function publicOrigin(\PDO $pdo): string
+    {
+        $url = self::config($pdo)['url'];
+        if ($url !== '' && preg_match('#^(https?://[^/\s]+)#i', $url, $m)) return $m[1];
+        return 'https://booking.keepnew.be';
+    }
+
     /** Réglages saisis mais pas encore enregistrés (bouton « Tester la liaison »). */
     public static function override(string $url, string $key): void
     {

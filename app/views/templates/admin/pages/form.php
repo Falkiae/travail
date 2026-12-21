@@ -151,7 +151,7 @@ $pe = function ($v) { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
           <div class="form-group">
             <label for="template">Mise en page</label>
             <select id="template" name="template">
-              <?php foreach (['page' => 'Page standard', 'service' => 'Page prestation', 'home' => "Page d'accueil", 'blog-list' => 'Liste des articles', 'portfolio' => 'Réalisations'] as $v => $l): ?>
+              <?php foreach (['page' => 'Page standard', 'service' => 'Page prestation', 'home' => "Page d'accueil", 'blog-list' => 'Liste des articles', 'portfolio' => 'Réalisations', 'reservation' => 'Réservation (plein écran, sans menu)'] as $v => $l): ?>
               <option value="<?= $pe($v) ?>" <?= $template === $v ? 'selected' : '' ?>><?= $pe($l) ?></option>
               <?php endforeach; ?>
             </select>

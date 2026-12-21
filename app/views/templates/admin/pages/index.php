@@ -1,5 +1,5 @@
 <?php
-$__tpl = array('home' => "Page d'accueil", 'page' => 'Page standard', 'blog-list' => 'Liste du blog', 'portfolio' => 'Réalisations');
+$__tpl = array('home' => "Page d'accueil", 'page' => 'Page standard', 'blog-list' => 'Liste du blog', 'portfolio' => 'Réalisations', 'reservation' => 'Réservation plein écran');
 $L = array(
     'kind' => 'pages', 'rows' => $pages, 'csrf' => $csrf_token,
     'title' => 'Pages', 'sub' => 'Toutes les pages de keepnew.be. Cliquez sur une page pour la modifier.',

@@ -46,7 +46,7 @@ class PageController extends BaseController
         $lang     = in_array(isset($_POST['lang']) ? $_POST['lang'] : 'fr', ['fr', 'nl']) ? $_POST['lang'] : 'fr';
         $slug     = $this->slugify(trim(isset($_POST['slug']) ? $_POST['slug'] : '') ?: $title);
         $slug     = $this->ensureUniqueSlug('pages', $slug, $lang);
-        $template = in_array(isset($_POST['template']) ? $_POST['template'] : 'page', ['home','page','service','blog-list','portfolio']) ? $_POST['template'] : 'page';
+        $template = in_array(isset($_POST['template']) ? $_POST['template'] : 'page', ['home','page','service','blog-list','portfolio','reservation']) ? $_POST['template'] : 'page';
         $status   = in_array(isset($_POST['status']) ? $_POST['status'] : 'draft', ['draft','published']) ? $_POST['status'] : 'draft';
         if (isset($_POST['publish'])) $status = 'published';
         $content  = isset($_POST['content']) ? $_POST['content'] : null;
@@ -108,7 +108,7 @@ class PageController extends BaseController
             $pdo->prepare("INSERT INTO kn_redirections (from_url, to_url) VALUES (?, ?) ON DUPLICATE KEY UPDATE to_url = ?")
                 ->execute(['/' . $page['slug'], '/' . $slug, '/' . $slug]);
         }
-        $template = in_array(isset($_POST['template']) ? $_POST['template'] : 'page', ['home','page','service','blog-list','portfolio']) ? $_POST['template'] : 'page';
+        $template = in_array(isset($_POST['template']) ? $_POST['template'] : 'page', ['home','page','service','blog-list','portfolio','reservation']) ? $_POST['template'] : 'page';
         $status   = in_array(isset($_POST['status']) ? $_POST['status'] : 'draft', ['draft','published']) ? $_POST['status'] : 'draft';
         if (isset($_POST['publish'])) $status = 'published';
         $content  = isset($_POST['content']) ? $_POST['content'] : null;

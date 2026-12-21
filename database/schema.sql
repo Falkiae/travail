@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS `kn_pages` (
   `translation_id` int DEFAULT NULL,
   `slug` varchar(255) NOT NULL,
   `title` varchar(255) NOT NULL,
-  `template` enum('home','page','blog-list','portfolio') NOT NULL DEFAULT 'page',
+  `template` varchar(30) NOT NULL DEFAULT 'page',
   `status` enum('draft','published') NOT NULL DEFAULT 'draft',
   `content` json DEFAULT NULL,
   `meta_title` varchar(70) DEFAULT NULL,

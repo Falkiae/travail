@@ -1,3 +1,7 @@
+<?php
+// Modèle « Réservation (plein écran) » : ni menu, ni pied de page, ni bouton collant.
+$__bare = isset($template) && $template === 'reservation';
+?>
 <?php require_once APP_PATH . '/views/blocks/_block_helpers.php'; ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -115,7 +119,7 @@
     <!-- End Google Tag Manager -->
     <?php endif; ?>
 </head>
-<body>
+<body<?php echo $__bare ? ' class="kn-body--booking"' : ''; ?>>
 
 <?php if (isset($gtm_id) && $gtm_id): ?>
 <!-- Google Tag Manager (noscript) -->
@@ -124,6 +128,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <!-- End Google Tag Manager (noscript) -->
 <?php endif; ?>
 
+<?php if (!$__bare): ?>
 <!-- ── Navigation ──────────────────────────────────────────── -->
 <?php
 // Trois variantes de logo possibles ; la version rose n'entre en jeu
@@ -365,6 +370,8 @@ $__tbText = function ($t) { return preg_replace('/\*\*(.+?)\*\*/u', '<b>$1</b>',
   <?php endif; ?>
 </div>
 
+<?php endif; /* !$__bare : navigation */ ?>
+
 <!-- ── Flash Messages ───────────────────────────────────────── -->
 <?php if (isset($_SESSION['flash']) && $_SESSION['flash']): ?>
     <?php foreach ($_SESSION['flash'] as $flash_type => $flash_msg): ?>
@@ -378,6 +385,7 @@ $__tbText = function ($t) { return preg_replace('/\*\*(.+?)\*\*/u', '<b>$1</b>',
 <!-- ── Page Content ─────────────────────────────────────────── -->
 <?php $this->content(); ?>
 
+<?php if (!$__bare): ?>
 <!-- ── Footer ───────────────────────────────────────────────── -->
 <?php
 $__fs            = knSettings();
@@ -460,6 +468,7 @@ $__fLegalItems = $__fLegal ? $__fLegal[0]['items'] : array(array('label' => 'Con
         </div>
     </div>
 </footer>
+<?php endif; /* !$__bare : pied de page */ ?>
 
 <?php if (!empty($cookie_banner_enabled)): ?>
 <div id="kn-cookie-banner" class="kn-cookie" role="dialog" aria-live="polite" aria-label="Consentement cookies" hidden>
@@ -500,6 +509,7 @@ $__fLegalItems = $__fLegal ? $__fLegal[0]['items'] : array(array('label' => 'Con
 </script>
 <?php endif; ?>
 
+<?php if (!$__bare): ?>
 <!-- ── CTA sticky (apparaît après N % de défilement, réglable) ─── -->
 <?php
 $__stickyEnabled  = !isset($sticky_cta_enabled) || $sticky_cta_enabled;
@@ -566,5 +576,6 @@ foreach (preg_split('/\R/', isset($sticky_cta_mobile_hide) ? (string) $sticky_ct
 <?php endif; ?>
 
 <script src="/public/assets/js/public.js<?php echo '?v=' . htmlspecialchars((string)(($__cvBase ?? '') . ($__jsMtime ?? ''))); ?>"></script>
+<?php endif; /* !$__bare : CTA collant + public.js */ ?>
 </body>
 </html>

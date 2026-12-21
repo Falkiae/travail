@@ -864,7 +864,7 @@ class FrontController extends BaseController
                     $blocks = $decoded;
                 }
             }
-            if ($page_row && isset($page_row['template']) && $page_row['template']) {
+            if ($page_row && isset($page_row['template']) && in_array($page_row['template'], array('home', 'page', 'service', 'blog-list', 'portfolio', 'reservation'), true)) {
                 $template = $page_row['template'];
             }
         } catch (\Exception $e) {
