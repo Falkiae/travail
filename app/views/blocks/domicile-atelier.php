@@ -81,7 +81,7 @@ $__bg = isset($block['bg']) ? $block['bg'] : 'rose'; $__dark = ($__bg === 'blue'
 $street = $bs('ws_street', 'Rue des Cyclistes Frontières 24');
 $city   = $bs('ws_city', '4600 Visé');
 $region = $bs('ws_region', 'Province de Liège');
-$maps   = $bs('ws_maps_url', 'https://www.google.com/maps/dir/?api=1&destination=' . rawurlencode($street . ', ' . $city));
+$maps   = $bs('ws_maps_url', 'https://www.google.com/maps/dir/?api=1&destination=' . rawurlencode('Keepnew, ' . $street . ', ' . $city . ', Belgique'));
 $fullAddr = $street . ', ' . $city;
 
 $phone = $bs('phone', isset($footer_phone) && $footer_phone !== '' ? $footer_phone : '+32 (0)4 55 13 84 19');

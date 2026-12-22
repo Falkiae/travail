@@ -631,7 +631,7 @@ function buildBlockForm(type, data) {
         + '<div class="input-row" style="gap:.5rem">' + fg('Étiquette 1', inp('ws_flag1', data.ws_flag1, 'Uniquement sur rendez-vous')) + fg('Étiquette 2', inp('ws_flag2', data.ws_flag2, 'Moins cher qu\'à domicile')) + '</div>'
         + fg('Rue et numéro', inp('ws_street', data.ws_street, 'Rue des Cyclistes Frontières 24'))
         + '<div class="input-row" style="gap:.5rem">' + fg('Code postal et ville', inp('ws_city', data.ws_city, '4600 Visé')) + fg('Région', inp('ws_region', data.ws_region, 'Province de Liège')) + '</div>'
-        + fg('Lien Itinéraire <small style="font-weight:400;opacity:.6">(vide = Google Maps calculé depuis l\'adresse)</small>', inp('ws_maps_url', data.ws_maps_url, ''))
+        + fg('Lien Itinéraire <small style="font-weight:400;opacity:.6">(vide = Google Maps vers « Keepnew » à cette adresse ; pour un lien exact, collez le lien « Partager » de Google Maps)</small>', inp('ws_maps_url', data.ws_maps_url, ''))
         + '<div class="input-row" style="gap:.5rem">' + fg('Nom sur le plan', inp('map_label', data.map_label, 'Atelier Keepnew')) + fg('Rivière sur le plan', inp('map_river', data.map_river, 'Meuse')) + '</div>'
         + fg('Intitulé de la liste', inp('ws_label', data.ws_label, 'Ce que nous faisons à l\'atelier'))
         + '<div class="form-group"><label>Services à l\'atelier</label><div class="block-repeater" data-repeater="ws_services"></div>'

@@ -253,7 +253,7 @@ class StructuredData
                     'addressCountry'  => 'BE',
                 )),
                 'geo'     => $isDefault ? array('@type' => 'GeoCoordinates', 'latitude' => 50.7375, 'longitude' => 5.699) : null,
-                'map'     => $v('ws_maps_url', 'https://www.google.com/maps/dir/?api=1&destination=' . rawurlencode($street . ', ' . $city)),
+                'map'     => $v('ws_maps_url', 'https://www.google.com/maps/dir/?api=1&destination=' . rawurlencode('Keepnew, ' . $street . ', ' . $city . ', Belgique')),
                 'description' => rtrim($this->text($v('ws_sub', 'Pour les traitements qui demandent notre équipement')), '. ') . '. ' . rtrim($this->text($v('ws_flag1', 'Uniquement sur rendez-vous')), '. ') . '.',
             );
         }
