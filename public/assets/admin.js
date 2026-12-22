@@ -108,6 +108,7 @@ const BLOCK_TYPES = {
   'price-table':         'Tableau de tarifs',
   'car-advisor':         'Simulateur auto (conseil & prix)',
   'price-nav':           'Navigation tarifs (sommaire)',
+  'price-finder':        'Grille de tarifs complète (recherche + fiches)',
   'rug-simulator':       'Simulateur tapis (prix & enlèvement)',
   'rug-sizes':           'Tapis : prix des tailles courantes',
 };
@@ -1096,6 +1097,30 @@ function buildBlockForm(type, data) {
       d.querySelector('[data-repeater-add="items"]').addEventListener('click', function() { addRepeaterRow(d.querySelector('[data-repeater="items"]'), 'items', pnF, pnL, {}); });
       break;
 
+    case 'price-finder':
+      d.innerHTML =
+        '<p style="color:var(--color-muted);font-size:.85em;margin:0 0 .75rem">Un seul bloc pour toute la page Tarifs : en-tête, recherche, barre de catégories et une fiche par service. Champ vide = texte par défaut ; « - » masque l\'élément.</p>' +
+        fg('Sur-titre', inp('eyebrow', data.eyebrow, 'Tarifs')) +
+        fg('Titre de la page (H1)', inp('h1', data.h1, 'Nos tarifs')) +
+        fg('Introduction', ta('intro', data.intro, 'Tous nos prix au même endroit, TVA comprise…', 2)) +
+        fg('Pastilles <small style="font-weight:400;opacity:.6">(une par ligne ; la note Google se met à jour seule)</small>', ta('pills_text', data.pills_text, 'Paiement après la prestation\nDéplacement offert\n4,9/5 sur Google', 3)) +
+        '<div class="input-row" style="gap:.5rem">' + fg('Recherche : intitulé', inp('search_label', data.search_label, 'Trouver un prix')) + fg('Recherche : exemple dans le champ', inp('search_placeholder', data.search_placeholder, 'Ex. canapé 4 places, SUV, tapis…')) + '</div>' +
+        fg('Suggestions <small style="font-weight:400;opacity:.6">(séparées par des virgules)</small>', inp('suggestions', data.suggestions, 'canapé, SUV, tapis, céramique')) +
+        '<div class="input-row" style="gap:.5rem">' + fg('Bandeau remise : pastille', inp('promo_badge', data.promo_badge, '−10 %')) + fg('Bandeau remise : texte <small style="font-weight:400;opacity:.6">(**gras**)</small>', inp('promo_text', data.promo_text, '**Plusieurs prestations ?** −10 % sur chaque prestation supplémentaire, dès la 2ᵉ…')) + '</div>' +
+        '<div class="input-row" style="gap:.5rem">' + fg('Aucun résultat : titre', inp('empty_title', data.empty_title, 'Pas de prix pour')) + fg('Aucun résultat : texte', inp('empty_text', data.empty_text, 'Dites-nous ce que vous souhaitez nettoyer : on vous répond avec un prix ferme.')) + '</div>' +
+        '<div class="input-row" style="gap:.5rem">' + fg('Aucun résultat : bouton', inp('empty_cta_label', data.empty_cta_label, 'Demander un devis')) + fg('Lien du bouton', inp('empty_cta_url', data.empty_cta_url, '/contact')) + fg('Téléphone <small style="font-weight:400;opacity:.6">(vide = pied de page)</small>', inp('phone', data.phone, '')) + '</div>' +
+        bgField(data.bg || 'cream') +
+        visibilityField(data.visible) +
+        '<div class="form-group"><label>Fiches de prix <small style="font-weight:400;opacity:.6">(une par service, dans l\'ordre de la barre de catégories)</small></label>'
+        + (Array.isArray(data.sections) && data.sections.length ? '' : '<p style="font-size:.85em;opacity:.75;margin:.2rem 0 .5rem">Aucune fiche enregistrée : la grille de départ du site s\'affiche. Ajoutez des fiches pour la remplacer.</p>')
+        + '<div class="block-repeater" data-repeater="sections"></div>'
+        + '<button type="button" class="btn btn-secondary btn-sm block-repeater-add" data-repeater-add="sections">+ Ajouter une fiche</button></div>';
+      (data.sections || []).forEach(function(item) { addPriceFinderSection(d.querySelector('[data-repeater="sections"]'), item); });
+      d.querySelector('[data-repeater-add="sections"]').addEventListener('click', function() {
+        addPriceFinderSection(d.querySelector('[data-repeater="sections"]'), { kind: 'list' }, true);
+      });
+      break;
+
     case 'pricing':
       d.innerHTML =
         fg('Eyebrow <small style="font-weight:400;opacity:.6">(HTML autorisé)</small>', ta('eyebrow', data.eyebrow, 'NOS TARIFS', 1)) +
@@ -1601,6 +1626,42 @@ function addPricingItem(container, data) {
   container.appendChild(row);
 }
 
+/* Fiche du bloc « Grille de tarifs complète » (price-finder) */
+function addPriceFinderSection(container, data, open) {
+  data = data || {};
+  var row = document.createElement('details');
+  row.className = 'block-repeater-row';
+  row.style.cssText = 'display:block;border:1px solid var(--adm-border,#e4decf);border-radius:10px;padding:.5rem .75rem;margin:.5rem 0';
+  if (open) row.open = true;
+  function f(name, label, ph) { return '<label class="block-repeater-row__label">' + label + '<input type="text" data-rfield="' + name + '" value="' + esc(data[name] || '') + '" placeholder="' + esc(ph || '') + '"></label>'; }
+  function t(name, label, ph, rows) { return '<label class="block-repeater-row__label" style="grid-column:1/-1">' + label + '<textarea data-rfield="' + name + '" rows="' + (rows || 4) + '" placeholder="' + esc(ph || '') + '" style="font-family:ui-monospace,monospace;font-size:.85em">' + esc(data[name] || '') + '</textarea></label>'; }
+  var kind = data.kind || 'list';
+  var kinds = [['list', 'Liste de prix'], ['table', 'Tableau par véhicule (une colonne par type)'], ['tapis', 'Tapis : tailles et minimums repris du simulateur']];
+  row.innerHTML =
+    '<summary style="cursor:pointer;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:.5rem"><span data-pf-title>' + esc(data.title || 'Nouvelle fiche') + '</span>'
+    + '<button type="button" class="btn btn-danger btn-sm remove-repeater-row" title="Supprimer cette fiche">×</button></summary>'
+    + '<div class="block-repeater-row__fields" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.5rem;margin-top:.6rem">'
+    + f('title', 'Titre (H2)', 'Canapé') + f('chip', 'Nom court dans la barre', 'Canapé') + f('from', 'Prix « dès » dans la barre', 'dès 90 €')
+    + f('anchor', 'Ancre (lien #…)', 'canape')
+    + '<label class="block-repeater-row__label">Icône<span class="input-row icon-field"><input type="text" list="kn-icon-list" data-rfield="icon" placeholder="canape, voiture…" value="' + esc(data.icon || '') + '" style="flex:1;min-width:0"><button type="button" class="btn btn-secondary btn-sm icon-pick-btn">Choisir</button><span class="icon-field__preview"></span></span></label>'
+    + f('tags', 'Étiquettes (séparées par des virgules)', 'À domicile, ≈ 1 h 30')
+    + t('text', 'Texte court', '', 2)
+    + f('cta_label', 'Bouton : texte', 'Réserver') + f('cta_url', 'Bouton : lien (vide = réservation)', '') + f('more_label', 'Lien secondaire : texte', 'Tout savoir…') + f('more_url', 'Lien secondaire : adresse', '/…')
+    + f('keywords', 'Mots pour la recherche', 'canapé sofa divan fauteuil')
+    + '<label class="block-repeater-row__label">Type de prix<select data-rfield="kind">' + kinds.map(function(k) { return '<option value="' + k[0] + '"' + (k[0] === kind ? ' selected' : '') + '>' + k[1] + '</option>'; }).join('') + '</select></label>'
+    + f('columns', 'Tableau : colonnes (séparées par |)', 'Citadine | Berline / Break | SUV / 4x4 | Utilitaire') + f('first_col', 'Tableau : titre 1re colonne', 'Formule')
+    + t('rows', 'Lignes de prix, une par ligne : « Libellé | prix » ou « Libellé | précision | prix ». Tableau : un prix par colonne. Badge : « Libellé [LE PLUS DEMANDÉ] ». Tapis : lignes ajoutées après les tailles du simulateur.', 'Canapé 2 à 3 places | 110', 6)
+    + f('switch_1', 'Bouton à 2 choix : 1er choix (facultatif)', 'Chez vous') + f('switch_2', 'Bouton à 2 choix : 2e choix', 'Atelier de Visé') + f('hint', 'Petite mention à côté', 'Prix TVA comprise')
+    + t('rows_2', 'Prix du 2e choix : mêmes lignes, dans le même ordre', '', 4)
+    + f('option_title', 'Option : titre', 'Option ozone') + f('option_text', 'Option : texte', 'supprime les odeurs tenaces') + f('option_price', 'Option : prix', '+ 60 €')
+    + t('note', 'Mention sous les prix', '', 2)
+    + '</div>';
+  row.querySelector('.remove-repeater-row').addEventListener('click', function(ev) { ev.preventDefault(); if (confirm('Supprimer cette fiche de prix ?')) row.remove(); });
+  var ti = row.querySelector('[data-rfield="title"]');
+  ti.addEventListener('input', function() { row.querySelector('[data-pf-title]').textContent = ti.value || 'Nouvelle fiche'; });
+  container.appendChild(row);
+}
+
 function addHeroPill(container, data) {
   data = data || {};
   var styleOptions = [['white','⬜ Blanc'],['night','⬛ Sombre'],['blue','🔵 Bleu'],['cream','🟤 Cream'],['rose','🌸 Rose poudré']];
@@ -1709,6 +1770,7 @@ function knSerializeForm(blockItem) {
     'plan-cards':   'plans',
     'price-table':  'cards',
     'price-nav':    'items',
+    'price-finder': 'sections',
     'before-after': 'items',
     'logos':        'items',
     'prestation':   ['items','metas'],

@@ -325,6 +325,42 @@ class StructuredData
         $out = array(); $n = 0;
         foreach ($this->blocks as $b) {
             $type = $b['type'] ?? '';
+            if ($type === 'price-finder') {
+                // Une fiche = un service, chaque ligne de prix = une offre (2e choix compris : atelier, céramique…)
+                require_once APP_PATH . '/views/blocks/_price_finder.php';
+                foreach (knPfData($b)['sections'] as $sec) {
+                    $offers = array();
+                    $ht = (bool) preg_match('/\bHT(VA)?\b/u', implode(' ', $sec['tags']));
+                    foreach ($sec['rows'] as $r) {
+                        $variants = array(array('', $r['prices']));
+                        if ($sec['has_alt'] && $sec['switch'][1] !== '' && $r['alt']) $variants[] = array($sec['switch'][1], $r['alt']);
+                        foreach ($variants as $vi => $v) {
+                            foreach ($v[1] as $ci => $p) {
+                                $pt = knPfPriceText((string) $p);
+                                if (strpos($pt, '−') === 0 || strpos($pt, '+') === 0 || strpos($pt, '-') === 0) continue;
+                                $label = $r['label'] . ($sec['columns'] ? ' — ' . ($sec['columns'][$ci] ?? '') : '') . ($r['detail'] !== '' && !$sec['columns'] && $sec['kind'] !== 'list' ? ' (' . $r['detail'] . ')' : '') . ($vi > 0 ? ' — ' . $v[0] : ($sec['has_alt'] && $sec['switch'][0] !== '' ? ' — ' . $sec['switch'][0] : ''));
+                                $of = $this->offer($label, knPfValue($pt), (bool) preg_match('/\b(dès|à partir)\b/iu', $pt));
+                                if ($of && preg_match('~/\s*m(²|2)~u', $pt)) $of['priceSpecification']['unitText'] = 'm²';
+                                if ($of) { $of['priceSpecification']['valueAddedTaxIncluded'] = !$ht; $of['url'] = $this->url . '#' . $sec['anchor']; $offers[] = $of; }
+                            }
+                        }
+                    }
+                    if (!$offers) continue;
+                    $n++;
+                    $out[] = $this->clean(array(
+                        '@type'           => 'Service',
+                        '@id'             => $this->url . '#service-' . $n,
+                        'name'            => $sec['title'],
+                        'serviceType'     => $sec['title'],
+                        'description'     => $this->text($sec['text']),
+                        'provider'        => array('@id' => $this->base . '/#business'),
+                        'areaServed'      => $area ?: $this->list($this->get('business_area_served')),
+                        'url'             => $this->url . '#' . $sec['anchor'],
+                        'hasOfferCatalog' => array('@type' => 'OfferCatalog', 'name' => $sec['title'], 'itemListElement' => $offers),
+                    ));
+                }
+                continue;
+            }
             $offers = array(); $name = ''; $desc = ''; $unit = null; $vat = null;
             switch ($type) {
                 case 'pricing':

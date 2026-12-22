@@ -45,6 +45,7 @@
     ['plan-cards', 'prix', 'Cartes d\'abonnement', '2 à 4 formules côte à côte'],
     ['vehicle-pricing', 'prix', 'Tarifs véhicules', 'Le prix change selon le véhicule choisi'],
     ['price-nav', 'prix', 'Sommaire des tarifs', 'Liens vers chaque grille de la page'],
+    ['price-finder', 'prix', 'Grille de tarifs complète', 'Recherche de prix, barre de catégories et une fiche par service'],
     ['car-advisor', 'prix', 'Simulateur auto', 'Conseil et prix en quelques questions'],
     ['rug-simulator', 'prix', 'Simulateur tapis', 'Tailles, prix, créneaux'],
     ['rug-sizes', 'prix', 'Tapis : tailles courantes', 'Prix des formats les plus fréquents'],
