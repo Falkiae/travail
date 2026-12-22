@@ -54,7 +54,7 @@ function knRugDefaultConfig(): array
             'zone_out'   => "Nous ne passons pas encore à cette adresse : l'enlèvement à domicile est pour le moment réservé à la province de Liège. Vous pouvez déposer votre tapis à notre atelier.",
             'dropoff_label' => "Je dépose et je reprends mon tapis à l'atelier",
             'dropoff_info'  => "Atelier Keepnew, Rue des Cyclistes Frontières 24, 4600 Visé",
-            'dropoff_maps'  => 'https://www.google.com/maps/search/?api=1&query=Keepnew%2C+Rue+des+Cyclistes+Fronti%C3%A8res+24%2C+4600+Vis%C3%A9',
+            'dropoff_maps'  => 'https://maps.app.goo.gl/cbx4Z6Kn8rx6vNkr7',
             'cta'        => "Demander l'enlèvement de mon tapis",
             'success'    => "Merci ! Votre demande d'enlèvement est bien reçue. Nous vous contactons rapidement pour confirmer le passage.",
             // E-mail de confirmation envoyé au client

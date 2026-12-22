@@ -81,7 +81,11 @@ $__bg = isset($block['bg']) ? $block['bg'] : 'rose'; $__dark = ($__bg === 'blue'
 $street = $bs('ws_street', 'Rue des Cyclistes Frontières 24');
 $city   = $bs('ws_city', '4600 Visé');
 $region = $bs('ws_region', 'Province de Liège');
-$maps   = $bs('ws_maps_url', 'https://www.google.com/maps/dir/?api=1&destination=' . rawurlencode('Keepnew, ' . $street . ', ' . $city . ', Belgique'));
+$maps   = $bs('ws_maps_url', 'https://maps.app.goo.gl/cbx4Z6Kn8rx6vNkr7');
+// Carte Google intégrée : lien « Intégrer une carte » collé dans l'admin (src ou code iframe), sinon recherche « Keepnew + adresse »
+$embed  = $bs('ws_map_embed', '');
+if ($embed !== '' && preg_match('~src=["\']([^"\']+)~', $embed, $__m)) $embed = html_entity_decode($__m[1]);
+if ($embed === '' || !preg_match('~^https://www\.google\.com/maps/~', $embed)) $embed = 'https://www.google.com/maps?q=' . rawurlencode('Keepnew, ' . $street . ', ' . $city . ', Belgique') . '&z=15&output=embed';
 $fullAddr = $street . ', ' . $city;
 
 $phone = $bs('phone', isset($footer_phone) && $footer_phone !== '' ? $footer_phone : '+32 (0)4 55 13 84 19');
@@ -165,8 +169,8 @@ $footEnd = $bs('phone_after', ', on vous conseille.');
         <?php endif; ?>
 
         <div class="kn-lx__place">
-          <div class="kn-lx__map" role="img" aria-label="<?php echo $e('Plan indicatif : ' . $bs('map_label', 'Atelier Keepnew') . ', ' . $city); ?>">
-            <svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true" focusable="false">
+          <div class="kn-lx__map" data-kn-mapbox>
+            <svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" fill="none" role="img" aria-label="<?php echo $e('Plan indicatif : ' . $bs('map_label', 'Atelier Keepnew') . ', ' . $city); ?>" focusable="false">
               <rect width="320" height="200" fill="#EEF0E6"/>
               <path d="M215 -10 C 200 40, 240 80, 222 120 S 200 180, 228 215" stroke="#C9DAEA" stroke-width="22"/>
               <path d="M-10 70 L 330 52" stroke="#fff" stroke-width="10"/>
@@ -179,7 +183,7 @@ $footEnd = $bs('phone_after', ', on vous conseille.');
               <g transform="translate(118 64)"><path d="M14 40s-14-12-14-24a14 14 0 0128 0c0 12-14 24-14 24z" fill="#24355C"/><circle cx="14" cy="15" r="5.5" fill="#EFC6CB"/></g>
               <rect x="62" y="114" width="112" height="24" rx="12" fill="#fff" stroke="#E4DECF"/><text x="118" y="130" text-anchor="middle" font-family="Jost, sans-serif" font-size="12" font-weight="600" fill="#24355C"><?php echo $e($bs('map_label', 'Atelier Keepnew')); ?></text>
             </svg>
-            <small>Plan indicatif</small>
+            <button type="button" class="kn-lx__mapbtn" data-kn-map="<?php echo $e($embed); ?>"><?php echo knLxIcon('pin', 15, 2); ?>Afficher la carte Google</button>
           </div>
           <div class="kn-lx__addr">
             <address><?php echo $e($street); ?><span><?php echo $e($city . ($on($region) ? ' · ' . $region : '')); ?></span></address>
@@ -229,5 +233,24 @@ document.addEventListener('click', function (ev) {
   };
   if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(txt).then(done, legacy); } else { legacy(); }
 });
+// Vraie carte Google : chargée seulement si les cookies sont acceptés ou si le visiteur clique sur « Afficher la carte Google »
+(function () {
+  function load(btn) {
+    var box = btn.closest('[data-kn-mapbox]'); if (!box || box.dataset.knMapOn) return;
+    box.dataset.knMapOn = '1';
+    var f = document.createElement('iframe');
+    f.src = btn.getAttribute('data-kn-map'); f.title = 'Carte Google Maps : atelier Keepnew'; f.loading = 'lazy';
+    f.referrerPolicy = 'no-referrer-when-downgrade'; f.setAttribute('allowfullscreen', '');
+    box.classList.add('is-live');
+    box.appendChild(f);
+  }
+  function loadAll() { document.querySelectorAll('[data-kn-map]').forEach(load); }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest ? ev.target.closest('[data-kn-map]') : null; if (b) { load(b); return; }
+    if (ev.target.closest && ev.target.closest('[data-kn-cookie="accept"]')) loadAll();
+  });
+  var ok = null; try { ok = localStorage.getItem('kn_consent'); } catch (e) {}
+  if (ok === 'granted') loadAll();
+})();
 </script>
 <?php endif; ?>
