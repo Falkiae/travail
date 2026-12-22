@@ -50,7 +50,14 @@ $pnTitle = isset($block['title']) && trim((string) $block['title']) !== '' ? (st
   if (!root || !bar || bar.dataset.init) return; bar.dataset.init = '1';
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var nav = document.querySelector('.kn-nav');
-  function navH() { return nav ? nav.getBoundingClientRect().bottom : 0; }
+  // Bas du menu une fois arrivé (le menu glisse quand il se cache ou revient).
+  function navH() {
+    if (!nav) return 0;
+    if (nav.classList.contains('kn-nav--hidden')) return 0;
+    var ty = 0;
+    try { var tf = getComputedStyle(nav).transform; if (tf && tf !== 'none') ty = new DOMMatrixReadOnly(tf).m42; } catch (e) {}
+    return nav.getBoundingClientRect().bottom - ty;
+  }
   var links = [].slice.call(bar.querySelectorAll('[data-pnav-link]'));
   function go(e) {
     var id = this.getAttribute('href').slice(1), t = document.getElementById(id);
@@ -82,6 +89,7 @@ $pnTitle = isset($block['title']) && trim((string) $block['title']) !== '' ? (st
   }
   window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
   window.addEventListener('resize', update);
+  window.addEventListener('kn:nav', update);
   update();
 })();
 </script>

@@ -142,18 +142,26 @@ $btn = function ($label, $url, $extra = '') use ($e, $booking) {
   var chips = [].slice.call(root.querySelectorAll('[data-kpf-chip]'));
   var q = root.querySelector('[data-kpf-q]'), field = root.querySelector('[data-kpf-field]');
   var res = root.querySelector('[data-kpf-result]'), empty = root.querySelector('[data-kpf-empty]'), promo = root.querySelector('[data-kpf-promo]');
-  function navBottom() { return nav ? Math.max(0, nav.getBoundingClientRect().bottom) : 0; }
+  // Bas du menu une fois arrivé : 0 quand il est caché (il se cache en descendant).
+  function navBottom() {
+    if (!nav || nav.classList.contains('kn-nav--hidden')) return 0;
+    var ty = 0;
+    try { var tf = getComputedStyle(nav).transform; if (tf && tf !== 'none') ty = new DOMMatrixReadOnly(tf).m42; } catch (e) {}
+    return Math.max(0, nav.getBoundingClientRect().bottom - ty);
+  }
   function offset() { return navBottom() + bar.offsetHeight + 14; }
-  function stuckOffset() { return (nav ? nav.offsetHeight : 0) + bar.offsetHeight + 14; } // une fois la page défilée, le bandeau du haut a disparu
+  // En descendant, le menu se cache ; en remontant, il revient (le bandeau du haut, lui, a disparu).
+  function stuckOffset(down) { return (down || !nav ? 0 : nav.offsetHeight) + bar.offsetHeight + 14; }
   function place() { bar.style.top = navBottom() + 'px'; root.style.setProperty('--kpf-offset', offset() + 'px'); }
   function goTo(el) {
-    var y = el.getBoundingClientRect().top + window.scrollY - stuckOffset();
+    var down = el.getBoundingClientRect().top > offset();
+    var y = el.getBoundingClientRect().top + window.scrollY - stuckOffset(down);
     window.scrollTo({ top: Math.max(0, y), behavior: reduce ? 'auto' : 'smooth' });
     // le bandeau du haut se replie pendant le défilement : petit recalage à l'arrivée
     var fixed = false;
     function fix() {
       if (fixed) return; fixed = true;
-      var d = el.getBoundingClientRect().top - stuckOffset();
+      var d = el.getBoundingClientRect().top - (navBottom() + bar.offsetHeight + 14);
       if (Math.abs(d) > 4) window.scrollBy({ top: d, behavior: reduce ? 'auto' : 'smooth' });
     }
     if ('onscrollend' in window) window.addEventListener('scrollend', fix, { once: true });
@@ -243,6 +251,7 @@ $btn = function ($label, $url, $extra = '') use ($e, $booking) {
   var ticking = false;
   window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(function () { ticking = false; place(); spy(); }); } }, { passive: true });
   window.addEventListener('resize', place);
+  window.addEventListener('kn:nav', place);
   place(); spy();
   if (location.hash) { var t = document.getElementById(location.hash.slice(1)); if (t && root.contains(t)) setTimeout(function () { goTo(t); }, 60); }
 })();

@@ -97,12 +97,48 @@
     onScroll();
   }
 
+  /* ── Menu masqué en descendant, réaffiché en remontant ────── */
+  function initNavAutoHide() {
+    var nav = document.querySelector('.kn-nav');
+    if (!nav) return;
+    var mobile = document.querySelector('.kn-nav__mobile');
+    var lastY = Math.max(0, window.scrollY || 0), hidden = false, queued = false;
+    function set(h) {
+      if (h === hidden) return;
+      hidden = h;
+      nav.classList.toggle('kn-nav--hidden', h);
+      // La barre des tarifs (et tout autre élément calé sous le menu) suit.
+      try { window.dispatchEvent(new CustomEvent('kn:nav', { detail: { hidden: h } })); } catch (e) {}
+    }
+    function upd() {
+      queued = false;
+      var max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      // Rebond iOS (haut ou bas de page) : position bornée, pas de faux mouvement.
+      var y = Math.min(max, Math.max(0, window.scrollY || 0));
+      var dy = y - lastY;
+      var keep = (mobile && mobile.classList.contains('is-open')) ||
+        !!nav.querySelector(':focus-visible') ||
+        nav.querySelector('.kn-nav__has-mega.is-open, .kn-nav__has-drop.is-open, .kn-nav__has-mega:hover, .kn-nav__has-drop:hover');
+      if (y <= nav.offsetHeight + 40 || keep) { set(false); lastY = y; return; }
+      if (Math.abs(dy) < 6) return; // petits tremblements du doigt ignorés
+      set(dy > 0);
+      lastY = y;
+    }
+    window.addEventListener('scroll', function () { if (!queued) { queued = true; window.requestAnimationFrame(upd); } }, { passive: true });
+    // Retour au clavier dans le menu : il réapparaît.
+    nav.addEventListener('focusin', function (e) {
+      try { if (e.target.matches(':focus-visible')) set(false); } catch (err) {}
+    });
+    window.KN_navHidden = function () { return hidden; };
+  }
+
   /* ── Init ──────────────────────────────────────────────────── */
   document.addEventListener('DOMContentLoaded', function () {
     initFaq();
     initSmoothScroll();
     initMobileNav();
     initNavScroll();
+    initNavAutoHide();
   });
 }());
 
