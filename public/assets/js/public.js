@@ -55,10 +55,30 @@
     var mobile = document.querySelector('.kn-nav__mobile');
     if (!toggle || !mobile) return;
 
+    var nav = toggle.closest('.kn-nav');
+    function place() {
+      if (!nav) return;
+      var bottom = Math.max(0, Math.round(nav.getBoundingClientRect().bottom));
+      document.documentElement.style.setProperty('--kn-mnav-top', bottom + 'px');
+    }
+    function close() {
+      mobile.classList.remove('is-open');
+      toggle.setAttribute('aria-expanded', 'false');
+    }
+
     toggle.addEventListener('click', function () {
+      place();
       mobile.classList.toggle('is-open');
       var expanded = mobile.classList.contains('is-open');
       toggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    });
+    // Le menu suit la barre si elle bouge (barre du haut qui disparaît au défilement)
+    window.addEventListener('scroll', function () { if (mobile.classList.contains('is-open')) place(); }, { passive: true });
+    window.addEventListener('resize', place);
+    // Un lien d'ancre (#canape…) ferme le menu
+    mobile.addEventListener('click', function (e) {
+      var a = e.target.closest ? e.target.closest('a') : null;
+      if (a && (a.getAttribute('href') || '').indexOf('#') !== -1) close();
     });
   }
 

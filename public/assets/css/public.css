@@ -225,6 +225,20 @@
   max-height: calc(100vh - 91px);
   overflow-y: auto;
 }
+/* Menu mobile ouvert : toujours fixé juste sous la barre de menu, même après
+   avoir défilé (le JS donne la position exacte dans --kn-mnav-top). */
+.kn-nav ~ .kn-nav__mobile.is-open {
+  position: fixed;
+  top: var(--kn-mnav-top, 91px);
+  left: 0;
+  right: 0;
+  z-index: 999;
+  max-height: calc(100vh - var(--kn-mnav-top, 91px));
+  max-height: calc(100dvh - var(--kn-mnav-top, 91px));
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
 
 @media (max-width: 767px) {
   .kn-mega-overlay { display: none !important; }

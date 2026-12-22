@@ -85,11 +85,15 @@
 
 html {
   scroll-behavior: smooth;
+  /* iPhone : pas d'effet élastique en haut de page (le menu et la barre du
+     haut ne « rebondissent » plus) */
+  overscroll-behavior-y: none;
   font-size: 16px;
   -webkit-text-size-adjust: 100%;
 }
 
 body {
+  overscroll-behavior-y: none;
   font-family: var(--font-body);
   font-weight: 400;
   font-size: 1rem;

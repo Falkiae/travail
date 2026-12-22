@@ -324,8 +324,15 @@ $__tbText = function ($t) { return preg_replace('/\*\*(.+?)\*\*/u', '<b>$1</b>',
 (function () {
   var tb = document.querySelector('.kn-topbar'), root = document.documentElement;
   if (!tb) return;
-  function upd() { var h = tb.offsetHeight; root.style.setProperty('--kn-nav-top', Math.max(0, h - window.scrollY) + 'px'); }
-  window.addEventListener('scroll', upd, { passive: true }); window.addEventListener('resize', upd); upd();
+  var last = -1, queued = false;
+  function upd() {
+    queued = false;
+    // scrollY peut être négatif pendant le rebond iOS : on le borne pour que le menu ne saute pas
+    var y = Math.max(0, window.scrollY || 0), v = Math.max(0, tb.offsetHeight - y);
+    if (v !== last) { last = v; root.style.setProperty('--kn-nav-top', v + 'px'); }
+  }
+  function req() { if (!queued) { queued = true; window.requestAnimationFrame(upd); } }
+  window.addEventListener('scroll', req, { passive: true }); window.addEventListener('resize', req); upd();
 })();
 </script>
 <?php endif; ?>
