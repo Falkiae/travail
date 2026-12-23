@@ -297,6 +297,15 @@ class ContactController extends BaseController
             $extra = isset($_POST['extra']) ? trim(mb_substr(str_replace("\0", '', (string) $_POST['extra']), 0, 1200)) : '';
             $this->sendRequestLive($pdo, 'terrace', array('title' => 'Nettoyage de terrasse', 'message' => $extra, 'details' => $details,
                 'name' => $name, 'email' => $email, 'phone' => $phone, 'city' => $commune, 'page' => $page, 'estimate_cents' => (int) round($total * 100)));
+        } elseif ($form === 'fleet') {
+            // Calculateur d'abonnement flotte : la demande part avec son chiffrage HTVA,
+            // la plateforme prépare le devis et l'abonnement à partir de ces prix.
+            $fp = $this->fleetPricing(isset($_POST['f_pricing']) && is_string($_POST['f_pricing']) ? $_POST['f_pricing'] : '');
+            if ($fp !== null) {
+                $this->sendRequestLive($pdo, 'quote', array('title' => 'Abonnement flotte professionnelle', 'message' => '', 'details' => $fp['details'],
+                    'name' => $name, 'email' => $email, 'phone' => $phone, 'city' => '', 'page' => $page,
+                    'service_slug' => array('keepnew-flotte-pro'), 'pricing' => $fp['pricing']));
+            }
         } elseif ($form === 'quote') {
             $commune = $this->clean(isset($_POST['commune']) ? (string) $_POST['commune'] : '', 120);
             $title = $this->clean(isset($_POST['qt']) ? (string) $_POST['qt'] : '', 120);
@@ -543,6 +552,7 @@ class ContactController extends BaseController
         if (!empty($v['service_slug'])) $body['service_slug'] = $v['service_slug'];
         if (!empty($v['service_hint'])) $body['service_hint'] = $v['service_hint'];
         if (!empty($v['photos'])) $body['photos'] = $v['photos'];
+        if (!empty($v['pricing'])) $body['pricing'] = $v['pricing'];
         $res = \App\Core\BookingApi::post($pdo, '/demandes', $body);
         if ($res['status'] === 201) {
             if ($kind === 'message') {
@@ -570,6 +580,51 @@ class ContactController extends BaseController
      * Formulaires de devis dédiés (bloc Contact) : camping-car / caravane et polissage.
      * Vérifie les choix et prépare l'intitulé, le tableau de détails et le service visé sur la plateforme.
      */
+    /**
+     * Chiffrage envoyé par le calculateur flotte, borné et relu : détails lisibles
+     * pour la demande + prix structurés (HTVA, en centimes) pour la plateforme.
+     */
+    private function fleetPricing(string $json): ?array
+    {
+        $raw = json_decode($json, true);
+        if (!is_array($raw) || !isset($raw['vehicles']) || !is_array($raw['vehicles'])) return null;
+        $vehicles = array();
+        foreach (array_slice($raw['vehicles'], 0, 12) as $v) {
+            if (!is_array($v)) continue;
+            $label = $this->clean(isset($v['label']) && is_scalar($v['label']) ? (string) $v['label'] : '', 80);
+            $qty = max(0, min(500, (int) ($v['qty'] ?? 0)));
+            $unit = max(0, min(1000000, (int) ($v['unit_cents'] ?? 0)));
+            if ($label !== '' && $qty > 0) $vehicles[] = array('label' => $label, 'qty' => $qty, 'unit_cents' => $unit);
+        }
+        if (!$vehicles) return null;
+        $pct = function ($v) { return max(0.0, min(90.0, round((float) $v, 2))); };
+        $txt = function ($k) use ($raw) { return $this->clean(isset($raw[$k]) && is_scalar($raw[$k]) ? (string) $raw[$k] : '', 80); };
+        $p = array(
+            'type' => 'fleet', 'vehicles' => $vehicles,
+            'per_month' => max(1, min(31, (int) ($raw['per_month'] ?? 1))), 'freq_label' => $txt('freq_label'),
+            'months' => max(1, min(60, (int) ($raw['months'] ?? 12))), 'eng_label' => $txt('eng_label'),
+            'eng_pct' => $pct($raw['eng_pct'] ?? 0), 'fleet_pct' => $pct($raw['fleet_pct'] ?? 0),
+            'fleet_threshold' => max(0, min(500, (int) ($raw['fleet_threshold'] ?? 0))),
+        );
+        $count = 0; $base = 0;
+        foreach ($vehicles as $v) { $count += $v['qty']; $base += $v['qty'] * $v['unit_cents']; }
+        $fleet = $count >= $p['fleet_threshold'] ? $p['fleet_pct'] : 0.0;
+        $perPass = (int) round(round($base * (1 - $fleet / 100)) * (1 - $p['eng_pct'] / 100));
+        $eur = function ($c) { return number_format($c / 100, 2, ',', ' ') . ' € HTVA'; };
+        $list = array();
+        foreach ($vehicles as $v) $list[] = $v['qty'] . ' × ' . $v['label'] . ' (' . $eur($v['unit_cents']) . ')';
+        $details = array(
+            array('Flotte', implode(', ', $list)),
+            array('Fréquence', $p['freq_label']),
+            array('Engagement', $p['eng_label'] . ($p['eng_pct'] > 0 ? ' (−' . str_replace('.', ',', (string) $p['eng_pct']) . ' %)' : '')),
+            array('Remise flotte', $fleet > 0 ? '−' . str_replace('.', ',', (string) $fleet) . ' %' : 'aucune'),
+            array('Prix par passage', $eur($perPass)),
+            array('Par mois', $eur($perPass * $p['per_month'])),
+            array('Total sur ' . $p['months'] . ' mois', $eur($perPass * $p['per_month'] * $p['months'])),
+        );
+        return array('details' => $details, 'pricing' => $p);
+    }
+
     private function variantRequest(string $form): array
     {
         $p = function ($k, $max = 120) { return $this->clean(isset($_POST[$k]) && is_scalar($_POST[$k]) ? (string) $_POST[$k] : '', $max); };

@@ -345,13 +345,20 @@ $fmtP = function ($n) { return rtrim(rtrim(number_format($n, 2, ',', ' '), '0'),
       + 'Coût par véhicule / jour : ' + eur(r.perDay) + '\n'
       + 'Économie sur l\'engagement : ' + (r.saving > 0.5 ? Math.round(r.saving) + ' € HTVA' : '—');
     var fd = new FormData(form); fd.set('subject', 'Demande d\'abonnement Pro'); fd.set('message', msg);
+    // Chiffrage structuré : la plateforme prépare le devis HTVA avec ces prix.
+    var vehicles = [];
+    qty.forEach(function (q, i) { if (q > 0) vehicles.push({ label: CFG.cats[i].label, qty: q, unit_cents: Math.round(CFG.cats[i].price * 100) }); });
+    fd.set('form', 'fleet');
+    fd.set('f_pricing', JSON.stringify({ type: 'fleet', vehicles: vehicles, per_month: r.freq.per, freq_label: r.freq.label, months: r.months,
+      eng_label: r.eng.label, eng_pct: r.eng.discount, fleet_pct: CFG.fleetDisc, fleet_threshold: CFG.fleetMin }));
     btn.disabled = true; btn.classList.add('is-loading');
     fetch(form.action, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } })
       .then(function (res) { return res.json().then(function (j) { return { status: res.status, json: j }; }, function () { return { status: res.status, json: {} }; }); })
       .then(function (res) {
         if (res.json && res.json.ok) {
           window.dataLayer = window.dataLayer || [];
-          window.dataLayer.push({ event: 'demande_abonnement', nom_prenom: form.elements.name.value.trim(), email: form.elements.email.value.trim(), telephone: form.elements.phone.value.trim(), nb_vehicules: r.vehicles, frequence: r.freq.label, engagement: r.eng.label, estimation_mensuelle: r.monthly.toFixed(2), remise_flotte: r.fleetPct, remise_engagement: r.eng.discount });
+          // Pas de nom, d'e-mail ni de téléphone dans le dataLayer (données personnelles).
+          window.dataLayer.push({ event: 'demande_abonnement', nb_vehicules: r.vehicles, frequence: r.freq.label, engagement: r.eng.label, estimation_mensuelle: r.monthly.toFixed(2), remise_flotte: r.fleetPct, remise_engagement: r.eng.discount });
           okBox.querySelector('[data-success-text]').textContent = CFG.okText.replace('{nom}', form.elements.name.value.trim()).replace('{tel}', form.elements.phone.value.trim());
           form.hidden = true; formRoot.querySelector('[data-resume]').hidden = true; okBox.hidden = false; okBox.focus();
           okBox.scrollIntoView({ behavior: 'smooth', block: 'center' }); return;
