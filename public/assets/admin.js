@@ -1128,6 +1128,20 @@ function buildBlockForm(type, data) {
         fg('H2 <small style="font-weight:400;opacity:.6">(HTML autorisé)</small>', ta('h2', data.h2, 'Choisissez votre formule', 2)) +
         fg('Paragraphe intro <small style="font-weight:400;opacity:.6">(optionnel)</small>', ta('intro', data.intro, 'Courte description sous le titre…', 2)) +
         fg('Mention <small style="font-weight:400;opacity:.6">(optionnel — sous la grille)</small>', ta('note', data.note, 'Ex : * Prix HTVA. Déplacement inclus dans un rayon de 30 km.', 2)) +
+        fg('Mise en page', sel('layout', [['', 'Classique (cartes simples)'], ['detail', 'Détaillée (durée, « compris », séchage, garanties ; lignes compactes sur mobile)']], data.layout || '')) +
+        '<div class="pricing-detail-fields">' +
+        '<p style="margin:.25rem 0 .75rem;font-size:.85rem;opacity:.7">Options de la mise en page détaillée. Laissez vide ce que vous ne voulez pas afficher.</p>' +
+        fg('Titre « compris »', inp('included_title', data.included_title, 'Compris dans chaque nettoyage')) +
+        fg('Ce qui est compris <small style="font-weight:400;opacity:.6">(une ligne par point)</small>', ta('included', data.included, 'Aspiration en profondeur\nTraitement des taches', 4)) +
+        fg('Titre séchage', inp('drying_title', data.drying_title, 'Séchage')) +
+        fg('Temps de séchage', inp('drying', data.drying, '12 à 24 h')) +
+        fg('Précision séchage', inp('drying_sub', data.drying_sub, "selon le tissu et l'humidité de la pièce")) +
+        fg('Titre « après le clic »', inp('after_title', data.after_title, 'Après votre clic')) +
+        fg('Texte « après le clic » <small style="font-weight:400;opacity:.6">(&lt;b&gt; autorisé)</small>', ta('after_text', data.after_text, 'Code postal → taille du canapé → jour et heure. <b>2 minutes</b>, sans créer de compte.', 3)) +
+        fg('Garanties <small style="font-weight:400;opacity:.6">(une ligne par garantie)</small>', ta('trust', data.trust, 'Prix ferme et sans surprise !\nPaiement après la prestation\nDéplacement offert', 3)) +
+        fg('Bouton sous la grille : texte', inp('cta_label', data.cta_label, 'Prendre RDV en 2 min')) +
+        fg('Bouton sous la grille : lien <small style="font-weight:400;opacity:.6">(vide = pas de bouton)</small>', inp('cta_url', data.cta_url, '/rendez-vous-en-ligne')) +
+        '</div>' +
         bgField(data.bg) +
         visibilityField(data.visible) +
         '<div class="form-group"><label>Offres</label><div class="block-repeater" data-repeater="items"></div>'
@@ -1138,6 +1152,11 @@ function buildBlockForm(type, data) {
       d.querySelector('[data-repeater-add="items"]').addEventListener('click', function() {
         addPricingItem(d.querySelector('[data-repeater="items"]'), {});
       });
+      (function() {
+        var lay = d.querySelector('[data-field="layout"]'), box = d.querySelector('.pricing-detail-fields');
+        function sync() { box.style.display = lay.value === 'detail' ? '' : 'none'; }
+        lay.addEventListener('change', sync); sync();
+      })();
       break;
 
     case 'before-after':
@@ -1607,6 +1626,8 @@ function addPricingItem(container, data) {
     '<div class="block-repeater-row__fields">'
     + '<label class="block-repeater-row__label">Label<input type="text" data-rfield="label" value="' + esc(data.label || '') + '" placeholder="Ex: 1 à 3 places"></label>'
     + '<label class="block-repeater-row__label">Prix<input type="text" data-rfield="price" value="' + esc(data.price || '') + '" placeholder="99 €"></label>'
+    + '<label class="block-repeater-row__label">Durée <small style="font-weight:400;opacity:.6">(optionnel)</small><input type="text" data-rfield="duration" value="' + esc(data.duration || '') + '" placeholder="≈ 1 h 30"></label>'
+    + '<label class="block-repeater-row__label">Mise en avant<select data-rfield="featured"><option value="">Non</option><option value="1"' + (data.featured ? ' selected' : '') + '>Oui (contour foncé)</option></select></label>'
     + '<label class="block-repeater-row__label">URL CTA<input type="text" data-rfield="cta_url" value="' + esc(data.cta_url || '') + '" placeholder="#"></label>'
     + '<label class="block-repeater-row__label">Texte CTA<input type="text" data-rfield="cta_text" value="' + esc(data.cta_text || '') + '" placeholder="Réserver"></label>'
     + '<label class="block-repeater-row__label">Image'
