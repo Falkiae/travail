@@ -43,6 +43,7 @@ if (!preg_match('/^GTM-[A-Z0-9]{4,12}$/', $gtm_id)) $gtm_id = '';
         'analytics_storage':     granted ? 'granted' : 'denied',
         'ad_user_data':          granted ? 'granted' : 'denied',
         'ad_personalization':    granted ? 'granted' : 'denied',
+        'personalization_storage': granted ? 'granted' : 'denied',
         'functionality_storage': 'granted',
         'security_storage':      'granted',
         'wait_for_update':       500
@@ -62,7 +63,14 @@ if (!preg_match('/^GTM-[A-Z0-9]{4,12}$/', $gtm_id)) $gtm_id = '';
     <!-- End Google Tag Manager -->
     <?php endif; ?>
 
-    <title><?php echo isset($meta_title) && $meta_title ? htmlspecialchars($meta_title) . ' — Keepnew' : (isset($title) && $title ? htmlspecialchars($title) . ' — Keepnew' : 'Keepnew — Nettoyage à domicile'); ?></title>
+    <?php
+    // Titre : entités décodées (pas de « &amp;amp; ») et « — Keepnew » ajouté seulement s'il n'y est pas déjà
+    $__pageTitle = isset($meta_title) && $meta_title ? $meta_title : (isset($title) && $title ? $title : '');
+    $__pageTitle = trim(html_entity_decode((string) $__pageTitle, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    $__docTitle  = $__pageTitle === '' ? 'Keepnew — Nettoyage à domicile'
+        : (stripos($__pageTitle, 'keepnew') === false ? $__pageTitle . ' — Keepnew' : $__pageTitle);
+    ?>
+    <title><?php echo htmlspecialchars($__docTitle); ?></title>
 
     <?php if (isset($meta_description) && $meta_description): ?>
     <meta name="description" content="<?php echo htmlspecialchars($meta_description); ?>">
@@ -95,7 +103,7 @@ if (!preg_match('/^GTM-[A-Z0-9]{4,12}$/', $gtm_id)) $gtm_id = '';
     <meta property="og:image" content="<?php echo htmlspecialchars($og_image); ?>">
     <?php endif; ?>
     <meta property="og:type" content="<?php echo isset($og_type) && $og_type ? htmlspecialchars($og_type) : 'website'; ?>">
-    <meta property="og:title" content="<?php echo isset($meta_title) && $meta_title ? htmlspecialchars($meta_title) : 'Keepnew — Nettoyage à domicile'; ?>">
+    <meta property="og:title" content="<?php echo htmlspecialchars($__pageTitle !== '' ? $__pageTitle : 'Keepnew — Nettoyage à domicile'); ?>">
     <?php if ($__canonical !== ''): ?>
     <meta property="og:url" content="<?php echo htmlspecialchars($__canonical); ?>">
     <?php endif; ?>
@@ -542,7 +550,8 @@ $__fLegalItems = $__fLegal ? $__fLegal[0]['items'] : array(array('label' => 'Con
         'ad_storage':         state === 'granted' ? 'granted' : 'denied',
         'analytics_storage':  state === 'granted' ? 'granted' : 'denied',
         'ad_user_data':       state === 'granted' ? 'granted' : 'denied',
-        'ad_personalization': state === 'granted' ? 'granted' : 'denied'
+        'ad_personalization': state === 'granted' ? 'granted' : 'denied',
+        'personalization_storage': state === 'granted' ? 'granted' : 'denied'
       });
     }
     banner.hidden = true;

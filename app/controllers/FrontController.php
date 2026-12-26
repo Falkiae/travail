@@ -57,7 +57,7 @@ class FrontController extends BaseController
 
         $this->view->render('home', [
             'title'       => 'Nettoyage à domicile — Canapés, Matelas &amp; Voitures | Keepnew',
-            'meta_title'  => 'Nettoyage de canapés, matelas &amp; voitures à domicile | Keepnew',
+            'meta_title'  => 'Nettoyage de canapés, matelas & voitures à domicile | Keepnew',
             'meta_description' => 'Keepnew — Service de nettoyage professionnel à domicile en Belgique. Canapés, matelas, voitures, terrasses. Zone Liège, Namur, Bruxelles, Luxembourg. Devis gratuit.',
             'booking_url' => $booking_url,
             'site_name'   => $site_name,
