@@ -30,8 +30,10 @@ class SettingsController extends BaseController
             $st->execute([date('Y-m-d H:i:s', time() - 900)]);
             $appRefused = (int) $st->fetchColumn();
         } catch (\Throwable $e) {}
+        $consentStats = ConsentController::stats($pdo);
         $this->view->render('admin/settings/index', [
             'title'       => 'Réglages',
+            'consentStats' => $consentStats,
             'settings'    => $settings,
             'csrf_token'  => $csrfToken,
             'token_once'  => $tokenOnce,
@@ -76,7 +78,7 @@ class SettingsController extends BaseController
             'head_custom_code', 'body_custom_code',
             'og_image_default', 'favicon',
             'maintenance_mode', 'maintenance_message', 'robots_global',
-            'cookie_banner_enabled', 'cookie_banner_text', 'cookie_policy_url',
+            'cookie_banner_enabled', 'cookie_banner_title', 'cookie_banner_text', 'cookie_policy_url',
             'social_linkedin', 'social_twitter', 'social_facebook', 'social_instagram',
             'contact_notify_email', 'contact_from_email', 'whatsapp_number', 'messenger_page',
             'booking_url', 'google_place_id', 'booking_api_url', 'booking_api_key',

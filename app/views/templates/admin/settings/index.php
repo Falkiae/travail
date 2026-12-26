@@ -199,16 +199,33 @@ $__secs = array(
       <strong>Attention :</strong> sans bandeau, personne ne peut accepter les cookies. Google Analytics et les publicités restent alors en mode refusé pour tous les visiteurs : presque aucune donnée.
     </div>
     <div class="form-group">
+      <label for="cookie_banner_title">Titre du bandeau</label>
+      <input type="text" id="cookie_banner_title" name="cookie_banner_title" value="<?= s($settings, 'cookie_banner_title') ?>" placeholder="Des cookies, si vous le voulez">
+    </div>
+    <div class="form-group">
       <label for="cookie_banner_text">Texte du bandeau</label>
-      <textarea id="cookie_banner_text" name="cookie_banner_text" rows="3"><?= s($settings, 'cookie_banner_text') ?></textarea>
+      <textarea id="cookie_banner_text" name="cookie_banner_text" rows="3" placeholder="Avec votre accord, Keepnew et ses partenaires (Google, Meta) utilisent des cookies pour mesurer l'audience, suivre nos publicités et afficher les cartes. Vous pouvez changer d'avis à tout moment via « Gérer les cookies »."><?= s($settings, 'cookie_banner_text') ?></textarea>
+      <small style="color:var(--color-muted)">Gardez : qui (Keepnew et ses partenaires), pourquoi, et comment changer d'avis. Laissé vide, le texte conforme ci-dessus est utilisé.</small>
     </div>
     <div class="form-group">
       <label for="cookie_policy_url">URL de la politique de cookies</label>
       <input type="text" id="cookie_policy_url" name="cookie_policy_url" value="<?= s($settings, 'cookie_policy_url') ?>" placeholder="/politique-cookies">
     </div>
     <div class="help-text" style="background:#f0f9ff;border-left:4px solid var(--color-primary);padding:.75rem;border-radius:var(--radius)">
-      Le <strong>Consent Mode v2</strong> de Google est géré automatiquement : <code>analytics_storage</code>, <code>ad_storage</code>, <code>ad_user_data</code> et <code>ad_personalization</code>
-      sont refusés par défaut jusqu'à l'acceptation. Le choix du visiteur est redemandé après 6 mois, et le lien « Gérer les cookies » du pied de page permet de le changer à tout moment.
+      Le <strong>Consent Mode v2</strong> de Google est géré automatiquement, par catégorie : « Mesure d'audience » → <code>analytics_storage</code> ;
+      « Publicité » → <code>ad_storage</code>, <code>ad_user_data</code>, <code>ad_personalization</code> ; « Contenus externes » → <code>personalization_storage</code>, carte Google et vidéos.
+      Tout est refusé par défaut. Le choix est redemandé après 6 mois, et « Gérer les cookies » (pied de page) permet de le changer à tout moment.
+      Dans GTM, l'événement <code>consentement_cookies</code> donne <code>choix</code> (accepte, refuse, personnalise) et les 3 catégories.
+    </div>
+    <?php $cs = isset($consentStats) && is_array($consentStats) ? $consentStats : array(); ?>
+    <div class="help-text" style="margin-top:1rem;background:#f7f4ec;border-left:4px solid #b0821f;padding:.75rem;border-radius:var(--radius)">
+      <strong>Choix des visiteurs, 30 derniers jours</strong> (preuve du consentement, sans donnée personnelle) :
+      <?php if (empty($cs['total'])): ?>
+        aucun choix enregistré pour l'instant.
+      <?php else: $pc = function ($n) use ($cs) { return round(100 * $n / max(1, $cs['total'])) . ' %'; }; ?>
+        <?= (int) $cs['total'] ?> visiteurs — tout accepté <?= $pc($cs['all']) ?>, tout refusé <?= $pc($cs['none']) ?>, personnalisé <?= $pc($cs['custom']) ?>.
+        Par catégorie : mesure d'audience <?= $pc($cs['analytics']) ?>, publicité <?= $pc($cs['ads']) ?>, contenus externes <?= $pc($cs['external']) ?>.
+      <?php endif; ?>
     </div>
     <script>
     (function () {

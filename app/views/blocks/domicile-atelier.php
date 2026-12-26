@@ -233,7 +233,7 @@ document.addEventListener('click', function (ev) {
   };
   if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(txt).then(done, legacy); } else { legacy(); }
 });
-// Vraie carte Google : chargée seulement si les cookies sont acceptés ou si le visiteur clique sur « Afficher la carte Google »
+// Vraie carte Google : chargée seulement si « Contenus externes » est accepté ou si le visiteur clique sur « Afficher la carte Google »
 (function () {
   function load(btn) {
     var box = btn.closest('[data-kn-mapbox]'); if (!box || box.dataset.knMapOn) return;
@@ -247,9 +247,9 @@ document.addEventListener('click', function (ev) {
   function loadAll() { document.querySelectorAll('[data-kn-map]').forEach(load); }
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest ? ev.target.closest('[data-kn-map]') : null; if (b) { load(b); return; }
-    if (ev.target.closest && ev.target.closest('[data-kn-cookie="accept"]')) loadAll();
   });
-  if (window.knConsent && window.knConsent() === 'granted') loadAll();
+  document.addEventListener('kn:consent', function (ev) { if (ev.detail && ev.detail.e) loadAll(); });
+  if (window.knConsentCat && window.knConsentCat('e')) loadAll();
 })();
 </script>
 <?php endif; ?>

@@ -16,39 +16,49 @@ if (!preg_match('/^GTM-[A-Z0-9]{4,12}$/', $gtm_id)) $gtm_id = '';
     <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
-    // Choix cookies : { s: 'granted' | 'denied', t: horodatage }, redemandé après 6 mois.
-    window.knConsent = function () {
+    // Choix cookies : { s: 'granted' | 'denied' | 'custom', c: { a: mesure, p: publicité, e: contenus externes },
+    // t: horodatage, id: identifiant aléatoire (preuve du choix) }, redemandé après 6 mois.
+    window.knConsentData = function () {
       try {
         var v = localStorage.getItem('kn_consent');
         if (!v) return null;
-        if (v === 'granted' || v === 'denied') { // ancien format : daté d'aujourd'hui
-          localStorage.setItem('kn_consent', JSON.stringify({ s: v, t: Date.now() }));
-          return v;
-        }
-        var o = JSON.parse(v);
-        if (!o || (o.s !== 'granted' && o.s !== 'denied') || !o.t || Date.now() - o.t > 182 * 864e5) {
+        var o = (v === 'granted' || v === 'denied') ? { s: v, t: Date.now() } : JSON.parse(v); // ancien format
+        if (!o || (o.s !== 'granted' && o.s !== 'denied' && o.s !== 'custom') || !o.t || Date.now() - o.t > 182 * 864e5) {
           localStorage.removeItem('kn_consent');
           return null;
         }
-        return o.s;
+        if (!o.c) { var g = o.s === 'granted'; o.c = { a: g, p: g, e: g }; }
+        return o;
       } catch (e) { return null; }
     };
-    window.knSetConsent = function (state) {
-      try { localStorage.setItem('kn_consent', JSON.stringify({ s: state, t: Date.now() })); } catch (e) {}
+    window.knConsent = function () { var o = window.knConsentData(); return o ? o.s : null; };
+    window.knConsentCat = function (k) { var o = window.knConsentData(); return !!(o && o.c[k]); };
+    window.knSetConsent = function (c) {
+      if (typeof c === 'string') { var g = c === 'granted'; c = { a: g, p: g, e: g }; }
+      c = { a: !!c.a, p: !!c.p, e: !!c.e };
+      var old = window.knConsentData(), id = old && /^[a-f0-9]{32}$/.test(old.id || '') ? old.id : '';
+      if (!id) {
+        var b = new Uint8Array(16); (window.crypto || window.msCrypto).getRandomValues(b);
+        for (var i = 0; i < 16; i++) id += ('0' + b[i].toString(16)).slice(-2);
+      }
+      var o = { s: c.a && c.p && c.e ? 'granted' : (!c.a && !c.p && !c.e ? 'denied' : 'custom'), c: c, t: Date.now(), id: id };
+      try { localStorage.setItem('kn_consent', JSON.stringify(o)); } catch (e) {}
+      return o;
     };
     (function(){
-      var granted = window.knConsent() === 'granted';
+      var o = window.knConsentData(), c = o ? o.c : { a: false, p: false, e: false };
+      var st = function (b) { return b ? 'granted' : 'denied'; };
       gtag('consent', 'default', {
-        'ad_storage':            granted ? 'granted' : 'denied',
-        'analytics_storage':     granted ? 'granted' : 'denied',
-        'ad_user_data':          granted ? 'granted' : 'denied',
-        'ad_personalization':    granted ? 'granted' : 'denied',
-        'personalization_storage': granted ? 'granted' : 'denied',
+        'ad_storage':            st(c.p),
+        'analytics_storage':     st(c.a),
+        'ad_user_data':          st(c.p),
+        'ad_personalization':    st(c.p),
+        'personalization_storage': st(c.e),
         'functionality_storage': 'granted',
         'security_storage':      'granted',
         'wait_for_update':       500
       });
-      gtag('set', 'ads_data_redaction', !granted);
+      gtag('set', 'ads_data_redaction', !c.p);
       gtag('set', 'url_passthrough', true);
     })();
     </script>
@@ -512,17 +522,67 @@ $__fLegalItems = $__fLegal ? $__fLegal[0]['items'] : array(array('label' => 'Con
 </footer>
 <?php endif; /* !$__bare : pied de page */ ?>
 
-<?php if (!empty($cookie_banner_enabled)): ?>
-<div id="kn-cookie-banner" class="kn-cookie" role="dialog" aria-live="polite" aria-label="Consentement cookies" hidden>
-    <div class="kn-cookie__inner">
-        <p class="kn-cookie__text"><?php echo htmlspecialchars($cookie_banner_text ?? ''); ?>
-            <?php if (!empty($cookie_policy_url)): ?>
-            <a class="kn-cookie__link" href="<?php echo htmlspecialchars($cookie_policy_url); ?>">En savoir plus</a>
-            <?php endif; ?>
-        </p>
+<?php if (!empty($cookie_banner_enabled)):
+    $__ckIco = function ($n) {
+        $p = array(
+            'cookie' => '<path d="M12 3a9 9 0 1 0 9 9 3 3 0 0 1-3.5-3A3 3 0 0 1 14 5.5 3 3 0 0 1 12 3Z"/><circle cx="8.5" cy="10.5" r="1"/><circle cx="14.5" cy="15" r="1"/><circle cx="9.5" cy="15.5" r=".8"/>',
+            'shield' => '<path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/>',
+            'chart'  => '<path d="M4 20h16"/><path d="M7 16v-4M12 16V8M17 16v-6"/>',
+            'target' => '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/>',
+            'map'    => '<path d="m9 4-5 2v14l5-2 6 2 5-2V4l-5 2-6-2Z"/><path d="M9 4v14M15 6v14"/>',
+            'x'      => '<path d="M6 6l12 12M18 6 6 18"/>',
+        );
+        return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $p[$n] . '</svg>';
+    };
+    $__ckCats = array(
+        array('n', 'shield', 'Nécessaires', 'Font fonctionner le site, la réservation en ligne et retiennent votre choix de cookies.', 'Keepnew'),
+        array('a', 'chart', "Mesure d'audience", 'Comptent les visites et les pages vues pour améliorer le site. Données agrégées.', 'Google Analytics'),
+        array('p', 'target', 'Publicité', 'Mesurent quelles publicités vous ont amené ici et adaptent celles que vous voyez ailleurs.', 'Google Ads, Meta'),
+        array('e', 'map', 'Contenus externes', 'Affichent la carte Google Maps et les vidéos YouTube intégrées.', 'Google, YouTube'),
+    );
+?>
+<div id="kn-cookie-banner" class="kn-cookie" role="dialog" aria-modal="false" aria-label="Choix des cookies" hidden>
+    <div class="kn-cookie__view" data-kn-cookie-view="main">
+        <div class="kn-cookie__head">
+            <span class="kn-cookie__ico"><?php echo $__ckIco('cookie'); ?></span>
+            <p class="kn-cookie__title"><?php echo htmlspecialchars($cookie_banner_title ?? 'Des cookies, si vous le voulez'); ?></p>
+        </div>
+        <p class="kn-cookie__text"><?php echo htmlspecialchars($cookie_banner_text ?? ''); ?></p>
+        <?php if (!empty($cookie_policy_url)): ?>
+        <a class="kn-cookie__link" href="<?php echo htmlspecialchars($cookie_policy_url); ?>">En savoir plus</a>
+        <?php endif; ?>
         <div class="kn-cookie__actions">
-            <button type="button" class="kn-cookie__btn kn-cookie__btn--reject" data-kn-cookie="reject">Refuser</button>
-            <button type="button" class="kn-cookie__btn kn-cookie__btn--accept" data-kn-cookie="accept">Accepter</button>
+            <button type="button" class="kn-cookie__btn" data-kn-cookie="reject">Tout refuser</button>
+            <button type="button" class="kn-cookie__btn" data-kn-cookie="accept">Tout accepter</button>
+        </div>
+        <button type="button" class="kn-cookie__more" data-kn-cookie="customize">Personnaliser mes choix</button>
+    </div>
+    <div class="kn-cookie__view" data-kn-cookie-view="custom" hidden>
+        <div class="kn-cookie__head kn-cookie__head--between">
+            <p class="kn-cookie__title">Vos choix de cookies</p>
+            <button type="button" class="kn-cookie__close" data-kn-cookie="back" aria-label="Revenir au bandeau"><?php echo $__ckIco('x'); ?></button>
+        </div>
+        <ul class="kn-cookie__cats">
+            <?php foreach ($__ckCats as $c): ?>
+            <li class="kn-cookie__cat">
+                <span class="kn-cookie__cat-ico"><?php echo $__ckIco($c[1]); ?></span>
+                <span class="kn-cookie__cat-body">
+                    <span class="kn-cookie__cat-name" id="kn-ck-<?php echo $c[0]; ?>"><?php echo htmlspecialchars($c[2]); ?></span>
+                    <span class="kn-cookie__cat-desc"><?php echo htmlspecialchars($c[3]); ?></span>
+                    <span class="kn-cookie__cat-who"><?php echo htmlspecialchars($c[4]); ?></span>
+                </span>
+                <?php if ($c[0] === 'n'): ?>
+                <span class="kn-cookie__always">Toujours actif</span>
+                <?php else: ?>
+                <label class="kn-cookie__switch"><input type="checkbox" role="switch" data-kn-cookie-cat="<?php echo $c[0]; ?>" aria-labelledby="kn-ck-<?php echo $c[0]; ?>"><span aria-hidden="true"></span></label>
+                <?php endif; ?>
+            </li>
+            <?php endforeach; ?>
+        </ul>
+        <button type="button" class="kn-cookie__btn kn-cookie__btn--full" data-kn-cookie="save">Enregistrer mes choix</button>
+        <div class="kn-cookie__actions">
+            <button type="button" class="kn-cookie__btn" data-kn-cookie="reject">Tout refuser</button>
+            <button type="button" class="kn-cookie__btn" data-kn-cookie="accept">Tout accepter</button>
         </div>
     </div>
 </div>
@@ -530,34 +590,88 @@ $__fLegalItems = $__fLegal ? $__fLegal[0]['items'] : array(array('label' => 'Con
 (function(){
   var banner = document.getElementById('kn-cookie-banner');
   if (!banner) return;
-  if (!window.knConsent()) banner.hidden = false;
-  // « Gérer les cookies » (pied de page) : rouvre le bandeau pour changer d'avis
+  var VERSION = <?php echo json_encode(\App\Controllers\ConsentController::BANNER_VERSION); ?>;
+  var views = banner.querySelectorAll('[data-kn-cookie-view]');
+  var cats = banner.querySelectorAll('[data-kn-cookie-cat]');
+  function show(name) {
+    for (var i = 0; i < views.length; i++) views[i].hidden = views[i].getAttribute('data-kn-cookie-view') !== name;
+  }
+  function fill() {
+    var o = window.knConsentData();
+    for (var i = 0; i < cats.length; i++) cats[i].checked = !!(o && o.c[cats[i].getAttribute('data-kn-cookie-cat')]);
+  }
+  function focusFirst(name) {
+    var v = banner.querySelector('[data-kn-cookie-view="' + name + '"]');
+    var f = v && v.querySelector('input, button');
+    if (f) f.focus();
+  }
+  // Efface les cookies déjà posés d'une catégorie retirée
+  function dropCookies(prefixes) {
+    var host = location.hostname.split('.'), doms = [''];
+    for (var i = 0; i < host.length - 1; i++) doms.push('.' + host.slice(i).join('.'));
+    document.cookie.split(';').forEach(function (kv) {
+      var n = kv.split('=')[0].trim();
+      if (!prefixes.some(function (p) { return n.indexOf(p) === 0; })) return;
+      doms.forEach(function (d) { document.cookie = n + '=; Max-Age=0; path=/' + (d ? '; domain=' + d : ''); });
+    });
+  }
+  function apply(c) {
+    var o = window.knSetConsent(c);
+    var st = function (b) { return b ? 'granted' : 'denied'; };
+    if (typeof gtag === 'function') {
+      gtag('consent', 'update', {
+        'ad_storage':              st(o.c.p),
+        'analytics_storage':       st(o.c.a),
+        'ad_user_data':            st(o.c.p),
+        'ad_personalization':      st(o.c.p),
+        'personalization_storage': st(o.c.e)
+      });
+    }
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({ event: 'consentement_cookies',
+      choix: o.s === 'granted' ? 'accepte' : (o.s === 'denied' ? 'refuse' : 'personnalise'),
+      mesure_audience: o.c.a, publicite: o.c.p, contenus_externes: o.c.e });
+    if (!o.c.a) dropCookies(['_ga', '_gid', '_gat']);
+    if (!o.c.p) dropCookies(['_gcl', '_fbp', '_fbc']);
+    try { document.dispatchEvent(new CustomEvent('kn:consent', { detail: o.c })); } catch (e) {}
+    // Preuve du choix (identifiant aléatoire, sans donnée personnelle)
+    try {
+      fetch('/api/consentement', { method: 'POST', credentials: 'same-origin', keepalive: true,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: o.id, a: o.c.a ? 1 : 0, p: o.c.p ? 1 : 0, e: o.c.e ? 1 : 0, v: VERSION }) })
+        .catch(function () {});
+    } catch (e) {}
+    banner.hidden = true;
+  }
+  if (!window.knConsent()) { fill(); show('main'); banner.hidden = false; }
+  // « Gérer les cookies » (pied de page, pages légales) : rouvre sur les choix actuels
   document.addEventListener('click', function (ev) {
     var t = ev.target.closest ? ev.target.closest('[data-kn-cookie-open], a[href="#gerer-cookies"]') : null;
     if (!t) return;
     ev.preventDefault();
+    fill();
+    var view = window.knConsent() ? 'custom' : 'main';
+    show(view);
     banner.hidden = false;
-    var cur = window.knConsent();
-    var btn = banner.querySelector('[data-kn-cookie="' + (cur === 'granted' ? 'reject' : 'accept') + '"]');
-    if (btn) btn.focus();
+    focusFirst(view);
   });
-  function setConsent(state) {
-    window.knSetConsent(state);
-    window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push({ event: 'consentement_cookies', choix: state === 'granted' ? 'accepte' : 'refuse' });
-    if (typeof gtag === 'function') {
-      gtag('consent', 'update', {
-        'ad_storage':         state === 'granted' ? 'granted' : 'denied',
-        'analytics_storage':  state === 'granted' ? 'granted' : 'denied',
-        'ad_user_data':       state === 'granted' ? 'granted' : 'denied',
-        'ad_personalization': state === 'granted' ? 'granted' : 'denied',
-        'personalization_storage': state === 'granted' ? 'granted' : 'denied'
-      });
+  banner.addEventListener('click', function (ev) {
+    var b = ev.target.closest ? ev.target.closest('[data-kn-cookie]') : null;
+    if (!b) return;
+    var act = b.getAttribute('data-kn-cookie');
+    if (act === 'accept') apply({ a: true, p: true, e: true });
+    else if (act === 'reject') apply({ a: false, p: false, e: false });
+    else if (act === 'save') {
+      var c = {};
+      for (var i = 0; i < cats.length; i++) c[cats[i].getAttribute('data-kn-cookie-cat')] = cats[i].checked;
+      apply(c);
     }
-    banner.hidden = true;
-  }
-  banner.querySelector('[data-kn-cookie="accept"]').addEventListener('click', function(){ setConsent('granted'); });
-  banner.querySelector('[data-kn-cookie="reject"]').addEventListener('click', function(){ setConsent('denied'); });
+    else if (act === 'customize') { fill(); show('custom'); focusFirst('custom'); }
+    else if (act === 'back') { show('main'); focusFirst('main'); }
+  });
+  banner.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && !banner.querySelector('[data-kn-cookie-view="custom"]').hidden) { show('main'); focusFirst('main'); }
+  });
 })();
 </script>
 <?php endif; ?>

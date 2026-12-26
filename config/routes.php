@@ -49,6 +49,7 @@ return [
     'POST /admin/projects/{id}/status'=> ['ProjectController', 'status'],
 
     'POST /contact/send'                        => ['ContactController', 'send'],
+    'POST /api/consentement'                    => ['ConsentController', 'store'],
 
     'GET /api/tapis/demandes'                   => ['ApiController', 'rugRequests'],
     'POST /api/tapis/demandes/ack'              => ['ApiController', 'rugAck'],

@@ -93,7 +93,8 @@ class FrontController extends BaseController
             'sticky_cta_mobile_hide'  => isset($settings['sticky_cta_mobile_hide']) ? (string) $settings['sticky_cta_mobile_hide'] : "/tarifs\n/polissage-voiture-liege\n/nettoyage-terrasse\n/nettoyage-tapis",
             'topbar'                  => $this->topbarData($settings, isset($reviews) && is_array($reviews) ? $reviews : array()),
             'cookie_banner_enabled' => ($settings['cookie_banner_enabled'] ?? '1') === '1',
-            'cookie_banner_text'    => $settings['cookie_banner_text'] ?? 'Nous utilisons des cookies pour améliorer votre expérience. Vous pouvez accepter ou refuser les cookies analytiques et publicitaires.',
+            'cookie_banner_title'   => trim((string) ($settings['cookie_banner_title'] ?? '')) ?: 'Des cookies, si vous le voulez',
+            'cookie_banner_text'    => self::cookieBannerText($settings),
             'cookie_policy_url'     => $settings['cookie_policy_url'] ?? '/politique-cookies',
         ], 'public');
     }
@@ -472,7 +473,8 @@ class FrontController extends BaseController
             'sticky_cta_mobile_hide'  => isset($settings['sticky_cta_mobile_hide']) ? (string) $settings['sticky_cta_mobile_hide'] : "/tarifs\n/polissage-voiture-liege\n/nettoyage-terrasse\n/nettoyage-tapis",
             'topbar'                  => $this->topbarData($settings, array()),
             'cookie_banner_enabled' => ($settings['cookie_banner_enabled'] ?? '1') === '1',
-            'cookie_banner_text'    => $settings['cookie_banner_text'] ?? 'Nous utilisons des cookies pour améliorer votre expérience. Vous pouvez accepter ou refuser les cookies analytiques et publicitaires.',
+            'cookie_banner_title'   => trim((string) ($settings['cookie_banner_title'] ?? '')) ?: 'Des cookies, si vous le voulez',
+            'cookie_banner_text'    => self::cookieBannerText($settings),
             'cookie_policy_url'     => $settings['cookie_policy_url'] ?? '/politique-cookies',
         );
     }
@@ -949,7 +951,8 @@ class FrontController extends BaseController
             'sticky_cta_mobile_hide'  => isset($settings['sticky_cta_mobile_hide']) ? (string) $settings['sticky_cta_mobile_hide'] : "/tarifs\n/polissage-voiture-liege\n/nettoyage-terrasse\n/nettoyage-tapis",
             'topbar'                  => $this->topbarData($settings, isset($reviews) && is_array($reviews) ? $reviews : array()),
             'cookie_banner_enabled' => ($settings['cookie_banner_enabled'] ?? '1') === '1',
-            'cookie_banner_text'    => $settings['cookie_banner_text'] ?? 'Nous utilisons des cookies pour améliorer votre expérience. Vous pouvez accepter ou refuser les cookies analytiques et publicitaires.',
+            'cookie_banner_title'   => trim((string) ($settings['cookie_banner_title'] ?? '')) ?: 'Des cookies, si vous le voulez',
+            'cookie_banner_text'    => self::cookieBannerText($settings),
             'cookie_policy_url'     => $settings['cookie_policy_url'] ?? '/politique-cookies',
         ), 'public');
     }
@@ -964,5 +967,18 @@ class FrontController extends BaseController
             'title'         => 'Page introuvable',
             'robots_global' => 'noindex,follow',
         )));
+    }
+
+    /** Texte du bandeau cookies : l'ancien texte par défaut (trop vague) est remplacé par le texte conforme. */
+    private static function cookieBannerText(array $settings): string
+    {
+        $t = trim((string) ($settings['cookie_banner_text'] ?? ''));
+        $legacy = array('', 'Nous utilisons des cookies pour améliorer votre expérience.',
+            'Nous utilisons des cookies pour améliorer votre expérience. Vous pouvez accepter ou refuser les cookies analytiques et publicitaires.');
+        if (in_array($t, $legacy, true)) {
+            return "Avec votre accord, Keepnew et ses partenaires (Google, Meta) utilisent des cookies pour mesurer l'audience, "
+                . "suivre nos publicités et afficher les cartes. Vous pouvez changer d'avis à tout moment via « Gérer les cookies ».";
+        }
+        return $t;
     }
 }
