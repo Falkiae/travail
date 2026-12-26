@@ -186,6 +186,17 @@ class ContactController extends BaseController
         $this->redirect($back . '?contact=' . ($ok ? 'ok' : 'err') . '#contact');
     }
 
+    const LINK_MESSAGE = "Ce champ ne peut pas contenir de lien ni d'adresse web.";
+
+    /**
+     * Lien ou adresse web glissé dans un nom ou une adresse : signe d'un robot
+     * (spam). Les .be et .fr ne sont pas visés, pour ne pas gêner un vrai client.
+     */
+    public static function hasLink(string $value): bool
+    {
+        return (bool) preg_match('~(?:https?:|ftp:)?//\S|\bwww\.|\]\s*\(|<\s*a[\s>]|\b[\p{L}0-9-]{2,}\.(?:com|net|org|info|biz|io|co|xyz|top|link|click|site|online|shop|store|app|ly|me|ru|cn|tk|ml|ga|cf|gq|live|club|vip|win|bid|loan|work|icu|cyou|buzz|rest|sbs|cfd)\b~iu', $value);
+    }
+
     private function clean(string $value, int $max): string
     {
         $value = preg_replace('/[\x00-\x1F\x7F]+/u', ' ', $value);
@@ -252,6 +263,7 @@ class ContactController extends BaseController
 
         $errors = array();
         if (mb_strlen($name) < 2) $errors['name'] = 'Indiquez votre nom.';
+        elseif (self::hasLink($name)) $errors['name'] = self::LINK_MESSAGE;
         if ($email === '' || strlen($email) > 190 || !filter_var($email, FILTER_VALIDATE_EMAIL)) $errors['email'] = 'Indiquez une adresse e-mail valide.';
         if ($phone !== '' && !preg_match('/^[0-9 +().\-]{6,30}$/', $phone)) $errors['phone'] = 'Numéro de téléphone invalide.';
         $len = mb_strlen($message);
@@ -383,6 +395,8 @@ class ContactController extends BaseController
         $errors = array();
         if (!$rugs || $q['total'] <= 0) $errors['rugs'] = 'Indiquez les dimensions de votre tapis.';
         if (mb_strlen($name) < 2) $errors['name'] = 'Indiquez votre nom.';
+        elseif (self::hasLink($name)) $errors['name'] = self::LINK_MESSAGE;
+        if (self::hasLink($address . ' ' . $street . ' ' . $city)) $errors['address'] = self::LINK_MESSAGE;
         if ($email === '' || strlen($email) > 190 || !filter_var($email, FILTER_VALIDATE_EMAIL)) $errors['email'] = 'Indiquez une adresse e-mail valide.';
         if (!preg_match('/^[0-9 +().\-]{6,30}$/', $phone)) $errors['phone'] = 'Indiquez un numéro de téléphone.';
         $dates = $home ? knRugDates($cfg) : array();
@@ -488,11 +502,13 @@ class ContactController extends BaseController
         $errors = array();
         if (!$v['rugs']) $errors['rugs'] = 'Indiquez les dimensions de votre tapis.';
         if (mb_strlen($v['name']) < 2) $errors['name'] = 'Indiquez votre nom.';
+        elseif (self::hasLink($v['name'])) $errors['name'] = self::LINK_MESSAGE;
         if ($v['email'] === '' || strlen($v['email']) > 190 || !filter_var($v['email'], FILTER_VALIDATE_EMAIL)) $errors['email'] = 'Indiquez une adresse e-mail valide.';
         if (!preg_match('/^[0-9 +().\-]{6,30}$/', $v['phone'])) $errors['phone'] = 'Indiquez un numéro de téléphone.';
         if ($home) {
             if (mb_strlen($v['street']) < 3) $errors['address'] = "Indiquez la rue de l'adresse d'enlèvement.";
             elseif (!preg_match('/^\d{4}$/', $v['postal']) || mb_strlen($v['city']) < 2) $errors['address'] = 'Indiquez le code postal et la commune.';
+            elseif (self::hasLink($v['street'] . ' ' . $v['city'])) $errors['address'] = self::LINK_MESSAGE;
             if (empty($_POST['engagement'])) $errors['engagement'] = "Cette case est nécessaire pour confirmer l'enlèvement.";
         }
         if (empty($_POST['consent'])) $errors['consent'] = 'Merci de cocher la case pour que nous puissions traiter votre demande.';
@@ -652,8 +668,10 @@ class ContactController extends BaseController
             if ($length === '') $errors['cv_length'] = 'Choisissez la longueur approximative.';
             if ($service === '') $errors['cv_service'] = 'Choisissez la prestation.';
             if (mb_strlen($street) < 3) $errors['street'] = 'Indiquez la rue et le numéro.';
+            elseif (self::hasLink($street)) $errors['street'] = self::LINK_MESSAGE;
             if (!preg_match('/^\d{4}$/', $postal)) $errors['postal_code'] = 'Code postal à 4 chiffres.';
             if (mb_strlen($city) < 2) $errors['city'] = 'Indiquez la commune.';
+            elseif (self::hasLink($city)) $errors['city'] = self::LINK_MESSAGE;
             $details = array(
                 array('Véhicule', $type),
                 array('Longueur', $length),
