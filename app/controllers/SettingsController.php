@@ -72,7 +72,7 @@ class SettingsController extends BaseController
         }
 
         $allowed = [
-            'site_name', 'site_baseline', 'gtm_id', 'ga4_id',
+            'site_name', 'site_baseline', 'gtm_id',
             'head_custom_code', 'body_custom_code',
             'og_image_default', 'favicon',
             'maintenance_mode', 'maintenance_message', 'robots_global',
@@ -105,6 +105,18 @@ class SettingsController extends BaseController
             $upsert->execute([$key, $value, $value]);
         }
 
+        // ID GTM : espaces retirés, majuscules ; un format invalide n'est pas enregistré (l'ancien est gardé)
+        $gtmError = '';
+        if (isset($_POST['gtm_id'])) {
+            $gtm = strtoupper(preg_replace('/\s+/', '', (string) $_POST['gtm_id']));
+            if ($gtm !== '' && !preg_match('/^GTM-[A-Z0-9]{4,12}$/', $gtm)) {
+                $gtmError = 'ID Google Tag Manager invalide (format attendu : GTM-XXXXXXX) : il n\'a pas été modifié.';
+                unset($_POST['gtm_id']);
+            } else {
+                $_POST['gtm_id'] = $gtm;
+            }
+        }
+
         foreach ($allowed as $key) {
             if (in_array($key, $checkboxes, true)) {
                 continue;
@@ -115,9 +127,13 @@ class SettingsController extends BaseController
             }
         }
 
-        Auth::setFlash('success', $reviewSettingChanged
-            ? 'Réglages enregistrés. Le cache des avis Google a été vidé suite au changement de Place ID / clé API : les nouveaux avis apparaîtront dès le prochain chargement de la page.'
-            : 'Réglages enregistrés.');
+        if ($gtmError !== '') {
+            Auth::setFlash('error', 'Réglages enregistrés, sauf : ' . $gtmError);
+        } else {
+            Auth::setFlash('success', $reviewSettingChanged
+                ? 'Réglages enregistrés. Le cache des avis Google a été vidé suite au changement de Place ID / clé API : les nouveaux avis apparaîtront dès le prochain chargement de la page.'
+                : 'Réglages enregistrés.');
+        }
         $sec = preg_replace('/[^a-z]/', '', (string) ($_POST['_section'] ?? ''));
         $this->redirect('/' . ADMIN_PATH . '/settings' . ($sec !== '' ? '#' . $sec : ''));
     }

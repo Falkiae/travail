@@ -72,6 +72,8 @@ class FrontController extends BaseController
             'blocks'      => $blocks,
             'nav_items'   => $nav_items,
             'gtm_id'       => isset($settings['gtm_id']) ? $settings['gtm_id'] : null,
+            'head_custom_code' => isset($settings['head_custom_code']) ? (string) $settings['head_custom_code'] : '',
+            'body_custom_code' => isset($settings['body_custom_code']) ? (string) $settings['body_custom_code'] : '',
             'noindex_all'  => isset($settings['noindex_all']) && $settings['noindex_all'] === '1',
             'robots_global' => isset($settings['robots_global']) ? $settings['robots_global'] : 'index,follow',
             'block_styles'  => $block_styles,
@@ -450,6 +452,8 @@ class FrontController extends BaseController
             'logo_alt'       => isset($settings['logo_alt']) ? $settings['logo_alt'] : $site_name,
             'nav_items'      => $this->fetchNavItems($pdo, $lang),
             'gtm_id'         => isset($settings['gtm_id']) ? $settings['gtm_id'] : null,
+            'head_custom_code' => isset($settings['head_custom_code']) ? (string) $settings['head_custom_code'] : '',
+            'body_custom_code' => isset($settings['body_custom_code']) ? (string) $settings['body_custom_code'] : '',
             'noindex_all'    => isset($settings['noindex_all']) && $settings['noindex_all'] === '1',
             'robots_global'  => isset($settings['robots_global']) ? $settings['robots_global'] : 'index,follow',
             'cache_version'  => (isset($settings['cache_enabled']) && $settings['cache_enabled'] === '1' && isset($settings['cache_version'])) ? $settings['cache_version'] : '',
@@ -833,6 +837,8 @@ class FrontController extends BaseController
         if ($previewRow !== null) {
             // Aperçu de l'éditeur : pas de suivi, pas de bannière cookies
             $settings['gtm_id'] = '';
+            $settings['head_custom_code'] = '';
+            $settings['body_custom_code'] = '';
             $settings['cookie_banner_enabled'] = '0';
         }
 
@@ -922,6 +928,8 @@ class FrontController extends BaseController
             'latest_posts' => $this->fetchLatestPosts($pdo, $lang, $blocks),
             'contact_channels' => $this->buildContactChannels($settings),
             'gtm_id'      => isset($settings['gtm_id']) ? $settings['gtm_id'] : null,
+            'head_custom_code' => isset($settings['head_custom_code']) ? (string) $settings['head_custom_code'] : '',
+            'body_custom_code' => isset($settings['body_custom_code']) ? (string) $settings['body_custom_code'] : '',
             'noindex_all' => isset($settings['noindex_all']) && $settings['noindex_all'] === '1',
             'robots_global' => isset($settings['robots_global']) ? $settings['robots_global'] : 'index,follow',
             'block_styles'  => $block_styles,

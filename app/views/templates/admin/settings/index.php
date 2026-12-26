@@ -151,23 +151,37 @@ $__secs = array(
   <!-- Tracking -->
   <div class="card" data-sec="stats">
     <div class="card-title">Statistiques et codes de suivi</div>
-    <div class="form-row">
-      <div class="form-group">
-        <label for="gtm_id">Google Tag Manager ID</label>
-        <input type="text" id="gtm_id" name="gtm_id" value="<?= s($settings, 'gtm_id') ?>" placeholder="GTM-XXXXXXX">
-      </div>
-      <div class="form-group">
-        <label for="ga4_id">Google Analytics 4 ID</label>
-        <input type="text" id="ga4_id" name="ga4_id" value="<?= s($settings, 'ga4_id') ?>" placeholder="G-XXXXXXXXXX">
-      </div>
+    <div class="form-group">
+      <label for="gtm_id">Google Tag Manager ID</label>
+      <input type="text" id="gtm_id" name="gtm_id" value="<?= s($settings, 'gtm_id') ?>" placeholder="GTM-XXXXXXX" pattern="\s*[Gg][Tt][Mm]-[A-Za-z0-9]{4,12}\s*" autocomplete="off" spellcheck="false" style="max-width:260px">
+      <p class="help-text">Format <code>GTM-XXXXXXX</code>. Laissez vide pour couper tout le suivi. GTM est chargé sur toutes les pages, sauf dans l'aperçu de l'éditeur.</p>
     </div>
+    <div class="help-text" style="background:#f0f9ff;border-left:4px solid var(--color-primary);padding:.75rem;border-radius:var(--radius);margin-bottom:1rem">
+      <strong>Google Analytics 4, Meta, Google Ads…</strong> se configurent <strong>dans GTM</strong>, pas ici : balise Google avec votre ID <code style="white-space:nowrap">G-XXXXXXXXXX</code>, puis une balise par événement ci-dessous.
+      Ne collez pas en plus le code GA4 dans les champs « Code personnalisé » : les visites seraient comptées deux fois.
+    </div>
+    <details class="form-group" style="margin-bottom:1rem">
+      <summary style="cursor:pointer;font-weight:600">Événements envoyés au dataLayer (pour configurer GTM)</summary>
+      <div style="font-size:.875rem;line-height:1.55;margin-top:.6rem">
+        <p style="margin:.25rem 0"><strong>Réservation en ligne</strong> (formulaire de la plateforme, e-commerce GA4) :
+          <code>view_item_list</code>, <code>view_item</code>, <code>add_to_cart</code>, <code>remove_from_cart</code>, <code>view_cart</code>, <code>begin_checkout</code>, <code>add_shipping_info</code>,
+          <code>purchase</code> (rendez-vous confirmé ou commande tapis ; <code>transaction_id</code>, <code>value</code>, <code>items</code>, <code>event_id</code> pour Meta),
+          <code>generate_lead</code> (demande de devis), <code>kn_step</code> (étape du formulaire).</p>
+        <p style="margin:.25rem 0"><strong>Demandes</strong> : <code>demande_contact</code> (type_formulaire, sujet), <code>demande_terrasse</code> (value), <code>demande_abonnement</code>, <code>demande_tapis</code>.</p>
+        <p style="margin:.25rem 0"><strong>Clics</strong> : <code>clic_rdv</code>, <code>clic_telephone</code>, <code>clic_email</code>, <code>clic_whatsapp</code>, <code>clic_messenger</code> (paramètre <code>emplacement</code> : menu, bandeau_haut, barre_fixe, pied_de_page, bloc_… ; plus <code>texte_lien</code> pour <code>clic_rdv</code>).</p>
+        <p style="margin:.25rem 0"><strong>Simulateurs</strong> : <code>simulateur_tapis_*</code>, <code>simulateur_auto_*</code>. <strong>Cookies</strong> : <code>consentement_cookies</code> (choix).</p>
+        <p style="margin:.25rem 0;opacity:.75">Aucun nom, e-mail ni téléphone n'est envoyé au dataLayer.</p>
+      </div>
+    </details>
     <div class="form-group">
       <label for="head_custom_code">Code personnalisé &lt;head&gt;</label>
-      <textarea id="head_custom_code" name="head_custom_code" rows="4" placeholder="<!-- scripts, meta, etc -->"><?= s($settings, 'head_custom_code') ?></textarea>
+      <textarea id="head_custom_code" name="head_custom_code" rows="4" placeholder="<!-- meta de vérification, scripts… -->" spellcheck="false" style="font-family:monospace;font-size:.85rem"><?= s($settings, 'head_custom_code') ?></textarea>
+      <p class="help-text">Ajouté tel quel en fin de &lt;head&gt; sur toutes les pages publiques. Un script ici ne respecte pas le choix cookies : préférez GTM.</p>
     </div>
     <div class="form-group">
       <label for="body_custom_code">Code personnalisé &lt;body&gt; (début)</label>
-      <textarea id="body_custom_code" name="body_custom_code" rows="4" placeholder="<!-- noscript, scripts, etc -->"><?= s($settings, 'body_custom_code') ?></textarea>
+      <textarea id="body_custom_code" name="body_custom_code" rows="4" placeholder="<!-- noscript, scripts… -->" spellcheck="false" style="font-family:monospace;font-size:.85rem"><?= s($settings, 'body_custom_code') ?></textarea>
+      <p class="help-text">Ajouté juste après l'ouverture du &lt;body&gt;.</p>
     </div>
   </div>
 
@@ -181,6 +195,9 @@ $__secs = array(
         Afficher le bandeau de cookies
       </label>
     </div>
+    <div class="help-text" data-cookie-off-warn style="background:#fff4e5;border-left:4px solid #d97706;padding:.75rem;border-radius:var(--radius);margin-bottom:1rem<?= ($settings['cookie_banner_enabled'] ?? '1') === '1' ? ';display:none' : '' ?>">
+      <strong>Attention :</strong> sans bandeau, personne ne peut accepter les cookies. Google Analytics et les publicités restent alors en mode refusé pour tous les visiteurs : presque aucune donnée.
+    </div>
     <div class="form-group">
       <label for="cookie_banner_text">Texte du bandeau</label>
       <textarea id="cookie_banner_text" name="cookie_banner_text" rows="3"><?= s($settings, 'cookie_banner_text') ?></textarea>
@@ -190,9 +207,15 @@ $__secs = array(
       <input type="text" id="cookie_policy_url" name="cookie_policy_url" value="<?= s($settings, 'cookie_policy_url') ?>" placeholder="/politique-cookies">
     </div>
     <div class="help-text" style="background:#f0f9ff;border-left:4px solid var(--color-primary);padding:.75rem;border-radius:var(--radius)">
-      Le <strong>Consent Mode v2</strong> de Google est géré automatiquement. Les catégories
-      <code>analytics_storage</code> et <code>ad_storage</code> sont refusées par défaut jusqu'à l'acceptation de l'utilisateur.
+      Le <strong>Consent Mode v2</strong> de Google est géré automatiquement : <code>analytics_storage</code>, <code>ad_storage</code>, <code>ad_user_data</code> et <code>ad_personalization</code>
+      sont refusés par défaut jusqu'à l'acceptation. Le choix du visiteur est redemandé après 6 mois, et le lien « Gérer les cookies » du pied de page permet de le changer à tout moment.
     </div>
+    <script>
+    (function () {
+      var cb = document.querySelector('input[type="checkbox"][name="cookie_banner_enabled"]'), w = document.querySelector('[data-cookie-off-warn]');
+      if (cb && w) cb.addEventListener('change', function () { w.style.display = cb.checked ? 'none' : ''; });
+    })();
+    </script>
   </div>
 
   <!-- Réseaux sociaux -->

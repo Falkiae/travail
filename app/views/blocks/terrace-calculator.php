@@ -401,7 +401,8 @@ $rdvBlock = $block; $rdvBlock['bg'] = $formBg;
       .then(function (res) {
         if (res.json && res.json.ok) {
           window.dataLayer = window.dataLayer || [];
-          window.dataLayer.push({ event: 'demande_terrasse', nom_prenom: form.elements.name.value.trim(), email: form.elements.email.value.trim(), telephone: form.elements.phone.value.trim(), commune: form.elements.commune.value.trim(), type_revetement: r.surf.label, superficie: fmt(st.m2) + ' m²', options: opts, total_estimatif: Math.round(r.total) + ' €' });
+          // Pas de nom, d'e-mail, de téléphone ni de commune dans le dataLayer (données personnelles).
+          window.dataLayer.push({ event: 'demande_terrasse', type_revetement: r.surf.label, superficie: fmt(st.m2) + ' m²', options: opts, total_estimatif: Math.round(r.total) + ' €', value: Math.round(r.total), currency: 'EUR' });
           okBox.querySelector('[data-success-text]').textContent = CFG.okText.replace('{nom}', form.elements.name.value.trim()).replace('{tel}', form.elements.phone.value.trim());
           form.hidden = true; formRoot.querySelector('[data-resume]').hidden = true; okBox.hidden = false; okBox.focus();
           okBox.scrollIntoView({ behavior: 'smooth', block: 'center' }); return;

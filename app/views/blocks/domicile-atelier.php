@@ -249,8 +249,7 @@ document.addEventListener('click', function (ev) {
     var b = ev.target.closest ? ev.target.closest('[data-kn-map]') : null; if (b) { load(b); return; }
     if (ev.target.closest && ev.target.closest('[data-kn-cookie="accept"]')) loadAll();
   });
-  var ok = null; try { ok = localStorage.getItem('kn_consent'); } catch (e) {}
-  if (ok === 'granted') loadAll();
+  if (window.knConsent && window.knConsent() === 'granted') loadAll();
 })();
 </script>
 <?php endif; ?>

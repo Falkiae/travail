@@ -325,6 +325,12 @@ $pageUrl = isset($_SERVER['REQUEST_URI']) ? (string) parse_url((string) $_SERVER
       return r.json().then(function (j) { return { status: r.status, json: j }; }, function () { return { status: r.status, json: {} }; });
     }).then(function (res) {
       if (res.json && res.json.ok) {
+        // GTM : type de demande seulement, aucune donnée personnelle
+        try {
+          var fType = form.querySelector('input[name="form"]'), fSubj = form.querySelector('[name="subject"]'), fPh = form.querySelector('input[name="photos[]"]');
+          window.dataLayer = window.dataLayer || [];
+          window.dataLayer.push({ event: 'demande_contact', type_formulaire: fType ? fType.value : 'contact', sujet: fSubj ? fSubj.value : '', avec_photos: !!(fPh && fPh.files && fPh.files.length) });
+        } catch (e) {}
         form.hidden = true; okBox.hidden = false; okBox.focus();
         okBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
         form.reset();

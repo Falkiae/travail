@@ -13,10 +13,28 @@ $__bare = isset($template) && $template === 'reservation';
     <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
+    // Choix cookies : { s: 'granted' | 'denied', t: horodatage }, redemandé après 6 mois.
+    window.knConsent = function () {
+      try {
+        var v = localStorage.getItem('kn_consent');
+        if (!v) return null;
+        if (v === 'granted' || v === 'denied') { // ancien format : daté d'aujourd'hui
+          localStorage.setItem('kn_consent', JSON.stringify({ s: v, t: Date.now() }));
+          return v;
+        }
+        var o = JSON.parse(v);
+        if (!o || (o.s !== 'granted' && o.s !== 'denied') || !o.t || Date.now() - o.t > 182 * 864e5) {
+          localStorage.removeItem('kn_consent');
+          return null;
+        }
+        return o.s;
+      } catch (e) { return null; }
+    };
+    window.knSetConsent = function (state) {
+      try { localStorage.setItem('kn_consent', JSON.stringify({ s: state, t: Date.now() })); } catch (e) {}
+    };
     (function(){
-      var stored = null;
-      try { stored = localStorage.getItem('kn_consent'); } catch(e){}
-      var granted = stored === 'granted';
+      var granted = window.knConsent() === 'granted';
       gtag('consent', 'default', {
         'ad_storage':            granted ? 'granted' : 'denied',
         'analytics_storage':     granted ? 'granted' : 'denied',
@@ -118,6 +136,7 @@ $__bare = isset($template) && $template === 'reservation';
     })(window,document,'script','dataLayer','<?php echo htmlspecialchars($gtm_id); ?>');</script>
     <!-- End Google Tag Manager -->
     <?php endif; ?>
+    <?php if (!empty($head_custom_code)) echo $head_custom_code, "\n"; ?>
 </head>
 <body<?php echo $__bare ? ' class="kn-body--booking"' : ''; ?>>
 
@@ -127,6 +146,7 @@ $__bare = isset($template) && $template === 'reservation';
 height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <!-- End Google Tag Manager (noscript) -->
 <?php endif; ?>
+<?php if (!empty($body_custom_code)) echo $body_custom_code, "\n"; ?>
 
 <?php if (!$__bare): ?>
 <!-- ── Navigation ──────────────────────────────────────────── -->
@@ -465,11 +485,14 @@ $__fLegalItems = $__fLegal ? $__fLegal[0]['items'] : array(array('label' => 'Con
         </div>
         <div class="kn-footer__bottom">
             <span>&copy; <?php echo date('Y'); ?> <?php echo htmlspecialchars($__fCompany); ?><?php if ($__fVat !== ''): ?> · BCE <?php echo htmlspecialchars($__fVat); ?><?php endif; ?> · <?php echo htmlspecialchars($__footerLegalTx); ?></span>
-            <?php if ($__fLegalItems): ?>
+            <?php if ($__fLegalItems || !empty($cookie_banner_enabled)): ?>
             <nav class="kn-footer__legal" aria-label="Informations légales">
                 <?php foreach ($__fLegalItems as $__li): ?>
                 <a href="<?php echo htmlspecialchars(isset($__li['url']) ? $__li['url'] : '#'); ?>"><?php echo htmlspecialchars(isset($__li['label']) ? $__li['label'] : ''); ?></a>
                 <?php endforeach; ?>
+                <?php if (!empty($cookie_banner_enabled)): ?>
+                <button type="button" class="kn-footer__cookies" data-kn-cookie-open>Gérer les cookies</button>
+                <?php endif; ?>
             </nav>
             <?php endif; ?>
         </div>
@@ -495,11 +518,21 @@ $__fLegalItems = $__fLegal ? $__fLegal[0]['items'] : array(array('label' => 'Con
 (function(){
   var banner = document.getElementById('kn-cookie-banner');
   if (!banner) return;
-  var stored = null;
-  try { stored = localStorage.getItem('kn_consent'); } catch(e){}
-  if (!stored) banner.hidden = false;
+  if (!window.knConsent()) banner.hidden = false;
+  // « Gérer les cookies » (pied de page) : rouvre le bandeau pour changer d'avis
+  document.addEventListener('click', function (ev) {
+    var t = ev.target.closest ? ev.target.closest('[data-kn-cookie-open], a[href="#gerer-cookies"]') : null;
+    if (!t) return;
+    ev.preventDefault();
+    banner.hidden = false;
+    var cur = window.knConsent();
+    var btn = banner.querySelector('[data-kn-cookie="' + (cur === 'granted' ? 'reject' : 'accept') + '"]');
+    if (btn) btn.focus();
+  });
   function setConsent(state) {
-    try { localStorage.setItem('kn_consent', state); } catch(e){}
+    window.knSetConsent(state);
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({ event: 'consentement_cookies', choix: state === 'granted' ? 'accepte' : 'refuse' });
     if (typeof gtag === 'function') {
       gtag('consent', 'update', {
         'ad_storage':         state === 'granted' ? 'granted' : 'denied',
@@ -515,6 +548,48 @@ $__fLegalItems = $__fLegal ? $__fLegal[0]['items'] : array(array('label' => 'Con
 })();
 </script>
 <?php endif; ?>
+
+<script>
+// Suivi des clics utiles (téléphone, e-mail, WhatsApp, prise de RDV) pour GTM — sans donnée personnelle
+(function () {
+  var bookingUrl = <?php echo json_encode(isset($booking_url) ? (string) $booking_url : '', JSON_UNESCAPED_SLASHES | JSON_HEX_TAG); ?>;
+  function where(el) {
+    if (el.closest('#kn-sticky-cta')) return 'barre_fixe';
+    if (el.closest('.kn-topbar')) return 'bandeau_haut';
+    if (el.closest('.kn-nav, .kn-mobile-menu, header')) return 'menu';
+    if (el.closest('footer')) return 'pied_de_page';
+    var sec = el.closest('section[class]');
+    var m = sec ? /\bkn-(?!section\b|bg--)([a-z0-9-]+)/.exec(sec.className) : null;
+    return m ? 'bloc_' + m[1] : 'contenu';
+  }
+  function isRdv(a, href) {
+    if (a.classList.contains('kn-rdv')) return true;
+    var path = '';
+    try { path = new URL(href, location.href).pathname.replace(/\/+$/, ''); } catch (e) { return false; }
+    if (path === '/rendez-vous-en-ligne') return true;
+    if (bookingUrl && bookingUrl !== '#') {
+      try { var b = new URL(bookingUrl, location.href); return b.pathname.replace(/\/+$/, '') === path && b.host === location.host; } catch (e) {}
+    }
+    return false;
+  }
+  document.addEventListener('click', function (ev) {
+    var a = ev.target.closest ? ev.target.closest('a[href]') : null;
+    if (!a) return;
+    var href = a.getAttribute('href') || '', ev2 = null;
+    if (/^tel:/i.test(href)) ev2 = 'clic_telephone';
+    else if (/^mailto:/i.test(href)) ev2 = 'clic_email';
+    else if (/wa\.me\/|whatsapp\.com\//i.test(href)) ev2 = 'clic_whatsapp';
+    else if (/m\.me\/|messenger\.com\//i.test(href)) ev2 = 'clic_messenger';
+    else if (isRdv(a, href)) ev2 = 'clic_rdv';
+    if (!ev2) return;
+    window.dataLayer = window.dataLayer || [];
+    var o = { event: ev2, emplacement: where(a) };
+    // Texte du lien seulement pour les boutons (jamais un numéro ou une adresse e-mail)
+    if (ev2 === 'clic_rdv') o.texte_lien = (a.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    window.dataLayer.push(o);
+  });
+})();
+</script>
 
 <?php if (!$__bare): ?>
 <!-- ── CTA sticky (apparaît après N % de défilement, réglable) ─── -->
