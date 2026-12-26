@@ -1,6 +1,9 @@
 <?php
 // Modèle « Réservation (plein écran) » : ni menu, ni pied de page, ni bouton collant.
 $__bare = isset($template) && $template === 'reservation';
+// ID GTM nettoyé (espaces, minuscules) ; un ID mal formé n'est pas chargé
+$gtm_id = isset($gtm_id) ? strtoupper(preg_replace('/\s+/', '', (string) $gtm_id)) : '';
+if (!preg_match('/^GTM-[A-Z0-9]{4,12}$/', $gtm_id)) $gtm_id = '';
 ?>
 <?php require_once APP_PATH . '/views/blocks/_block_helpers.php'; ?>
 <!DOCTYPE html>
@@ -48,6 +51,16 @@ $__bare = isset($template) && $template === 'reservation';
       gtag('set', 'url_passthrough', true);
     })();
     </script>
+
+    <?php if (isset($gtm_id) && $gtm_id): ?>
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','<?php echo htmlspecialchars($gtm_id); ?>');</script>
+    <!-- End Google Tag Manager -->
+    <?php endif; ?>
 
     <title><?php echo isset($meta_title) && $meta_title ? htmlspecialchars($meta_title) . ' — Keepnew' : (isset($title) && $title ? htmlspecialchars($title) . ' — Keepnew' : 'Keepnew — Nettoyage à domicile'); ?></title>
 
@@ -127,15 +140,6 @@ $__bare = isset($template) && $template === 'reservation';
     <style id="kn-block-styles"><?php echo $block_styles; ?></style>
     <?php endif; ?>
 
-    <?php if (isset($gtm_id) && $gtm_id): ?>
-    <!-- Google Tag Manager -->
-    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-    })(window,document,'script','dataLayer','<?php echo htmlspecialchars($gtm_id); ?>');</script>
-    <!-- End Google Tag Manager -->
-    <?php endif; ?>
     <?php if (!empty($head_custom_code)) echo $head_custom_code, "\n"; ?>
 </head>
 <body<?php echo $__bare ? ' class="kn-body--booking"' : ''; ?>>
