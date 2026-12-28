@@ -122,10 +122,23 @@ class Router
             $stmt->execute([$uri]);
             $row = $stmt->fetch();
             if ($row) {
-                header('Location: ' . $row['to_url'], true, 301);
+                header('Location: ' . self::withQuery((string) $row['to_url'], (string) ($_SERVER['REQUEST_URI'] ?? '')), true, 301);
                 exit;
             }
         } catch (\Exception $e) {}
+    }
+
+    /** Reporte les paramètres de l'adresse demandée (gclid, utm_*, rwg_token…) sur la cible d'une redirection. */
+    public static function withQuery(string $target, string $requestUri): string
+    {
+        $pos   = strpos($requestUri, '?');
+        $query = $pos === false ? '' : (string) preg_replace('/[\x00-\x20\x7f]/', '', substr($requestUri, $pos + 1));
+        if ($query === '') return $target;
+
+        $parts = explode('#', $target, 2); // les paramètres se placent avant l'ancre
+        $url   = $parts[0];
+        $sep   = strpos($url, '?') === false ? '?' : (in_array(substr($url, -1), array('?', '&'), true) ? '' : '&');
+        return $url . $sep . $query . (isset($parts[1]) ? '#' . $parts[1] : '');
     }
 
     private function handleNotFound(string $uri): void
