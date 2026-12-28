@@ -361,6 +361,33 @@ class StructuredData
                 }
                 continue;
             }
+            if ($type === 'price-range') {
+                // Fourchette indicative (sur devis) : une seule offre, prix minimum et maximum annoncés
+                $min = $this->price($b['price_min'] ?? ''); $max = $this->price($b['price_max'] ?? '');
+                if ($min === null && $max === null) continue;
+                $n++;
+                $svc = $this->text($b['service_name'] ?? '') ?: $this->text($b['h2'] ?? '') ?: $this->pageTitleFallback();
+                $served = !empty($b['area_served']) ? $this->list((string) $b['area_served']) : ($area ?: $this->list($this->get('business_area_served')));
+                $out[] = $this->clean(array(
+                    '@type'       => 'Service',
+                    '@id'         => $this->url . '#service-' . $n,
+                    'name'        => $svc,
+                    'serviceType' => $svc,
+                    'description' => $this->text($b['service_description'] ?? ''),
+                    'provider'    => array('@id' => $this->base . '/#business'),
+                    'areaServed'  => $served,
+                    'url'         => $this->url,
+                    'offers'      => $this->clean(array(
+                        '@type'              => 'Offer',
+                        'priceCurrency'      => 'EUR',
+                        'description'        => $this->text($b['note'] ?? ''),
+                        'priceSpecification' => $this->clean(array('@type' => 'PriceSpecification', 'priceCurrency' => 'EUR', 'minPrice' => $min, 'maxPrice' => $max)),
+                        'availability'       => 'https://schema.org/InStock',
+                        'url'                => $this->url,
+                    )),
+                ));
+                continue;
+            }
             $offers = array(); $name = ''; $desc = ''; $unit = null; $vat = null;
             switch ($type) {
                 case 'pricing':

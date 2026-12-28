@@ -35,7 +35,7 @@ class FrontController extends BaseController
             $blocks = array();
         }
 
-        $block_types = ['hero','services','two-col','how','booking-steps','domicile-atelier','reviews','zone','accordion','cta-final','heading','text','image','cta','html','video','file','quote','pricing','before-after','logos','seo-content','domicile-vs-atelier','sofa-simulator','prestation','blog-latest','vehicle-pricing','contact','terrace-calculator','fleet-calculator','plan-cards','price-table','car-advisor','price-nav','price-finder','rug-simulator','rug-sizes'];
+        $block_types = ['hero','services','two-col','how','booking-steps','domicile-atelier','reviews','zone','accordion','cta-final','heading','text','image','cta','html','video','file','quote','pricing','before-after','logos','seo-content','domicile-vs-atelier','sofa-simulator','prestation','blog-latest','vehicle-pricing','contact','terrace-calculator','fleet-calculator','plan-cards','price-table','car-advisor','price-nav','price-finder','rug-simulator','rug-sizes','list-cards','price-range','zone-photo','moments','text-links'];
         $block_styles = '';
         foreach ($block_types as $bt) {
             $css_key = 'block_css_' . $bt;
@@ -668,7 +668,7 @@ class FrontController extends BaseController
     /** CSS personnalisé par type de bloc (Réglages), pour les articles. */
     private function blockStylesFor(array $settings): string
     {
-        $types = ['hero','services','two-col','how','booking-steps','domicile-atelier','reviews','zone','accordion','cta-final','heading','text','image','cta','html','video','file','quote','pricing','before-after','logos','seo-content','domicile-vs-atelier','sofa-simulator','prestation','blog-latest','vehicle-pricing','contact','terrace-calculator','fleet-calculator','plan-cards','price-table','car-advisor','price-nav','price-finder','rug-simulator','rug-sizes'];
+        $types = ['hero','services','two-col','how','booking-steps','domicile-atelier','reviews','zone','accordion','cta-final','heading','text','image','cta','html','video','file','quote','pricing','before-after','logos','seo-content','domicile-vs-atelier','sofa-simulator','prestation','blog-latest','vehicle-pricing','contact','terrace-calculator','fleet-calculator','plan-cards','price-table','car-advisor','price-nav','price-finder','rug-simulator','rug-sizes','list-cards','price-range','zone-photo','moments','text-links'];
         $css = '';
         foreach ($types as $bt) {
             $key = 'block_css_' . $bt;
@@ -886,7 +886,7 @@ class FrontController extends BaseController
             return;
         }
 
-        $block_types = ['hero','services','two-col','how','booking-steps','domicile-atelier','reviews','zone','accordion','cta-final','heading','text','image','cta','html','video','file','quote','pricing','before-after','logos','seo-content','domicile-vs-atelier','sofa-simulator','prestation','blog-latest','vehicle-pricing','contact','terrace-calculator','fleet-calculator','plan-cards','price-table','car-advisor','price-nav','price-finder','rug-simulator','rug-sizes'];
+        $block_types = ['hero','services','two-col','how','booking-steps','domicile-atelier','reviews','zone','accordion','cta-final','heading','text','image','cta','html','video','file','quote','pricing','before-after','logos','seo-content','domicile-vs-atelier','sofa-simulator','prestation','blog-latest','vehicle-pricing','contact','terrace-calculator','fleet-calculator','plan-cards','price-table','car-advisor','price-nav','price-finder','rug-simulator','rug-sizes','list-cards','price-range','zone-photo','moments','text-links'];
         $block_styles = '';
         foreach ($block_types as $bt) {
             $css_key = 'block_css_' . $bt;
@@ -913,7 +913,8 @@ class FrontController extends BaseController
             'title'       => isset($page_row['meta_title']) && $page_row['meta_title'] ? $page_row['meta_title'] : (isset($page_row['title']) ? $page_row['title'] : $slug),
             'meta_title'  => isset($page_row['meta_title']) ? $page_row['meta_title'] : '',
             'meta_description' => isset($page_row['meta_description']) ? $page_row['meta_description'] : '',
-            'og_image'    => isset($page_row['og_image']) ? $page_row['og_image'] : '',
+            // Adresse complète : Facebook, WhatsApp… n'acceptent pas les chemins relatifs
+            'og_image'    => isset($page_row['og_image']) && strpos((string) $page_row['og_image'], '/') === 0 ? $this->baseUrl() . $page_row['og_image'] : (isset($page_row['og_image']) ? $page_row['og_image'] : ''),
             'canonical_url' => isset($page_row['canonical_url']) ? $page_row['canonical_url'] : '',
             'robots'      => isset($page_row['robots']) ? $page_row['robots'] : '',
             'slug'        => $slug,

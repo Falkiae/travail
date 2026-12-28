@@ -16,6 +16,8 @@ $on = function ($key) use ($block) { return !isset($block[$key]) || !empty($bloc
 // Destination : messages du site, demande de devis libre, ou formulaire dédié camping-car / polissage
 $sendTo  = isset($block['send_to']) ? (string) $block['send_to'] : '';
 $variant = in_array($sendTo, array('caravan', 'polish'), true) ? $sendTo : '';
+// Camping-car : présentation en 3 étapes, avec le déroulé du devis à côté du formulaire
+$steps   = $variant === 'caravan' && isset($block['form_layout']) && $block['form_layout'] === 'steps';
 $V = function ($generic, $caravan, $polish) use ($variant) { return $variant === 'caravan' ? $caravan : ($variant === 'polish' ? $polish : $generic); };
 
 $t = function ($key, $default) use ($block) {
@@ -37,6 +39,18 @@ $privLabel  = $t('privacy_label', 'Politique de confidentialité');
 $privUrl    = $t('privacy_url', isset($ch['privacy_url']) ? (string) $ch['privacy_url'] : '');
 $chanTitle  = $t('channels_title', 'Ou contactez-nous directement');
 $waText     = $t('whatsapp_text', 'Bonjour, j\'aimerais avoir des informations / un devis sur mesure.');
+
+// Déroulé affiché à gauche du formulaire en étapes
+$howSteps = array();
+if ($steps) {
+    foreach (isset($block['how_steps']) && is_array($block['how_steps']) ? $block['how_steps'] : array() as $h) {
+        if (is_array($h) && trim((string) ($h['title'] ?? '')) !== '') $howSteps[] = $h;
+    }
+    $chanTitle = $t('channels_title', 'Plus simple pour vous ?');
+    $formTitle = $t('form_title', 'Mon devis gratuit');
+    $submit    = $t('submit_label', 'Recevoir mon devis');
+    $note      = $t('note', 'Réponse sous 24 h ouvrées, sans engagement.');
+}
 
 $reassure = isset($block['items']) && is_array($block['items']) ? $block['items'] : $V(array(
     array('icon' => 'clock',        'text' => 'Réponse sous 24 h ouvrées'),
@@ -91,16 +105,33 @@ $stamp   = \App\Controllers\ContactController::stamp();
 $token   = \App\Controllers\ContactController::token();
 $pageUrl = isset($_SERVER['REQUEST_URI']) ? (string) parse_url((string) $_SERVER['REQUEST_URI'], PHP_URL_PATH) : '';
 ?>
-<section class="<?php echo blockClasses($block, 'cream', 'kn-contact'); ?>" id="<?php echo $anchorId; ?>">
+<?php
+// En étapes, les boutons « devis » mènent droit au formulaire : l'ancre est sur la carte.
+// La section garde « contact » (liens existants et retour après un envoi sans script).
+$sectionId = $steps && $anchorId !== 'contact' ? ($knContactCount === 1 ? 'contact' : $uid . '-section') : ($steps ? $uid . '-section' : $anchorId);
+?>
+<section class="<?php echo blockClasses($block, 'cream', 'kn-contact'); ?>" id="<?php echo $sectionId; ?>">
   <div class="container">
-    <div class="kn-contact__grid">
+    <div class="kn-contact__grid<?php echo $steps ? ' kn-qs__layout' : ''; ?>">
 
       <div class="kn-contact__info">
         <span class="kn-eyebrow"><?php echo htmlspecialchars($eyebrow); ?></span>
         <h2 class="kn-section__title"><?php echo $h2; ?></h2>
+        <?php if (!$steps || !$howSteps): ?>
         <p class="kn-contact__intro"><?php echo htmlspecialchars($intro); ?></p>
+        <?php else: ?>
+        <ol class="kn-qs__how">
+          <?php foreach ($howSteps as $hi => $h): ?>
+          <li><span class="kn-qs__how-num" aria-hidden="true"><?php echo $hi + 1; ?></span><div><b><?php echo htmlspecialchars($h['title']); ?></b><?php if (trim((string) ($h['text'] ?? '')) !== ''): ?><span><?php echo htmlspecialchars($h['text']); ?></span><?php endif; ?></div></li>
+          <?php endforeach; ?>
+        </ol>
+        <?php endif; ?>
 
-        <?php if ($reassure): ?>
+        <?php if ($steps): ?>
+      </div>
+      <div class="kn-qs__chan">
+        <?php endif; ?>
+        <?php if ($reassure && !$steps): ?>
         <ul class="kn-contact__reassure">
           <?php foreach ($reassure as $r):
             $txt = is_array($r) ? (isset($r['text']) ? (string) $r['text'] : '') : (string) $r;
@@ -115,6 +146,7 @@ $pageUrl = isset($_SERVER['REQUEST_URI']) ? (string) parse_url((string) $_SERVER
         <?php if ($channels): ?>
         <div class="kn-contact__channels">
           <p class="kn-contact__channels-title"><?php echo htmlspecialchars($chanTitle); ?></p>
+          <?php if ($steps && !empty($block['channels_text'])): ?><p class="kn-qs__chan-text"><?php echo htmlspecialchars($block['channels_text']); ?></p><?php endif; ?>
           <div class="kn-contact__chan-list">
             <?php foreach ($channels as $c): ?>
             <a class="kn-contact__chan kn-contact__chan--<?php echo $c['cls']; ?>" href="<?php echo htmlspecialchars($c['href']); ?>"<?php echo $c['ext'] ? ' target="_blank" rel="noopener"' : ''; ?>>
@@ -134,16 +166,18 @@ $pageUrl = isset($_SERVER['REQUEST_URI']) ? (string) parse_url((string) $_SERVER
         <?php endif; ?>
       </div>
 
-      <div class="kn-contact__card">
+      <div class="kn-contact__card"<?php echo $steps ? ' id="' . $anchorId . '"' : ''; ?>>
         <div class="kn-contact__success" tabindex="-1" role="status"<?php echo $showOk ? '' : ' hidden'; ?>>
           <span class="kn-contact__success-ico" aria-hidden="true"><?php echo knIcon('check', array('size' => 28)); ?></span>
           <h3><?php echo htmlspecialchars($okTitle); ?></h3>
           <p><?php echo htmlspecialchars($okText); ?></p>
         </div>
 
-        <form class="kn-contact__form<?php echo $variant !== '' ? ' kn-qf' : ''; ?>" method="post" action="/contact/send"<?php echo $askPhotos ? ' enctype="multipart/form-data"' : ''; ?><?php echo $variant !== '' ? ' data-variant="' . $variant . '"' : ''; ?> novalidate data-contact-form<?php echo $showOk ? ' hidden' : ''; ?>>
+        <form class="kn-contact__form<?php echo $variant !== '' ? ' kn-qf' : ''; ?><?php echo $steps ? ' kn-qs' : ''; ?>" method="post" action="/contact/send"<?php echo $askPhotos ? ' enctype="multipart/form-data"' : ''; ?><?php echo $variant !== '' ? ' data-variant="' . $variant . '"' : ''; ?> novalidate data-contact-form<?php echo $showOk ? ' hidden' : ''; ?>>
+          <?php if ($steps): ?><div class="kn-qs__head"><?php endif; ?>
           <h3 class="kn-contact__form-title"><?php echo htmlspecialchars($formTitle); ?></h3>
-          <?php if ($formIntro !== ''): ?><p class="kn-contact__form-intro"><?php echo htmlspecialchars($formIntro); ?></p><?php endif; ?>
+          <?php if ($steps): ?><span class="kn-qs__count" data-qs-count aria-live="polite" hidden>Étape 1 sur 3</span></div><div class="kn-qs__bar" data-qs-bar aria-hidden="true" hidden><i class="is-done"></i><i></i><i></i></div><?php endif; ?>
+          <?php if ($formIntro !== '' && !$steps): ?><p class="kn-contact__form-intro"><?php echo htmlspecialchars($formIntro); ?></p><?php endif; ?>
 
           <input type="hidden" name="_token" value="<?php echo htmlspecialchars($token); ?>">
           <input type="hidden" name="ts" value="<?php echo htmlspecialchars($stamp['ts']); ?>">
@@ -151,7 +185,7 @@ $pageUrl = isset($_SERVER['REQUEST_URI']) ? (string) parse_url((string) $_SERVER
           <input type="hidden" name="page" value="<?php echo htmlspecialchars($pageUrl); ?>">
           <div class="kn-contact__trap" aria-hidden="true"><label>Ne pas remplir<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
           <?php if ($isQuote): ?><input type="hidden" name="form" value="quote"><input type="hidden" name="qt" value="<?php echo htmlspecialchars($quoteTtl); ?>"><?php endif; ?>
-          <?php if ($variant !== ''): ?><input type="hidden" name="form" value="<?php echo $variant; ?>"><?php include __DIR__ . '/_contact_variant.php'; else: ?>
+          <?php if ($variant !== ''): ?><input type="hidden" name="form" value="<?php echo $variant; ?>"><?php include __DIR__ . ($steps ? '/_contact_caravan_steps.php' : '/_contact_variant.php'); else: ?>
 
           <div class="kn-contact__row">
             <div class="kn-contact__field">
@@ -202,6 +236,7 @@ $pageUrl = isset($_SERVER['REQUEST_URI']) ? (string) parse_url((string) $_SERVER
           </div>
           <?php endif; ?>
           <?php endif; /* variante */ ?>
+          <?php if (!$steps): /* en étapes : consentement et envoi sont dans la 3e étape */ ?>
 
           <div class="kn-contact__field kn-contact__field--check">
             <label class="kn-contact__consent">
@@ -214,6 +249,7 @@ $pageUrl = isset($_SERVER['REQUEST_URI']) ? (string) parse_url((string) $_SERVER
           <p class="kn-contact__status" role="alert" aria-live="polite"<?php echo $showErr ? '' : ' hidden'; ?>><?php echo $showErr ? 'Merci de vérifier les champs puis de réessayer.' : ''; ?></p>
           <button type="submit" class="kn-btn kn-contact__submit"><?php echo knIcon('send', array('size' => 16)); ?><span><?php echo htmlspecialchars($submit); ?></span></button>
           <?php if ($note !== ''): ?><p class="kn-contact__note"><?php echo knIcon('lock', array('size' => 14)); ?><span><?php echo htmlspecialchars($note); ?></span></p><?php endif; ?>
+          <?php endif; /* !$steps */ ?>
         </form>
       </div>
 
@@ -222,7 +258,7 @@ $pageUrl = isset($_SERVER['REQUEST_URI']) ? (string) parse_url((string) $_SERVER
 </section>
 <script>
 (function () {
-  var root = document.getElementById('<?php echo $anchorId; ?>');
+  var root = document.getElementById('<?php echo $sectionId; ?>');
   if (!root || root.dataset.init) return;
   root.dataset.init = '1';
   var form = root.querySelector('[data-contact-form]');
@@ -243,11 +279,13 @@ $pageUrl = isset($_SERVER['REQUEST_URI']) ? (string) parse_url((string) $_SERVER
     if (f && f.setAttribute) f.setAttribute('aria-invalid', 'true');
   }
   function showStatus(msg) { status.textContent = msg; status.hidden = false; }
-  function clientValidate() {
-    var bad = null, v = function (n, m) { if (!bad) bad = form.elements[n]; setError(n, m); };
+  // scope : une étape du formulaire (seuls ses champs sont vérifiés) ; absent = tout le formulaire
+  function clientValidate(scope) {
+    var within = function (el) { return !scope || (el && scope.contains(el)); };
+    var bad = null, v = function (n, m) { if (!within(form.elements[n])) return; if (!bad) bad = form.elements[n]; setError(n, m); };
     var n = form.elements.name.value.trim(), e = form.elements.email.value.trim();
     var variant = form.getAttribute('data-variant') || '';
-    var pick = function (name, msg) { if (!form.querySelector('input[name="' + name + '"]:checked')) { setError(name, msg); if (!bad) bad = form.querySelector('input[name="' + name + '"]'); } };
+    var pick = function (name, msg) { if (!within(form.querySelector('input[name="' + name + '"]'))) return; if (!form.querySelector('input[name="' + name + '"]:checked')) { setError(name, msg); if (!bad) bad = form.querySelector('input[name="' + name + '"]'); } };
     if (variant === 'caravan') {
       pick('cv_type', 'Choisissez le type de véhicule.');
       pick('cv_length', 'Choisissez la longueur approximative.');
@@ -269,8 +307,73 @@ $pageUrl = isset($_SERVER['REQUEST_URI']) ? (string) parse_url((string) $_SERVER
       if (m.length < 10) v('message', 'Décrivez votre demande en quelques mots (10 caractères minimum).');
     }
     if (!form.elements.consent.checked) v('consent', 'Merci de cocher la case pour que nous puissions vous répondre.');
-    if (bad) { bad.focus(); return false; }
+    if (bad) { showStepOf(bad); bad.focus(); return false; }
     return true;
+  }
+
+  // Formulaire en étapes (camping-car) : sans script, tout reste affiché l'un sous l'autre
+  var stepEls = Array.prototype.slice.call(form.querySelectorAll('[data-qs-step]')), stepCur = 0;
+  function showStep(i, move) {
+    if (!stepEls.length) return;
+    stepCur = Math.max(0, Math.min(stepEls.length - 1, i));
+    stepEls.forEach(function (s, k) { s.hidden = k !== stepCur; });
+    var count = form.querySelector('[data-qs-count]'), bar = form.querySelector('[data-qs-bar]');
+    if (count) count.textContent = 'Étape ' + (stepCur + 1) + ' sur ' + stepEls.length;
+    if (bar) Array.prototype.forEach.call(bar.children, function (b, k) { b.classList.toggle('is-done', k <= stepCur); });
+    if (!move) return;
+    var card = form.closest('.kn-contact__card') || form, f = stepEls[stepCur].querySelector('[data-qs-focus]');
+    if (f) f.focus({ preventScroll: true });
+    var top = card.getBoundingClientRect().top;
+    if (top < 0 || top > window.innerHeight * .6) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function showStepOf(el) {
+    var s = el && el.closest ? el.closest('[data-qs-step]') : null;
+    if (s && stepEls.indexOf(s) !== stepCur) showStep(stepEls.indexOf(s));
+  }
+  function nextStep() {
+    clearErrors();
+    if (clientValidate(stepEls[stepCur])) showStep(stepCur + 1, true);
+  }
+  if (stepEls.length) {
+    form.querySelectorAll('[data-qs-next], [data-qs-prev], [data-qs-hint], [data-qs-count], [data-qs-bar]').forEach(function (e) { e.hidden = false; });
+    form.classList.add('is-steps');
+    showStep(0);
+    form.addEventListener('click', function (ev) {
+      if (ev.target.closest('[data-qs-next]')) nextStep();
+      else if (ev.target.closest('[data-qs-prev]')) { clearErrors(); showStep(stepCur - 1, true); }
+    });
+
+    // Un message d'erreur disparaît dès que le champ est corrigé
+    var clearOne = function (ev) {
+      var name = ev.target && ev.target.name, p = name ? form.querySelector('[data-error-for="' + name + '"]') : null;
+      if (p) p.textContent = '';
+      if (ev.target.removeAttribute) ev.target.removeAttribute('aria-invalid');
+    };
+    form.addEventListener('input', clearOne);
+    form.addEventListener('change', clearOne);
+
+    // Choix faits plus haut dans la page (type de véhicule, formule) : repris dans le formulaire
+    var pickOf = function (el) { var p = (el.getAttribute('data-kn-pick') || '').split(':'); return { name: p[0], value: p.slice(1).join(':') }; };
+    var syncPicks = function () {
+      document.querySelectorAll('button[data-kn-pick]').forEach(function (b) {
+        var p = pickOf(b), i = form.querySelector('input[name="' + p.name + '"]:checked');
+        b.setAttribute('aria-pressed', i && i.value === p.value ? 'true' : 'false');
+      });
+    };
+    document.addEventListener('click', function (ev) {
+      var b = ev.target.closest ? ev.target.closest('[data-kn-pick]') : null;
+      if (!b || form.hidden) return;
+      var p = pickOf(b);
+      Array.prototype.forEach.call(form.querySelectorAll('input[name="' + p.name + '"]'), function (i) {
+        if (i.value !== p.value) return;
+        i.checked = true;
+        i.dispatchEvent(new Event('change', { bubbles: true }));
+        showStep(0);
+      });
+    });
+    form.addEventListener('change', syncPicks);
+    window.addEventListener('pageshow', syncPicks);
+    syncPicks();
   }
 
   // Photos réduites dans le navigateur (1600 px, JPEG) : envoi rapide, même depuis un téléphone
@@ -313,6 +416,8 @@ $pageUrl = isset($_SERVER['REQUEST_URI']) ? (string) parse_url((string) $_SERVER
 
   form.addEventListener('submit', function (ev) {
     ev.preventDefault();
+    // Touche Entrée au milieu du formulaire : on passe à l'étape suivante
+    if (stepEls.length && stepCur < stepEls.length - 1) { nextStep(); return; }
     clearErrors();
     if (!clientValidate()) return;
     btn.disabled = true; btn.classList.add('is-loading');
@@ -339,7 +444,11 @@ $pageUrl = isset($_SERVER['REQUEST_URI']) ? (string) parse_url((string) $_SERVER
       var errs = (res.json && res.json.errors) || {};
       Object.keys(errs).forEach(function (k) { setError(k, errs[k]); });
       var first = Object.keys(errs)[0];
-      if (first && form.elements[first]) form.elements[first].focus();
+      if (first && form.elements[first]) {
+        var fEl = form.elements[first].length && !form.elements[first].tagName ? form.elements[first][0] : form.elements[first];
+        showStepOf(fEl);
+        if (fEl.focus) fEl.focus();
+      }
       showStatus((res.json && res.json.error) || 'Une erreur est survenue. Réessayez ou contactez-nous directement.');
     }).catch(function () {
       showStatus('Connexion impossible pour le moment. Réessayez ou contactez-nous directement.');

@@ -5,7 +5,11 @@ $__bare = isset($template) && $template === 'reservation';
 $gtm_id = isset($gtm_id) ? strtoupper(preg_replace('/\s+/', '', (string) $gtm_id)) : '';
 if (!preg_match('/^GTM-[A-Z0-9]{4,12}$/', $gtm_id)) $gtm_id = '';
 ?>
-<?php require_once APP_PATH . '/views/blocks/_block_helpers.php'; ?>
+<?php
+require_once APP_PATH . '/views/blocks/_block_helpers.php';
+// Page de devis (bloc Contact réglé ainsi) : le menu et la barre collante mènent à son formulaire
+$__quote = knQuotePage(isset($blocks) ? $blocks : null);
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -273,7 +277,11 @@ $__tbText = function ($t) { return preg_replace('/\*\*(.+?)\*\*/u', '<b>$1</b>',
               $is_cta = !empty($item['cta']);
             ?>
             <?php if ($is_cta): ?>
+              <?php if ($__quote): ?>
+              <li class="kn-nav__pill-li"><a href="<?php echo htmlspecialchars($__quote['url']); ?>" class="kn-btn kn-rdv kn-rdv--devis kn-nav__pill"><?php echo knDevisIco(16); ?><?php echo htmlspecialchars($__quote['nav']); ?></a></li>
+              <?php else: ?>
               <li class="kn-nav__pill-li"><a href="<?php echo htmlspecialchars(isset($item['url']) && $item['url'] !== '' ? $item['url'] : (isset($booking_url) ? $booking_url : '#')); ?>" class="kn-btn kn-rdv kn-nav__pill" target="<?php echo htmlspecialchars(isset($item['target']) ? $item['target'] : '_self'); ?>"><?php echo knRdvIco(16); ?><?php echo htmlspecialchars($item['label']); ?></a></li>
+              <?php endif; ?>
             <?php elseif ($has_children && $has_rich): ?>
               <!-- PANNEAU SERVICES (sous-items avec icône / description) -->
               <li class="kn-nav__has-drop kn-nav__has-svc">
@@ -413,7 +421,11 @@ $__tbText = function ($t) { return preg_replace('/\*\*(.+?)\*\*/u', '<b>$1</b>',
     <a href="/blog">Blog</a>
     <a href="/contact">Contact</a>
   <?php endif; ?>
+  <?php if ($__quote): ?>
+  <a href="<?php echo htmlspecialchars($__quote['url']); ?>" class="kn-btn kn-nav__mobile-cta kn-rdv kn-rdv--devis"><?php echo knDevisIco(18); ?><?php echo htmlspecialchars($__quote['sticky']); ?></a>
+  <?php else: ?>
   <a href="<?php echo htmlspecialchars(isset($booking_url) ? $booking_url : '#'); ?>" class="kn-btn kn-nav__mobile-cta kn-rdv"><?php echo knRdvIco(18); ?>Prendre RDV en 2 min</a>
+  <?php endif; ?>
   <?php $__mPhone = isset($footer_phone) && $footer_phone ? $footer_phone : ''; if ($__mPhone !== ''): ?>
   <a class="kn-mnav__phone" href="tel:<?php echo htmlspecialchars(preg_replace('/[^+0-9]/', '', $__mPhone)); ?>"><?php echo knIcon('phone', array('size' => 18)); ?><?php echo htmlspecialchars($__mPhone); ?></a>
   <?php endif; ?>
@@ -690,6 +702,7 @@ $__fLegalItems = $__fLegal ? $__fLegal[0]['items'] : array(array('label' => 'Con
     return m ? 'bloc_' + m[1] : 'contenu';
   }
   function isRdv(a, href) {
+    if (a.classList.contains('kn-rdv--devis')) return false; // bouton « devis » : même style, mais pas une prise de RDV
     if (a.classList.contains('kn-rdv')) return true;
     var path = '';
     try { path = new URL(href, location.href).pathname.replace(/\/+$/, ''); } catch (e) { return false; }
@@ -730,6 +743,8 @@ $__stickyPhoneIcon   = isset($sticky_cta_phone_icon) && $sticky_cta_phone_icon !
 $__stickyBookLabel   = isset($sticky_cta_book_label) && $sticky_cta_book_label !== '' ? $sticky_cta_book_label : 'Réserver un créneau';
 $__stickyBookUrl     = isset($sticky_cta_book_url) && $sticky_cta_book_url !== '' ? $sticky_cta_book_url : (isset($booking_url) ? $booking_url : '#');
 $__stickyBookIcon    = isset($sticky_cta_book_icon) && $sticky_cta_book_icon !== '' ? $sticky_cta_book_icon : 'calendar';
+// Page de devis : la barre mène au formulaire de la page
+if ($__quote) { $__stickyBookLabel = $__quote['sticky']; $__stickyBookUrl = $__quote['url']; }
 $__stickyThreshold   = isset($sticky_cta_threshold) ? max(0, min(100, (float) $sticky_cta_threshold)) : 40;
 ?>
 <?php if ($__stickyEnabled): ?>
@@ -743,16 +758,16 @@ foreach (preg_split('/\R/', isset($sticky_cta_mobile_hide) ? (string) $sticky_ct
     if ($__hp !== '' && $__hp === $__curPath) { $__stickyNoMobile = true; break; }
 }
 ?>
-<div id="kn-sticky-cta" class="kn-sticky-cta<?php echo $__stickyNoMobile ? ' kn-sticky-cta--no-mobile' : ''; ?>" data-threshold="<?php echo htmlspecialchars((string) ($__stickyThreshold / 100)); ?>" aria-hidden="true">
+<div id="kn-sticky-cta" class="kn-sticky-cta<?php echo $__stickyNoMobile ? ' kn-sticky-cta--no-mobile' : ''; ?>" data-threshold="<?php echo htmlspecialchars((string) ($__stickyThreshold / 100)); ?>"<?php echo $__quote ? ' data-target="' . htmlspecialchars(substr($__quote['url'], 1)) . '"' : ''; ?> aria-hidden="true">
     <?php if ($__stickyHasPhone): ?>
     <a href="tel:<?php echo htmlspecialchars($__stickyPhoneDigits); ?>" class="kn-sticky-cta__phone" aria-label="Appeler <?php echo htmlspecialchars($__stickyPhone); ?>">
         <?php echo knIcon($__stickyPhoneIcon, array('size' => 18, 'class' => 'kn-sticky-cta__icon', 'fallback' => 'sparkle')); ?>
         <span class="kn-sticky-cta__phone-text"><?php echo htmlspecialchars($__stickyPhoneLabel); ?></span>
     </a>
     <?php endif; ?>
-    <?php $__stickyRdv = knIsRdv($__stickyBookUrl, isset($booking_url) ? $booking_url : '#'); ?>
-    <a href="<?php echo htmlspecialchars($__stickyBookUrl); ?>" class="kn-btn kn-sticky-cta__book<?php echo $__stickyRdv ? ' kn-rdv' : ''; ?>">
-        <?php echo $__stickyRdv ? knRdvIco(18) : knIcon($__stickyBookIcon, array('size' => 17, 'class' => 'kn-sticky-cta__icon', 'fallback' => 'sparkle')); ?>
+    <?php $__stickyRdv = !$__quote && knIsRdv($__stickyBookUrl, isset($booking_url) ? $booking_url : '#'); ?>
+    <a href="<?php echo htmlspecialchars($__stickyBookUrl); ?>" class="kn-btn kn-sticky-cta__book<?php echo $__quote ? ' kn-rdv kn-rdv--devis' : ($__stickyRdv ? ' kn-rdv' : ''); ?>">
+        <?php echo $__quote ? knDevisIco(18) : ($__stickyRdv ? knRdvIco(18) : knIcon($__stickyBookIcon, array('size' => 17, 'class' => 'kn-sticky-cta__icon', 'fallback' => 'sparkle'))); ?>
         <?php echo htmlspecialchars($__stickyBookLabel); ?>
     </a>
 </div>
@@ -763,11 +778,19 @@ foreach (preg_split('/\R/', isset($sticky_cta_mobile_hide) ? (string) $sticky_ct
   var threshold = parseFloat(bar.dataset.threshold);
   if (isNaN(threshold)) threshold = 0.4;
   var shown = false;
+  // Page de devis : visible dès que le bouton du haut n'est plus à l'écran, masquée tant que le formulaire l'est
+  var target = bar.dataset.target ? document.getElementById(bar.dataset.target) : null;
+  var topBtn = target ? document.querySelector('.kn-hero a[href="#' + bar.dataset.target + '"]') : null;
   function onScroll() {
     var doc = document.documentElement;
     var scrollable = doc.scrollHeight - doc.clientHeight;
     var ratio = scrollable > 0 ? window.scrollY / scrollable : 0;
     var show = ratio > threshold;
+    if (target) {
+      var r = target.getBoundingClientRect();
+      show = topBtn ? topBtn.getBoundingClientRect().bottom < 0 : window.scrollY > 200;
+      if (r.top < window.innerHeight - 120 && r.bottom > 160) show = false;
+    }
     // Masquée quand le pied de page arrive à l'écran : elle ne recouvre plus ses liens (CGV, confidentialité…)
     var ft = document.querySelector('.kn-footer');
     if (ft && ft.getBoundingClientRect().top < window.innerHeight - 40) show = false;

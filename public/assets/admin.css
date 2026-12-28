@@ -1080,3 +1080,24 @@ details.kn-more > summary::-webkit-details-marker { display: none; }
 .block-body .svc-is-tiles .svc-tiles-only, .svc-is-tiles .svc-tiles-only { display: block; }
 .svc-is-tiles label.svc-tiles-only { display: flex; }
 .svc-is-tiles .svc-cards-only { display: none; }
+
+/* Listes modifiables génériques (knRepeater) : fiches repliables, sélecteurs, ordre */
+.block-repeater-row select { width: 100%; font-size: .85rem; padding: .3rem .5rem; }
+.block-repeater-row > .svc-row__actions { align-self: flex-start; }
+details.block-repeater-row.kn-row-fold { display: block; padding: .5rem .65rem; }
+.kn-row-fold > summary { display: flex; align-items: center; gap: .5rem; cursor: pointer; font-weight: 600; list-style: none; }
+.kn-row-fold > summary::-webkit-details-marker { display: none; }
+.kn-row-fold > summary::before { content: "▸"; flex: none; color: var(--color-muted, #777); }
+.kn-row-fold[open] > summary::before { content: "▾"; }
+.kn-row-fold > summary > [data-row-title] { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kn-row-fold > summary > .svc-row__actions { flex-direction: row; }
+.kn-row-fold > .block-repeater-row__fields { margin-top: .6rem; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+/* Bloc « Zone par zone » : placer les repères sur la photo */
+.zp-adm { margin-bottom: .75rem; }
+.zp-adm__pic { position: relative; }
+.zp-adm[hidden] { display: none; }
+.zp-adm img { display: block; width: 100%; height: auto; border-radius: 6px; }
+.zp-adm.is-placing img { cursor: crosshair; outline: 3px solid #24355C; outline-offset: 2px; }
+.zp-adm__hint { margin: .4rem 0 0; font-size: .82rem; color: var(--color-muted, #666); }
+.zp-adm__dot { position: absolute; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; background: #1B2A4A; color: #fff; border: 2px solid #fff; font-size: .75rem; font-weight: 600; pointer-events: none; box-shadow: 0 1px 6px rgba(0,0,0,.35); }
+.zp-adm__dot.is-active { background: #A15D69; }

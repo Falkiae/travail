@@ -34,6 +34,16 @@ $defaultPills = [
     ['icon' => 'zap',    'text' => 'Devis en 2 min', 'style' => 'night'],
 ];
 $rawPills = isset($block['pills']) && is_array($block['pills']) ? $block['pills'] : $defaultPills;
+
+// Question à choix (page de devis) : le choix est repris dans le formulaire plus bas
+$heroChoices = array();
+foreach (isset($block['choices']) && is_array($block['choices']) ? $block['choices'] : array() as $c) {
+    if (is_array($c) && trim((string) ($c['label'] ?? '')) !== '' && knPickAttr($c['pick'] ?? '') !== '') $heroChoices[] = $c;
+}
+if ($heroChoices) $sectionClass .= ' kn-hero--pick';
+$heroPosMap = array('top' => 'center top', 'bottom' => 'center bottom', 'left' => 'left center', 'right' => 'right center', 'bottom-left' => 'left bottom', 'bottom-right' => 'right bottom');
+$heroImgPos = isset($block['image_pos'], $heroPosMap[$block['image_pos']]) ? 'object-position:' . $heroPosMap[$block['image_pos']] : '';
+if ($heroChoices) $heroImgPos = 'height:100%' . ($heroImgPos !== '' ? ';' . $heroImgPos : '');
 ?>
 <section class="<?php echo $sectionClass; ?>">
   <?php if ($isVideoBg && !empty($block['video_bg_url'])): ?>
@@ -61,6 +71,7 @@ $rawPills = isset($block['pills']) && is_array($block['pills']) ? $block['pills'
         <?php if (!empty($block['body'])): ?>
         <p class="kn-hero__body"><?php echo knReviewText($block['body'], isset($reviews) ? $reviews : null); ?></p>
         <?php endif; ?>
+        <?php if ($rawPills || !$heroChoices): ?>
         <div class="kn-hero__pills">
           <?php foreach ($rawPills as $pill):
             $pillText  = is_array($pill) ? (isset($pill['text'])  ? $pill['text']  : '') : $pill;
@@ -76,9 +87,18 @@ $rawPills = isset($block['pills']) && is_array($block['pills']) ? $block['pills'
           <span class="kn-pill <?php echo $pillCls; ?>"><?php echo knIcon($pillIcon, array('size' => 15, 'class' => 'kn-icon--pill')); ?><?php echo htmlspecialchars(knReviewText($pillText, isset($reviews) ? $reviews : null)); ?></span>
           <?php endforeach; ?>
         </div>
-        <?php $heroCtaUrl = !empty($block['cta_url']) ? $block['cta_url'] : $booking_url; $heroRdv = knIsRdv($heroCtaUrl, $booking_url); ?>
-        <a href="<?php echo htmlspecialchars($heroCtaUrl); ?>" class="kn-cta-card <?php echo $isDark ? 'kn-cta-card--glass' : 'kn-cta-card--navy'; ?><?php echo $heroRdv ? ' kn-rdv' . ($isDark ? ' kn-rdv--on-dark' : '') : ''; ?>">
-          <?php if ($heroRdv) echo knRdvIco(24); ?>
+        <?php endif; ?>
+        <?php if ($heroChoices): ?>
+        <div class="kn-hero__pick" role="group"<?php echo !empty($block['choices_title']) ? ' aria-label="' . htmlspecialchars($block['choices_title']) . '"' : ''; ?>>
+          <?php if (!empty($block['choices_title'])): ?><p class="kn-hero__ask"><?php echo htmlspecialchars($block['choices_title']); ?></p><?php endif; ?>
+          <div class="kn-hero__choices">
+            <?php foreach ($heroChoices as $c): ?><button type="button" class="kn-hero__choice" aria-pressed="false"<?php echo knPickAttr($c['pick']); ?>><?php echo knIcon((string) ($c['icon'] ?? ''), array('size' => 28)); ?><span><?php echo htmlspecialchars($c['label']); ?></span></button><?php endforeach; ?>
+          </div>
+        </div>
+        <?php endif; ?>
+        <?php $heroCtaUrl = !empty($block['cta_url']) ? $block['cta_url'] : $booking_url; ?>
+        <a href="<?php echo htmlspecialchars($heroCtaUrl); ?>" class="kn-cta-card <?php echo $isDark ? 'kn-cta-card--glass' : 'kn-cta-card--navy'; ?><?php echo knCtaClass($heroCtaUrl, $booking_url, $isDark); ?>">
+          <?php echo knCtaIco($heroCtaUrl, $booking_url, 24); ?>
           <div class="kn-cta-card__content">
             <span class="kn-eyebrow"><?php echo knIcon('calendar', array('size' => 14, 'class' => 'kn-icon--eyebrow')); ?><?php echo htmlspecialchars(isset($block['cta_eyebrow']) ? $block['cta_eyebrow'] : 'RÉSERVATION EN LIGNE'); ?></span>
             <p class="kn-cta-card__title"><?php echo htmlspecialchars(isset($block['cta_title']) ? $block['cta_title'] : 'Prendre RDV en 2 min'); ?></p>
@@ -109,7 +129,7 @@ $rawPills = isset($block['pills']) && is_array($block['pills']) ? $block['pills'
             <source src="<?php echo htmlspecialchars($block['video_url']); ?>" type="video/mp4">
           </video>
         <?php elseif (!empty($block['image_url'])): ?>
-          <?php echo knImage($block['image_url'], isset($block['image_alt']) ? $block['image_alt'] : '', ['loading' => 'eager', 'imgSizes' => '50vw']); ?>
+          <?php echo knImage($block['image_url'], isset($block['image_alt']) ? $block['image_alt'] : '', ['loading' => 'eager', 'imgSizes' => $heroChoices ? '(max-width: 768px) 100vw, 520px' : '50vw', 'style' => $heroImgPos]); ?>
         <?php else: ?>
           <div class="kn-placeholder kn-placeholder--hero">Photo / illustration héro</div>
         <?php endif; ?>

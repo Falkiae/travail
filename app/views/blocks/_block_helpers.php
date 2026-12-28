@@ -77,7 +77,22 @@ function knImage(string $src, string $alt = '', array $opts = []): string
         return $html;
     }
 
-    return '<img src="' . $escapedOrig . '" alt="' . $escapedAlt . '" loading="' . $loading . '"' . $dimAttr . $classAttr . $styleAttr . '>';
+    // Images livrées avec le site (/public/assets/img/…) : dimensions lues sur le fichier (pas de saut
+    // de mise en page) et version réduite « nom-800.webp » servie aux téléphones si elle existe.
+    $srcset = '';
+    if (!$media && strpos($src, '/public/assets/img/') === 0 && strpos($src, '..') === false && defined('APP_PATH')) {
+        $local = dirname(APP_PATH) . $src;
+        $info  = is_file($local) ? @getimagesize($local) : false;
+        if ($info) {
+            $dimAttr = ' width="' . (int) $info[0] . '" height="' . (int) $info[1] . '"';
+            $small = preg_replace('/(\.[a-z]+)$/i', '-800$1', $src);
+            if ($small !== $src && is_file(dirname(APP_PATH) . $small)) {
+                $srcset = ' srcset="' . htmlspecialchars($small) . ' 800w, ' . $escapedOrig . ' ' . (int) $info[0] . 'w" sizes="' . htmlspecialchars($imgSizes) . '"';
+            }
+        }
+    }
+
+    return '<img src="' . $escapedOrig . '"' . $srcset . ' alt="' . $escapedAlt . '" loading="' . $loading . '"' . $dimAttr . $classAttr . $styleAttr . '>';
 }
 
 /**
@@ -126,6 +141,15 @@ function knIconPaths(): array
         'twitter'   => '<path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"/>',
         'phone'     => '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>',
         'arrow'     => '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+        // Devis et véhicules de loisirs
+        'document'  => '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>',
+        'camera'    => '<path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+        'robinet'   => '<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>',
+        'prise'     => '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
+        'espace'    => '<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',
+        'motorhome' => '<path d="M2 17V7a2 2 0 0 1 2-2h12.5c2 0 3 1 3.3 2.5L20 9l2.5 4.5V17h-2.3M16 17H9M4.5 17H2"/><circle cx="6.7" cy="17.5" r="2"/><circle cx="18" cy="17.5" r="2"/><path d="M6 8.5h5v3H6zM14.5 9H20M14.5 9v4.5h8"/>',
+        'caravane-profil' => '<path d="M3 17V9a4 4 0 0 1 4-4h9a4 4 0 0 1 4 4v8h-6M9 17H3M20 15h3"/><circle cx="11.5" cy="17.5" r="2.2"/><path d="M6 9h5v3.5H6zM14.5 14V9h3v5"/>',
+        'van'       => '<path d="M2 17V8a2 2 0 0 1 2-2h10l5 5 3 1.5V17h-2M15.5 17H9M4.5 17H2"/><circle cx="6.7" cy="17.5" r="2"/><circle cx="17.8" cy="17.5" r="2"/><path d="M13 6v5h6M5 9h5"/>',
     );
     return $paths;
 }
@@ -390,6 +414,9 @@ function blockClasses(array $block, string $defaultBg = 'white', string $extra =
         $classes[] = $extra;
     }
 
+    // Titres plus grands et marges plus aérées (pages de service récentes)
+    if (!empty($block['title_lg'])) $classes[] = 'kn-section--lg';
+
     // Responsive visibility
     $visible = isset($block['visible']) && is_array($block['visible']) ? $block['visible'] : ['desktop','tablet','mobile'];
     if (!in_array('mobile',  $visible, true)) $classes[] = 'kn-hide-mobile';
@@ -524,6 +551,68 @@ if (!function_exists('knIsRdv')) {
     }
 }
 
+if (!function_exists('knTitle')) {
+    /** Titre échappé, sans coupure au trait d'union des mots courts (« camping-car », « car-wash »). */
+    function knTitle($s): string
+    {
+        return preg_replace('/(?<![\p{L}\p{N}-])[\p{L}\p{N}]{2,9}-[\p{L}\p{N}]{2,6}(?![\p{L}\p{N}-])/u', '<span class="kn-nb">$0</span>', htmlspecialchars((string) $s));
+    }
+}
+if (!function_exists('knIsDevis')) {
+    /** Le lien mène-t-il à un formulaire de devis de la page (ancre #devis…) ? */
+    function knIsDevis($url): bool
+    {
+        return (bool) preg_match('~#(mon-)?devis(-[a-z0-9-]+)?$~i', trim((string) $url));
+    }
+    /** Pastille rose + document : même bouton que « Prendre RDV », pour une demande de devis. */
+    function knDevisIco(int $size = 18): string
+    {
+        return '<span class="kn-rdv__ico" aria-hidden="true">' . knIcon('document', array('size' => $size)) . '</span>';
+    }
+    /** Classes du bouton de marque selon la destination (RDV, devis, ou rien de particulier). */
+    function knCtaClass($url, $booking, bool $dark = false): string
+    {
+        $on = $dark ? ' kn-rdv--on-dark' : '';
+        if (knIsDevis($url)) return ' kn-rdv kn-rdv--devis' . $on;
+        return knIsRdv($url, $booking) ? ' kn-rdv' . $on : '';
+    }
+    function knCtaIco($url, $booking, int $size = 18): string
+    {
+        if (knIsDevis($url)) return knDevisIco($size);
+        return knIsRdv($url, $booking) ? knRdvIco($size) : '';
+    }
+    /**
+     * Présélections possibles du formulaire camping-car : « champ:valeur ».
+     * Mêmes champs et mêmes valeurs que ContactController::variantRequest('caravan').
+     */
+    function knDevisPicks(): array
+    {
+        return array(
+            'cv_type:Camping-car', 'cv_type:Caravane', 'cv_type:Van aménagé',
+            'cv_service:Extérieur', 'cv_service:Intérieur', 'cv_service:Complet',
+        );
+    }
+    function knPickAttr($pick): string
+    {
+        $p = trim((string) $pick);
+        return in_array($p, knDevisPicks(), true) ? ' data-kn-pick="' . htmlspecialchars($p) . '"' : '';
+    }
+    /**
+     * Page « devis » : le bloc Contact qui le demande transforme le bouton RDV du menu
+     * et la barre collante en boutons vers son formulaire. null = page ordinaire.
+     */
+    function knQuotePage($blocks): ?array
+    {
+        foreach (is_array($blocks) ? $blocks : array() as $b) {
+            if (!is_array($b) || ($b['type'] ?? '') !== 'contact' || empty($b['quote_page'])) continue;
+            if (isset($b['visible']) && is_array($b['visible']) && !$b['visible']) continue;
+            $id = preg_match('/^\s*id="([^"]+)"/', blockAnchor($b), $m) ? $m[1] : 'contact';
+            $t = function ($k, $d) use ($b) { return trim((string) ($b[$k] ?? '')) !== '' ? trim((string) $b[$k]) : $d; };
+            return array('url' => '#' . $id, 'nav' => $t('quote_nav_label', 'Mon devis'), 'sticky' => $t('quote_sticky_label', 'Demander mon devis'));
+        }
+        return null;
+    }
+}
 if (!function_exists('knZoneNorm')) {
     /** Clé de ville : minuscules, sans accents ni ponctuation (« Liège » → « liege »). */
     function knZoneNorm($s): string

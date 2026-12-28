@@ -43,11 +43,15 @@ if ($showReviews && !empty($rv['items']) && is_array($rv['items'])) {
     }
 }
 $hasReviews = $showReviews && ($rvRating !== null || $rvPicked);
+// Titre à gauche, bouton à droite (sans avis) — sinon présentation centrée habituelle
+$ctaSide = !$hasReviews && isset($block['layout']) && $block['layout'] === 'side';
+$ctaSmall = isset($block['cta_eyebrow']) && trim((string) $block['cta_eyebrow']) !== '' ? $block['cta_eyebrow'] : 'Réservation en ligne';
 ?>
-<section class="kn-section kn-cta-pave kn-final <?php echo $bgClass . $visClasses; ?><?php echo $hasReviews ? ' kn-final--split' : ''; ?>">
+<section class="kn-section kn-cta-pave kn-final <?php echo $bgClass . $visClasses; ?><?php echo $hasReviews ? ' kn-final--split' : ($ctaSide ? ' kn-final--side' : ''); ?>">
   <div class="container">
     <div class="kn-final__grid">
       <div class="kn-final__main">
+        <?php if ($ctaSide): ?><div class="kn-final__head"><?php endif; ?>
         <span class="kn-eyebrow"><?php echo htmlspecialchars($eyebrow); ?></span>
         <h2 class="kn-final__title"><?php echo $title; ?></h2>
         <?php if ($intro !== ''): ?>
@@ -61,11 +65,12 @@ $hasReviews = $showReviews && ($rvRating !== null || $rvPicked);
           <span class="kn-final__rating-text"><strong><?php echo htmlspecialchars(number_format($rvRating, 1, ',', '')); ?>/5</strong><?php if ($rvTotal !== null): ?> · <?php echo htmlspecialchars((string) $rvTotal); ?> avis Google<?php endif; ?></span>
         </div>
         <?php endif; ?>
-        <?php $finalCtaUrl = !empty($block['cta_url']) ? $block['cta_url'] : $booking_url; $finalRdv = knIsRdv($finalCtaUrl, $booking_url); ?>
-        <a href="<?php echo htmlspecialchars($finalCtaUrl); ?>" class="kn-cta-card <?php echo $cardStyle; ?><?php echo $finalRdv ? ' kn-rdv' . ($isDark ? ' kn-rdv--on-dark' : '') : ''; ?>">
-          <?php if ($finalRdv) echo knRdvIco(24); ?>
+        <?php if ($ctaSide): ?></div><div class="kn-final__act"><?php endif; ?>
+        <?php $finalCtaUrl = !empty($block['cta_url']) ? $block['cta_url'] : $booking_url; ?>
+        <a href="<?php echo htmlspecialchars($finalCtaUrl); ?>" class="kn-cta-card <?php echo $cardStyle; ?><?php echo knCtaClass($finalCtaUrl, $booking_url, $isDark); ?>">
+          <?php echo knCtaIco($finalCtaUrl, $booking_url, 24); ?>
           <div class="kn-cta-card__content">
-            <span class="kn-eyebrow"><?php echo knIcon('calendar', array('size' => 14, 'class' => 'kn-icon--eyebrow')); ?>Réservation en ligne</span>
+            <span class="kn-eyebrow"><?php echo knIcon('calendar', array('size' => 14, 'class' => 'kn-icon--eyebrow')); ?><?php echo htmlspecialchars($ctaSmall); ?></span>
             <p class="kn-cta-card__title"><?php echo htmlspecialchars($ctaText); ?></p>
           </div>
           <span class="kn-cta-card__arrow" aria-hidden="true">&#8594;</span>
@@ -73,6 +78,7 @@ $hasReviews = $showReviews && ($rvRating !== null || $rvPicked);
         <p class="kn-cta-pave__phone">
           Ou appelez-nous : <a href="<?php echo htmlspecialchars($phoneHref); ?>"><?php echo htmlspecialchars($phone); ?></a>
         </p>
+        <?php if ($ctaSide): ?></div><?php endif; ?>
       </div>
       <?php if ($rvPicked): ?>
       <div class="kn-final__reviews">

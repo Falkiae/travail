@@ -111,7 +111,17 @@ const BLOCK_TYPES = {
   'price-finder':        'Grille de tarifs complète (recherche + fiches)',
   'rug-simulator':       'Simulateur tapis (prix & enlèvement)',
   'rug-sizes':           'Tapis : prix des tailles courantes',
+  'list-cards':          'Cartes avec liste (formules, lieux)',
+  'price-range':         'Fourchette de prix (sur devis)',
+  'zone-photo':          'Zone par zone (photo à repères)',
+  'moments':             'Les bons moments',
+  'text-links':          'Texte + liens vers d\'autres pages',
 };
+
+/* Présélections du formulaire de devis camping-car (mêmes valeurs que knDevisPicks() côté PHP) */
+const KN_DEVIS_PICKS = [['', 'Aucune'],
+  ['cv_type:Camping-car', 'Véhicule : Camping-car'], ['cv_type:Caravane', 'Véhicule : Caravane'], ['cv_type:Van aménagé', 'Véhicule : Van aménagé'],
+  ['cv_service:Extérieur', 'À nettoyer : Extérieur'], ['cv_service:Intérieur', 'À nettoyer : Intérieur'], ['cv_service:Complet', 'À nettoyer : Complet']];
 
 let dragSrcEl = null;
 
@@ -293,6 +303,7 @@ function buildBlockForm(type, data) {
         fg('Eyebrow <small style="font-weight:400;opacity:.6">(optionnel)</small>', inp('eyebrow', data.eyebrow, 'FAQ')) +
         fg('Titre <small style="font-weight:400;opacity:.6">(optionnel)</small>', inp('h2', data.h2, 'Ex : Vos questions fréquentes')) +
         fg('Intro <small style="font-weight:400;opacity:.6">(optionnel)</small>', ta('intro', data.intro, 'Courte introduction avant les questions…', 2)) +
+        fg('Présentation', sel('layout', [['', 'Centrée (défaut)'], ['split', 'Titre à gauche, questions à droite (première ouverte)']], data.layout || '')) +
         '<div class="accordion-items" data-field="items"></div>'
         + '<button type="button" class="btn btn-secondary btn-sm add-accordion-item-btn" style="margin-top:.5rem">+ Ajouter un item</button>';
       // Add existing items
@@ -337,6 +348,7 @@ function buildBlockForm(type, data) {
         '<div data-visual-section="photo">' +
           fg('Image (depuis médiathèque)', mediaBtn('image_url', 'Choisir une image')) +
           fg('Alt texte image', inp('image_alt', data.image_alt, 'Description de l\'image')) +
+          fg('Cadrage de la photo <small style="font-weight:400;opacity:.6">(la partie à garder si la photo est recoupée)</small>', sel('image_pos', [['', 'Centre (défaut)'], ['top', 'Haut'], ['bottom', 'Bas'], ['left', 'Gauche'], ['right', 'Droite'], ['bottom-left', 'Bas à gauche'], ['bottom-right', 'Bas à droite']], data.image_pos || '')) +
         '</div>' +
         '<div data-visual-section="video">' +
           fg('Vidéo (depuis médiathèque)', mediaBtnVideo('video_url', 'Choisir une vidéo')) +
@@ -354,7 +366,12 @@ function buildBlockForm(type, data) {
           '<p style="margin:.25rem 0 0;font-size:.8rem;color:var(--color-muted)">La vidéo jouera en boucle, muette, en plein fond de section.</p>' +
         '</div>' +
         '<div class="form-group"><label>Pills <small style="font-weight:400;opacity:.6">(badges sous le H1)</small></label><div class="block-repeater" data-repeater="pills"></div>'
-        + '<button type="button" class="btn btn-secondary btn-sm block-repeater-add" data-repeater-add="pills">+ Ajouter un badge</button></div>';
+        + '<button type="button" class="btn btn-secondary btn-sm block-repeater-add" data-repeater-add="pills">+ Ajouter un badge</button></div>' +
+        '<div class="form-group" style="border-top:1px solid var(--color-border);padding-top:.75rem"><label style="font-weight:700">Question à choix <small style="font-weight:400;opacity:.6">(page de devis camping-car : le choix est repris dans le formulaire ; vide = rien ne s\'affiche)</small></label></div>' +
+        fg('Question', inp('choices_title', data.choices_title, 'Quel véhicule faut-il nettoyer ?')) +
+        '<div class="form-group"><label>Choix</label><div class="block-repeater" data-repeater="choices"></div>'
+        + '<button type="button" class="btn btn-secondary btn-sm block-repeater-add" data-repeater-add="choices">+ Ajouter un choix</button></div>';
+      knRepeater(d, 'choices', [{ k: 'label', l: 'Libellé', ph: 'Camping-car' }, { k: 'icon', l: 'Icône', t: 'icon' }, { k: 'pick', l: 'Coche dans le formulaire', t: 'select', o: KN_DEVIS_PICKS }], data.choices || []);
       // Pre-fill image field if already set
       if (data.image_url) {
         var heroImgField = d.querySelector('[data-field="image_url"]');
@@ -710,9 +727,11 @@ function buildBlockForm(type, data) {
         fg('Eyebrow', inp('eyebrow', data.eyebrow, 'RÉSERVATION EN LIGNE')) +
         fg('Titre <small style="font-weight:400;opacity:.6">(HTML autorisé — surbrillance : &lt;span class="hl-inverse"&gt;…&lt;/span&gt;)</small>', ta('title', data.title, 'Qu\'attendez-vous pour <span class="hl-inverse">prendre RDV</span> ?', 2)) +
         fg('Texte sous le titre', ta('intro', data.intro, 'Rejoignez nos nombreux clients satisfaits : intervention à domicile, résultat garanti.', 2)) +
+        fg('Petite ligne au-dessus du texte du bouton', inp('cta_eyebrow', data.cta_eyebrow, 'Réservation en ligne')) +
         fg('Texte du bouton de réservation', inp('cta_title', data.cta_title, 'Prendre RDV en 2 min')) +
         fg('Lien du bouton <small style="font-weight:400;opacity:.6">(vide = réservation en ligne)</small>', inp('cta_url', data.cta_url, '#contact')) +
         fg('Téléphone', inp('phone', data.phone, '+32 (0)4 55 13 84 19')) +
+        fg('Présentation sans avis', sel('layout', [['', 'Centrée (défaut)'], ['side', 'Titre à gauche, bouton à droite']], data.layout || '')) +
         fg('', '<label style="display:flex;align-items:center;gap:.4rem;font-weight:400"><input type="checkbox" data-field="show_reviews" checked> Afficher la note et deux avis Google <small style="opacity:.6">(nécessite l\'API Google configurée dans les réglages)</small></label>') +
         reviewsFilterFields(data) +
         visibilityField(data.visible);
@@ -810,6 +829,7 @@ function buildBlockForm(type, data) {
         + '<button type="button" class="btn btn-secondary btn-sm block-repeater-add" data-repeater-add="items">+ Ajouter un point</button></div>' +
         '<div class="form-group" style="border-top:1px solid var(--color-border);padding-top:.75rem"><label style="font-weight:700">Contact direct <small style="font-weight:400;opacity:.6">(les numéros et liens se règlent dans Réglages › Contact &amp; messagerie)</small></label></div>' +
         fg('Titre de la zone', inp('channels_title', data.channels_title, 'Ou contactez-nous directement')) +
+        fg('Texte de la zone <small style="font-weight:400;opacity:.6">(formulaire en 3 étapes uniquement)</small>', inp('channels_text', data.channels_text, 'Envoyez 2 ou 3 photos par WhatsApp, ou appelez-nous.')) +
         fg('Message WhatsApp prérempli', inp('whatsapp_text', data.whatsapp_text, 'Bonjour, j\'aimerais avoir des informations / un devis sur mesure.')) +
         fg('Boutons à afficher', ['whatsapp:WhatsApp','messenger:Messenger','phone:Téléphone','email:E-mail','socials:Réseaux sociaux'].map(function(o) {
           var k = o.split(':');
@@ -820,6 +840,9 @@ function buildBlockForm(type, data) {
         fg('Sous-titre', inp('form_intro', data.form_intro, 'Quelques mots suffisent, nous revenons vers vous rapidement.')) +
         fg('Sujets proposés <small style="font-weight:400;opacity:.6">(un par ligne)</small>', ta('subjects', data.subjects === undefined ? 'Devis sur mesure\nUne question\nAutre' : data.subjects, '', 4)) +
         fg('Où arrivent les demandes ?', sel('send_to', [['', 'Messages du site (questions générales)'], ['quote', 'Plateforme de réservation : demande de devis libre'], ['caravan', 'Plateforme de réservation : formulaire camping-car / caravane'], ['polish', 'Plateforme de réservation : formulaire polissage (atelier)']], data.send_to || '')) +
+        fg('Présentation du formulaire camping-car', sel('form_layout', [['', 'Une seule page'], ['steps', 'En 3 étapes, avec le déroulé du devis à côté']], data.form_layout || '')) +
+        '<div class="form-group"><label>Déroulé du devis <small style="font-weight:400;opacity:.6">(formulaire en 3 étapes : remplace l\'introduction et les points rassurants)</small></label><div class="block-repeater" data-repeater="how_steps"></div>'
+        + '<button type="button" class="btn btn-secondary btn-sm block-repeater-add" data-repeater-add="how_steps">+ Ajouter une étape</button></div>' +
         fg('Options camping-car <small style="font-weight:400;opacity:.6">(formulaire camping-car uniquement ; une par ligne, « Libellé | précision » ; vide = pas de rubrique Options)</small>', ta('caravan_options', data.caravan_options, 'Toit\nDémoussage\nProtection | cire ou céramique', 4)) +
         fg('Intitulé de la demande sur la plateforme <small style="font-weight:400;opacity:.6">(demande de devis libre ; ex. « Polissage carrosserie » ; vide = sujet choisi par le client)</small>', inp('quote_title', data.quote_title, 'Polissage carrosserie')) +
         fg('', '<label style="display:flex;align-items:center;gap:.4rem;font-weight:400"><input type="checkbox" data-field="allow_photos"' + (data.allow_photos ? ' checked' : '') + '> Permettre d\'ajouter des photos (demandes de devis vers la plateforme)</label>') +
@@ -830,8 +853,13 @@ function buildBlockForm(type, data) {
         fg('Lien de confidentialité — URL <small style="font-weight:400;opacity:.6">(vide = politique de cookies des réglages)</small>', inp('privacy_url', data.privacy_url, '/politique-de-confidentialite')) +
         fg('Message de succès — titre', inp('success_title', data.success_title, 'Message bien reçu !')) +
         fg('Message de succès — texte', ta('success_text', data.success_text, 'Merci, nous vous répondons personnellement sous 24 h ouvrées…', 2)) +
+        '<div class="form-group" style="border-top:1px solid var(--color-border);padding-top:.75rem"><label style="font-weight:700">Page de devis</label></div>' +
+        fg('', '<label style="display:flex;align-items:center;gap:.4rem;font-weight:400"><input type="checkbox" data-field="quote_page"' + (data.quote_page ? ' checked' : '') + '> Sur cette page, le bouton du menu et la barre du bas mènent à ce formulaire <small style="opacity:.6">(au lieu de la prise de RDV)</small></label>') +
+        fg('Bouton du menu', inp('quote_nav_label', data.quote_nav_label, 'Mon devis')) +
+        fg('Bouton de la barre du bas et du menu mobile', inp('quote_sticky_label', data.quote_sticky_label, 'Demander mon devis')) +
         bgField(data.bg || 'cream') +
         visibilityField(data.visible);
+      knRepeater(d, 'how_steps', [{ k: 'title', l: 'Titre', ph: 'Vous décrivez votre véhicule' }, { k: 'text', l: 'Texte', t: 'area', rows: 2 }], data.how_steps || []);
       (data.items === undefined ? [
         { icon: 'clock', text: 'Réponse sous 24 h ouvrées' },
         { icon: 'shield-check', text: 'Devis gratuit et sans engagement' },
@@ -846,6 +874,99 @@ function buildBlockForm(type, data) {
         var cb = d.querySelector('[data-field="show_' + k + '"]');
         if (cb && data['show_' + k] !== undefined) cb.checked = !!data['show_' + k];
       });
+      break;
+
+    case 'list-cards':
+      d.innerHTML =
+        fg('Eyebrow', inp('eyebrow', data.eyebrow, 'Trois formules')) +
+        fg('Titre (H2)', inp('h2', data.h2, 'Nettoyage extérieur, intérieur ou complet ?')) +
+        fg('Introduction <small style="font-weight:400;opacity:.6">(optionnel)</small>', ta('intro', data.intro, '', 2)) +
+        '<div class="form-group"><label>Cartes</label><div class="block-repeater" data-repeater="cards"></div>'
+        + '<button type="button" class="btn btn-secondary btn-sm block-repeater-add" data-repeater-add="cards">+ Ajouter une carte</button></div>' +
+        bgField(data.bg || 'white') +
+        visibilityField(data.visible);
+      knRepeater(d, 'cards', [
+        { k: 'title', l: 'Titre', ph: 'Complet' },
+        { k: 'highlight', l: 'Mise en avant', t: 'select', o: [['', 'Non'], ['1', 'Oui (encadrée, en premier sur mobile)']] },
+        { k: 'text', l: 'Texte court', t: 'area', rows: 2 },
+        { k: 'lines', l: 'Liste à coches (une ligne par point)', t: 'area', rows: 3, ph: 'Toit et carrosserie\nVitres et rétroviseurs' },
+        { k: 'btn_label', l: 'Bouton : texte (vide = pas de bouton)', ph: 'Devis complet' },
+        { k: 'btn_url', l: 'Bouton : lien (vide = réservation)', ph: '#devis' },
+        { k: 'pick', l: 'Coche dans le formulaire de devis', t: 'select', o: KN_DEVIS_PICKS },
+        { k: 'foot_title', l: 'Bas de carte : titre (facultatif)', ph: 'À prévoir sur place' },
+        { k: 'foot_lines', l: 'Bas de carte : une ligne par élément, « icône | texte »', t: 'area', rows: 3, ph: 'robinet | un robinet\nprise | une prise électrique\npin | adresse' }
+      ], data.cards || [], { fold: 'title', name: 'Nouvelle carte' });
+      break;
+
+    case 'price-range':
+      d.innerHTML =
+        fg('Eyebrow', inp('eyebrow', data.eyebrow, 'Tarif')) +
+        fg('Titre (H2)', inp('h2', data.h2, 'Combien coûte le nettoyage d\'un camping-car ?')) +
+        fg('Prix le plus bas (€)', inp('price_min', data.price_min, '120')) +
+        fg('Prix le plus haut (€)', inp('price_max', data.price_max, '600')) +
+        fg('Repère de gauche <small style="font-weight:400;opacity:.6">(sous le prix le plus bas)</small>', inp('scale_min', data.scale_min, 'Extérieur seul')) +
+        fg('Repère de droite', inp('scale_max', data.scale_max, 'Complet, intérieur et extérieur')) +
+        fg('Mention avec astérisque <small style="font-weight:400;opacity:.6">(l\'astérisque s\'ajoute tout seul au prix)</small>', ta('note', data.note, 'Prix théorique : chaque camping-car est différent…', 3)) +
+        fg('Phrase en gras', inp('strong', data.strong, 'Ce prix est ferme, et connu avant de vous engager.')) +
+        '<div class="form-group"><label>Ce qui fait varier le prix</label><div class="block-repeater" data-repeater="factors"></div>'
+        + '<button type="button" class="btn btn-secondary btn-sm block-repeater-add" data-repeater-add="factors">+ Ajouter une ligne</button></div>' +
+        '<div class="form-group" style="border-top:1px solid var(--color-border);padding-top:.75rem"><label style="font-weight:700">Référencement <small style="font-weight:400;opacity:.6">(invisible sur la page, lu par Google)</small></label></div>' +
+        fg('Nom du service', inp('service_name', data.service_name, 'Nettoyage de camping-car, caravane et van aménagé')) +
+        fg('Description du service', ta('service_description', data.service_description, '', 2)) +
+        fg('Zones desservies <small style="font-weight:400;opacity:.6">(séparées par des virgules)</small>', inp('area_served', data.area_served, 'Province de Liège, Province de Namur, Province de Luxembourg')) +
+        bgField(data.bg || 'rose') +
+        visibilityField(data.visible);
+      knRepeater(d, 'factors', [{ k: 'title', l: 'Titre', ph: 'La taille et le type' }, { k: 'text', l: 'Texte', t: 'area', rows: 2 }], data.factors || []);
+      break;
+
+    case 'zone-photo':
+      d.innerHTML =
+        fg('Eyebrow', inp('eyebrow', data.eyebrow, 'Ce qui est compris')) +
+        fg('Titre (H2)', inp('h2', data.h2, 'Du toit aux banquettes, zone par zone')) +
+        fg('Introduction <small style="font-weight:400;opacity:.6">(optionnel)</small>', ta('intro', data.intro, '', 2)) +
+        '<div class="form-group" style="border-top:1px solid var(--color-border);padding-top:.75rem"><label style="font-weight:700">Première partie</label></div>' +
+        fg('Photo', mediaBtn('image_url', 'Choisir une image')) +
+        fg('Description de la photo <small style="font-weight:400;opacity:.6">(référencement)</small>', inp('image_alt', data.image_alt, 'Nettoyage extérieur d\'un camping-car')) +
+        fg('Titre de la liste', inp('list1_title', data.list1_title, 'Nettoyage extérieur')) +
+        '<div class="form-group"><label>Zones numérotées</label><div class="zp-adm" data-zp-adm hidden><div class="zp-adm__pic"><img alt=""></div><p class="zp-adm__hint">Cliquez sur « Placer » dans une zone, puis sur la photo.</p></div>'
+        + '<div class="block-repeater" data-repeater="items1"></div>'
+        + '<button type="button" class="btn btn-secondary btn-sm block-repeater-add" data-repeater-add="items1">+ Ajouter une zone</button></div>' +
+        '<div class="form-group" style="border-top:1px solid var(--color-border);padding-top:.75rem"><label style="font-weight:700">Deuxième partie</label></div>' +
+        fg('Titre de la liste', inp('list2_title', data.list2_title, 'Nettoyage intérieur')) +
+        '<div class="form-group"><label>Zones <small style="font-weight:400;opacity:.6">(la numérotation continue)</small></label><div class="block-repeater" data-repeater="items2"></div>'
+        + '<button type="button" class="btn btn-secondary btn-sm block-repeater-add" data-repeater-add="items2">+ Ajouter une zone</button></div>' +
+        fg('Photo <small style="font-weight:400;opacity:.6">(vide = la liste passe sur deux colonnes)</small>', mediaBtn('image2_url', 'Choisir une image')) +
+        fg('Description de la photo <small style="font-weight:400;opacity:.6">(référencement)</small>', inp('image2_alt', data.image2_alt, 'Banquettes d\'un camping-car après nettoyage')) +
+        bgField(data.bg || 'white') +
+        visibilityField(data.visible);
+      ['image_url', 'image2_url'].forEach(function(k) { d.querySelector('[data-field="' + k + '"]').value = data[k] || ''; });
+      knRepeater(d, 'items1', [{ k: 'title', l: 'Zone', ph: 'Toit et lanterneaux' }, { k: 'text', l: 'Texte', t: 'area', rows: 2 }, { k: 'pos', l: 'Repère sur la photo (gauche,haut en %)', t: 'pos', ph: '62,28.5 — vide = pas de repère' }], data.items1 || []);
+      knRepeater(d, 'items2', [{ k: 'title', l: 'Zone', ph: 'Banquettes, sièges et couchages' }, { k: 'text', l: 'Texte', t: 'area', rows: 2 }], data.items2 || []);
+      knZonePlacer(d);
+      break;
+
+    case 'moments':
+      d.innerHTML =
+        fg('Eyebrow', inp('eyebrow', data.eyebrow, 'Le bon moment')) +
+        fg('Titre (H2)', inp('h2', data.h2, 'Quand faire nettoyer son camping-car ou sa caravane ?')) +
+        fg('Introduction <small style="font-weight:400;opacity:.6">(optionnel)</small>', ta('intro', data.intro, '', 2)) +
+        '<div class="form-group"><label>Moments <small style="font-weight:400;opacity:.6">(2 à 4)</small></label><div class="block-repeater" data-repeater="items"></div>'
+        + '<button type="button" class="btn btn-secondary btn-sm block-repeater-add" data-repeater-add="items">+ Ajouter un moment</button></div>' +
+        bgField(data.bg || 'white') +
+        visibilityField(data.visible);
+      knRepeater(d, 'items', [{ k: 'when', l: 'Quand', ph: 'Octobre et novembre' }, { k: 'title', l: 'Titre', ph: 'Avant l\'hivernage' }, { k: 'text', l: 'Texte', t: 'area', rows: 2 }], data.items || []);
+      break;
+
+    case 'text-links':
+      d.innerHTML =
+        fg('Eyebrow <small style="font-weight:400;opacity:.6">(optionnel)</small>', inp('eyebrow', data.eyebrow, '')) +
+        fg('Titre (H2)', inp('h2', data.h2, 'Nettoyage de camping-car en province de Liège, Namur et Luxembourg')) +
+        fg('Texte <small style="font-weight:400;opacity:.6">(une ligne vide = nouveau paragraphe)</small>', ta('body', data.body, '', 7)) +
+        '<div class="form-group"><label>Liens</label><div class="block-repeater" data-repeater="links"></div>'
+        + '<button type="button" class="btn btn-secondary btn-sm block-repeater-add" data-repeater-add="links">+ Ajouter un lien</button></div>' +
+        bgField(data.bg || 'white') +
+        visibilityField(data.visible);
+      knRepeater(d, 'links', [{ k: 'label', l: 'Texte', ph: 'Nettoyage de voiture' }, { k: 'url', l: 'Adresse', ph: '/nettoyage-voiture-domicile' }], data.links || []);
       break;
 
     case 'terrace-calculator':
@@ -1356,6 +1477,103 @@ function addRepeaterRow(container, repeaterName, fields, labels, data) {
   container.appendChild(row);
 }
 
+/* Liste modifiable générique : champs { k: clé, l: libellé, t: 'area'|'select'|'icon'|'pos', o: options, ph, rows }.
+   opts.fold = champ qui sert de titre à une fiche repliable (listes longues). */
+function knRepeater(form, name, fields, rows, opts) {
+  var box = form.querySelector('[data-repeater="' + name + '"]');
+  rows.forEach(function(r) { knRepeaterRow(box, fields, r, opts); });
+  form.querySelector('[data-repeater-add="' + name + '"]').addEventListener('click', function() {
+    knRepeaterRow(box, fields, {}, opts, true);
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+function knRepeaterRow(container, fields, data, opts, open) {
+  data = data || {}; opts = opts || {};
+  var fold = opts.fold || '';
+  var row = document.createElement(fold ? 'details' : 'div');
+  row.className = 'block-repeater-row' + (fold ? ' kn-row-fold' : '');
+  if (fold && open) row.open = true;
+  var html = fields.map(function(f) {
+    var v = data[f.k] === undefined || data[f.k] === null ? '' : String(data[f.k]), a = ' data-rfield="' + f.k + '"';
+    var lab = '<label class="block-repeater-row__label"' + (f.t === 'area' ? ' style="flex:1 1 100%;grid-column:1/-1"' : '') + '>' + esc(f.l);
+    if (f.t === 'area') return lab + '<textarea' + a + ' rows="' + (f.rows || 3) + '" placeholder="' + esc(f.ph || '') + '">' + esc(v) + '</textarea></label>';
+    if (f.t === 'select') return lab + '<select' + a + '>' + f.o.map(function(o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === v ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></label>';
+    if (f.t === 'icon') return lab + '<span class="input-row icon-field"><input type="text" list="kn-icon-list"' + a + ' placeholder="canape, voiture…" value="' + esc(v) + '" style="flex:1;min-width:0"><button type="button" class="btn btn-secondary btn-sm icon-pick-btn">Choisir</button><span class="icon-field__preview"></span></span></label>';
+    if (f.t === 'pos') return lab + '<span class="input-row"><input type="text"' + a + ' placeholder="' + esc(f.ph || '') + '" value="' + esc(v) + '" style="flex:1;min-width:0"><button type="button" class="btn btn-secondary btn-sm" data-zp-place>Placer</button></span></label>';
+    return lab + '<input type="text"' + a + ' placeholder="' + esc(f.ph || '') + '" value="' + esc(v) + '"></label>';
+  }).join('');
+  var acts = '<span class="svc-row__actions"><button type="button" class="btn btn-secondary btn-sm" data-row-up title="Monter" aria-label="Monter">↑</button>'
+    + '<button type="button" class="btn btn-secondary btn-sm" data-row-down title="Descendre" aria-label="Descendre">↓</button>'
+    + '<button type="button" class="btn btn-danger btn-sm remove-repeater-row" title="Supprimer" aria-label="Supprimer">×</button></span>';
+  row.innerHTML = fold
+    ? '<summary><span data-row-title>' + esc(data[fold] || opts.name || 'Nouvel élément') + '</span>' + acts + '</summary><div class="block-repeater-row__fields">' + html + '</div>'
+    : '<div class="block-repeater-row__fields">' + html + '</div>' + acts;
+  var changed = function(el) { (el || container).dispatchEvent(new Event('input', { bubbles: true })); };
+  row.querySelector('[data-row-up]').addEventListener('click', function(ev) {
+    ev.preventDefault();
+    var p = row.previousElementSibling;
+    if (p) { container.insertBefore(row, p); changed(); }
+  });
+  row.querySelector('[data-row-down]').addEventListener('click', function(ev) {
+    ev.preventDefault();
+    var n = row.nextElementSibling;
+    if (n) { container.insertBefore(n, row); changed(); }
+  });
+  row.querySelector('.remove-repeater-row').addEventListener('click', function(ev) {
+    ev.preventDefault();
+    if (fold && !confirm('Supprimer « ' + (row.querySelector('[data-row-title]').textContent) + ' » ?')) return;
+    row.remove(); changed();
+  });
+  if (fold) {
+    var ti = row.querySelector('[data-rfield="' + fold + '"]');
+    ti.addEventListener('input', function() { row.querySelector('[data-row-title]').textContent = ti.value || opts.name || ''; });
+  }
+  container.appendChild(row);
+}
+
+/* Bloc « Zone par zone » : aperçu de la photo avec ses repères ; « Placer » puis un clic sur la photo règle la position. */
+function knZonePlacer(form) {
+  var box = form.querySelector('[data-zp-adm]'), pic = box.querySelector('.zp-adm__pic'), img = box.querySelector('img'), hint = box.querySelector('.zp-adm__hint');
+  var url = form.querySelector('[data-field="image_url"]'), list = form.querySelector('[data-repeater="items1"]'), active = null, last = null;
+  var say = function(t) { hint.textContent = t; };
+  function draw() {
+    var v = url.value.trim();
+    if (v !== last) { last = v; box.hidden = !v; if (v) img.src = v; }
+    box.querySelectorAll('.zp-adm__dot').forEach(function(x) { x.remove(); });
+    Array.prototype.forEach.call(list.children, function(row, i) {
+      var f = row.querySelector('[data-rfield="pos"]'), m = f && f.value.match(/^\s*(\d{1,3}(?:[.,]\d+)?)\s*[;,\s]\s*(\d{1,3}(?:\.\d+)?)\s*$/);
+      if (!m) return;
+      var dot = document.createElement('span');
+      dot.className = 'zp-adm__dot' + (row === active ? ' is-active' : '');
+      dot.style.left = parseFloat(m[1].replace(',', '.')) + '%'; dot.style.top = parseFloat(m[2]) + '%';
+      dot.textContent = i + 1; pic.appendChild(dot);
+    });
+  }
+  list.addEventListener('click', function(ev) {
+    var b = ev.target.closest('[data-zp-place]');
+    if (!b) return;
+    ev.preventDefault();
+    if (box.hidden) { alert('Choisissez d\'abord la photo.'); return; }
+    active = b.closest('.block-repeater-row');
+    box.classList.add('is-placing');
+    say('Cliquez sur la photo pour placer le repère n° ' + (Array.prototype.indexOf.call(list.children, active) + 1) + '.');
+    draw(); box.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  });
+  img.addEventListener('click', function(ev) {
+    if (!active || !active.isConnected) return;
+    var r = img.getBoundingClientRect(), pc = function(n) { return Math.round(Math.max(0, Math.min(100, n)) * 10) / 10; };
+    var f = active.querySelector('[data-rfield="pos"]');
+    f.value = pc((ev.clientX - r.left) / r.width * 100) + ',' + pc((ev.clientY - r.top) / r.height * 100);
+    active = null; box.classList.remove('is-placing');
+    say('Repère placé. Cliquez sur « Placer » dans une autre zone pour la déplacer.');
+    f.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  form.addEventListener('input', draw);
+  // Le choix d'une photo dans la médiathèque ne déclenche pas « input » : on relit le champ au retour dans le formulaire
+  form.addEventListener('mouseover', function() { if (url.value.trim() !== last) draw(); });
+  draw();
+}
+
 function addServiceItem(container, data) {
   data = data || {};
   var row = document.createElement('div');
@@ -1783,10 +2001,15 @@ function knSerializeForm(blockItem) {
     'booking-steps': ['steps','space_feats','trust'],
     'domicile-atelier': ['home_services','ws_services','ws_perks'],
     'zone':         'pills',
-    'hero':         'pills',
+    'hero':         ['pills','choices'],
+    'list-cards':   'cards',
+    'price-range':  'factors',
+    'zone-photo':   ['items1','items2'],
+    'moments':      'items',
+    'text-links':   'links',
     'pricing':      'items',
     'vehicle-pricing': 'items',
-    'contact':      'items',
+    'contact':      ['items','how_steps'],
     'terrace-calculator': ['surfaces','options','reassure'],
     'fleet-calculator': ['cats','freqs','engs','reassure'],
     'plan-cards':   'plans',
