@@ -3,70 +3,119 @@
  * Configuration du simulateur auto (bloc car-advisor) : valeurs par défaut,
  * normalisation et chargement. Partagé entre la vue publique et l'admin
  * (CarAdvisorController). Stockée en JSON dans kn_settings (car_advisor_config).
+ * Version 2 : deux questions, réponse immédiate, option ozone, rappel pour la réservation.
  */
 
 if (!function_exists('knCaDefaultConfig')) {
 
-function knCaSizes(): array  { return array('citadine' => 'Citadine', 'berline' => 'Berline / Break', 'suv' => 'SUV / 4×4', 'utilitaire' => 'Utilitaire'); }
+function knCaSizes(): array  { return array('citadine' => 'Citadine', 'berline' => 'Berline / Break', 'suv' => 'SUV / 4x4', 'utilitaire' => 'Utilitaire'); }
 function knCaPlaces(): array { return array('domicile' => 'Domicile', 'atelier' => 'Atelier'); }
 function knCaInteriorKeys(): array { return array('propre', 'taches', 'sale', 'encrasse'); }
 function knCaExteriorKeys(): array { return array('non', 'lavage', 'neuf'); }
 
 function knCaDefaultConfig(): array
 {
-    $g = function ($rec, $alt, $recAddon = '', $altAddon = '') { return array('rec' => $rec, 'rec_addon' => $recAddon, 'alt' => $alt, 'alt_addon' => $altAddon, 'url' => ''); };
+    $p = function (array $dom, array $at) {
+        $out = array();
+        foreach (array_keys(knCaSizes()) as $i => $s) { $out[$s . '_domicile'] = $dom[$i]; $out[$s . '_atelier'] = $at[$i]; }
+        return $out;
+    };
+    // Une case du tableau : formule conseillée, pourquoi, autre possibilité et son intitulé
+    $g = function ($rec, $why, $alt = '', $altLabel = '', $recAddon = '', $duration = '') {
+        return array('rec' => $rec, 'rec_addon' => $recAddon, 'why' => $why, 'duration' => $duration, 'alt' => $alt, 'alt_addon' => '', 'alt_label' => $altLabel, 'url' => '');
+    };
+    $neuf = 'Sièges, habitacle et extérieur : tout est repris avant une revente ou une fin de leasing.';
     return array(
+        'v' => 2,
         'formulas' => array(
-            array('key' => 'shampoing', 'name' => 'Shampoing des sièges', 'badge' => 'NOUVEAU',
-                  'tagline' => 'Des sièges propres et sans taches, sans payer un nettoyage complet.',
-                  'points' => array('Aspiration des sièges', 'Shampoing des sièges en profondeur (injection-extraction)', 'Parfum longue durée'),
-                  'duration' => '≈ 1 h', 'cta_url' => '', 'prices' => array('citadine_domicile' => 80)),
-            array('key' => 'ie', 'name' => 'Intérieur & Extérieur', 'badge' => 'LE PLUS DEMANDÉ',
-                  'tagline' => "L'entretien complet pour une voiture propre dedans comme dehors.",
-                  'points' => array("Aspiration des sièges et de tout l'habitacle", 'Dépoussiérage et plastiques intérieurs', 'Vitres intérieures sans traces', 'Prélavage mousse active et lavage manuel', 'Jantes, passages de roues et brillant pneus', 'Protection hydrophobe', "Parfum d'ambiance"),
-                  'duration' => '≈ 1 h 30', 'cta_url' => '', 'prices' => array('citadine_domicile' => 95)),
-            array('key' => 'ran_int', 'name' => 'Remise à neuf intérieur', 'badge' => '',
-                  'tagline' => 'Un habitacle repris en profondeur, sièges shampouinés compris.',
-                  'points' => array("Tout l'intérieur de la formule Intérieur & Extérieur", 'Shampoing des sièges et des carpettes', 'Nettoyage des cuirs', 'Vitres, pare-brise et volant dégraissé', 'Parfum longue durée'),
-                  'duration' => "Selon l'état", 'cta_url' => '', 'prices' => array('citadine_domicile' => 180)),
-            array('key' => 'ran_full', 'name' => 'Remise à neuf complète', 'badge' => 'IDÉAL FIN DE LEASING',
-                  'tagline' => 'La remise à neuf intérieure, plus tout l\'extérieur : une voiture comme neuve.',
-                  'points' => array('Toute la remise à neuf intérieure (shampoing des sièges inclus)', 'Extérieur complet : prélavage, lavage manuel, jantes', 'Plastiques extérieurs traités', 'Protection hydrophobe'),
-                  'duration' => "Jusqu'à ≈ 4 h", 'cta_url' => '', 'prices' => array('citadine_domicile' => 240)),
+            array('key' => 'shampoing', 'name' => 'Shampoing des sièges', 'duration' => '≈ 1 h', 'cta_url' => '',
+                  'tagline' => "Aspiration et shampoing des sièges. L'habitacle et l'extérieur ne sont pas compris.",
+                  'prices' => $p(array(80, 80, 90, 100), array(65, 65, 75, 85))),
+            array('key' => 'ie', 'name' => 'Intérieur & Extérieur', 'duration' => '≈ 1 h 30', 'cta_url' => '',
+                  'tagline' => "L'entretien complet, dedans comme dehors, sans shampoing des sièges.",
+                  'prices' => $p(array(95, 105, 110, 120), array(80, 90, 95, 105))),
+            array('key' => 'ran_int', 'name' => 'Remise à neuf intérieur', 'duration' => "selon l'état", 'cta_url' => '',
+                  'tagline' => "Shampoing des sièges, cuirs, carpettes et habitacle complet. L'extérieur n'est pas compris.",
+                  'prices' => $p(array(180, 190, 195, 205), array(155, 165, 170, 180))),
+            array('key' => 'ran_full', 'name' => 'Remise à neuf complète', 'duration' => "jusqu'à ≈ 4 h", 'cta_url' => '',
+                  'tagline' => "Toute la remise à neuf intérieure, et l'extérieur complet.",
+                  'prices' => $p(array(240, 250, 255, 280), array(215, 225, 230, 255))),
         ),
-        'extras' => array(
-            array('key' => 'ozone', 'label' => 'Option ozone', 'desc' => 'Supprime les odeurs tenaces à la source (tabac, animaux, humidité).', 'icon' => 'wind', 'price' => null, 'atelier' => false, 'needs_exterior' => false, 'url' => '', 'included_in' => array()),
-            array('key' => 'carpettes', 'label' => 'Shampoing des carpettes', 'desc' => 'Pour retrouver des tapis de sol sans traces.', 'icon' => 'droplets', 'price' => null, 'atelier' => false, 'needs_exterior' => false, 'url' => '', 'included_in' => array('ran_int', 'ran_full')),
-            array('key' => 'poils', 'label' => "Poils d'animaux", 'desc' => 'Retrait minutieux des poils incrustés dans les textiles.', 'icon' => 'heart', 'price' => null, 'atelier' => false, 'needs_exterior' => false, 'url' => '', 'included_in' => array()),
-            array('key' => 'polissage', 'label' => 'Polissage / céramique', 'desc' => 'Correction des micro-rayures et protection longue durée, en atelier à Visé.', 'icon' => 'sparkles', 'price' => null, 'atelier' => true, 'needs_exterior' => true, 'url' => '/polissage-voiture-liege', 'included_in' => array()),
+        // « booking » : intitulé de la taille dans le formulaire de réservation
+        'vehicles' => array(
+            array('key' => 'citadine',   'label' => 'Citadine',        'sub' => 'Polo, Clio, 208…',       'booking' => 'Citadine'),
+            array('key' => 'berline',    'label' => 'Berline / Break', 'sub' => 'Golf, Série 3, Passat…', 'booking' => 'Berline / Break'),
+            array('key' => 'suv',        'label' => 'SUV / 4x4',       'sub' => '3008, Tiguan, X1…',      'booking' => 'SUV / 4x4'),
+            array('key' => 'utilitaire', 'label' => 'Utilitaire',      'sub' => 'Kangoo, Transit…',       'booking' => 'Camionnette / Utilitaire'),
         ),
         'interior' => array(
-            array('key' => 'propre',   'label' => 'Propre, juste un coup de frais', 'sub' => 'Pas de taches sur les sièges', 'why' => 'Vos sièges ne sont pas tachés : un bon entretien suffit, sans shampoing', 'extras' => array()),
-            array('key' => 'taches',   'label' => 'Sièges tachés, le reste ça va',   'sub' => 'Un shampoing est nécessaire',  'why' => 'Vos sièges sont tachés : il leur faut un shampoing en profondeur', 'extras' => array()),
-            array('key' => 'sale',     'label' => 'Sièges tachés et habitacle sale', 'sub' => 'Poussière, plastiques, tapis', 'why' => 'Vos sièges sont tachés et l\'habitacle est sale : il faut reprendre tout l\'intérieur en profondeur', 'extras' => array()),
-            array('key' => 'encrasse', 'label' => 'Très encrassé',                   'sub' => 'Enfants, animaux, odeurs, longtemps sans nettoyage', 'why' => 'Votre intérieur est très encrassé : une remise à neuf en profondeur s\'impose', 'extras' => array('ozone', 'poils')),
+            array('key' => 'propre',   'label' => 'Propre, un coup de frais suffit', 'sub' => 'Pas de taches sur les sièges'),
+            array('key' => 'taches',   'label' => 'Sièges tachés',                   'sub' => 'Le reste est propre'),
+            array('key' => 'sale',     'label' => 'Sièges tachés, habitacle sale',   'sub' => 'Poussière, plastiques, tapis'),
+            array('key' => 'encrasse', 'label' => 'Très encrassé',                   'sub' => 'Longtemps sans nettoyage, enfants, animaux'),
         ),
         'exterior' => array(
-            array('key' => 'non',    'label' => "Pas besoin",               'sub' => "On s'occupe de l'intérieur", 'why' => "et l'extérieur n'est pas nécessaire"),
-            array('key' => 'lavage', 'label' => 'Oui, un lavage complet',   'sub' => 'Carrosserie, jantes, vitres', 'why' => "et vous voulez aussi l'extérieur"),
-            array('key' => 'neuf',   'label' => 'Comme neuve',              'sub' => 'Revente ou fin de leasing',  'why' => 'et vous voulez une voiture comme neuve'),
+            array('key' => 'non',    'label' => 'Pas besoin',     'sub' => "Seulement l'intérieur"),
+            array('key' => 'lavage', 'label' => 'Lavage complet', 'sub' => 'Carrosserie, jantes, vitres'),
+            array('key' => 'neuf',   'label' => 'Comme neuve',    'sub' => 'Revente ou fin de leasing'),
         ),
         'grid' => array(
-            'propre'   => array('non' => $g('ie', 'shampoing'), 'lavage' => $g('ie', 'ran_full'),        'neuf' => $g('ran_full', 'ie')),
-            'taches'   => array('non' => $g('shampoing', 'ran_int'), 'lavage' => $g('ie', 'ran_full', 'shampoing'), 'neuf' => $g('ran_full', 'ran_int')),
-            'sale'     => array('non' => $g('ran_int', 'shampoing'), 'lavage' => $g('ran_full', 'ran_int'),   'neuf' => $g('ran_full', 'ran_int')),
-            'encrasse' => array('non' => $g('ran_int', 'ran_full'),  'lavage' => $g('ran_full', 'ran_int'),   'neuf' => $g('ran_full', 'ran_int')),
+            'propre' => array(
+                'non'    => $g('ie', "Vos sièges ne sont pas tachés : un entretien suffit. Le lavage extérieur est compris dans le prix : nous n'avons pas d'entretien intérieur seul."),
+                'lavage' => $g('ie', 'Vos sièges ne sont pas tachés : un entretien suffit, dedans comme dehors.', 'ran_full', 'Plus complet'),
+                'neuf'   => $g('ran_full', 'Avant une revente ou une fin de leasing, tout est repris, dedans comme dehors.', 'ie', 'Un simple entretien')),
+            'taches' => array(
+                'non'    => $g('shampoing', 'Vos sièges sont tachés et le reste est propre : le shampoing suffit, sans payer un nettoyage complet.', 'ran_int', "Pour tout l'intérieur"),
+                'lavage' => $g('ie', "L'entretien complet, dedans comme dehors, et un shampoing en plus pour vos sièges tachés.", 'ran_full', 'Plus complet', 'shampoing', '≈ 2 h 30'),
+                'neuf'   => $g('ran_full', $neuf, 'ran_int', "Sans l'extérieur")),
+            'sale' => array(
+                'non'    => $g('ran_int', "Sièges tachés et habitacle sale : tout l'intérieur est repris en profondeur.", 'shampoing', 'Seulement les sièges'),
+                'lavage' => $g('ran_full', "Sièges tachés et habitacle sale : l'intérieur est repris en profondeur, et l'extérieur est compris.", 'ran_int', "Sans l'extérieur"),
+                'neuf'   => $g('ran_full', $neuf, 'ran_int', "Sans l'extérieur")),
+            'encrasse' => array(
+                'non'    => $g('ran_int', 'Un intérieur très encrassé demande une remise à neuf : sièges, cuirs, carpettes et habitacle complet.', 'ran_full', "Avec l'extérieur"),
+                'lavage' => $g('ran_full', "Un intérieur très encrassé demande une remise à neuf, et l'extérieur est compris.", 'ran_int', "Sans l'extérieur"),
+                'neuf'   => $g('ran_full', $neuf, 'ran_int', "Sans l'extérieur")),
         ),
         'addon_discount' => 10,
-        'txt' => array(
-            'bot'  => 'Keepnew',
-            'q1'   => 'Bonjour ! Pour commencer, quel véhicule souhaitez-vous faire nettoyer ?',
-            'q2'   => "Très bien. Dans quel état est l'intérieur, et surtout les sièges ?",
-            'q3'   => "Et l'extérieur ?",
-            'q4'   => 'Merci ! Voici ce que je vous recommande :',
-            'cta'  => 'Prendre RDV en ligne',
-            'note' => "Prix « à partir de », TVA comprise. Le montant exact est confirmé à la réservation selon l'état du véhicule.",
-        ),
+        'ozone' => array('on' => true, 'label' => 'Il y a une odeur tenace', 'sub' => "Tabac, animaux, humidité : l'option ozone la supprime.", 'price' => 60, 'name' => 'Option ozone', 'booking' => 'Ozone', 'with' => "avec l'ozone"),
+        'txt' => array_map(function ($t) { return $t[1]; }, knCaTexts()),
+    );
+}
+
+/** Textes de l'interface : clé => [libellé dans l'admin, texte par défaut, groupe]. */
+function knCaTexts(): array
+{
+    return array(
+        'l_vehicle'     => array('Titre du choix du véhicule', 'Mon véhicule', 'Questions'),
+        'l_place'       => array('Titre du choix du lieu', 'Lieu', 'Questions'),
+        'place_dom'     => array('Lieu 1', 'À domicile', 'Questions'),
+        'place_dom_sub' => array('Précision du lieu 1', 'Déplacement offert', 'Questions'),
+        'place_at'      => array('Lieu 2', "À l'atelier de Visé", 'Questions'),
+        'place_at_sub'  => array('Précision du lieu 2', 'Moins cher', 'Questions'),
+        'q_int'         => array('Question 1', "Dans quel état est l'intérieur ?", 'Questions'),
+        'q_ext'         => array('Question 2', "Et l'extérieur ?", 'Questions'),
+        'wait_title'    => array('Avant les réponses : titre', "Votre formule s'affiche ici", 'Avant la réponse'),
+        'wait_text'     => array('Avant les réponses : texte', 'Deux réponses suffisent pour connaître la formule et son prix exact.', 'Avant la réponse'),
+        'one_title'     => array('Après une réponse : titre', "Plus qu'une question", 'Avant la réponse'),
+        'one_text'      => array('Après une réponse : texte', 'Encore une réponse, et vous voyez la formule et son prix.', 'Avant la réponse'),
+        'trust'         => array('Garanties (séparées par ;)', 'Prix ferme et sans surprise ; Paiement après la prestation ; Déplacement offert à domicile', 'Avant la réponse'),
+        'kick'          => array('Au-dessus de la formule conseillée', 'Notre conseil', 'Réponse'),
+        'kick_alt'      => array('Au-dessus de la formule choisie par le visiteur', 'Votre choix', 'Réponse'),
+        'for_dom'       => array('Sous le prix, à domicile (après le véhicule)', 'à domicile', 'Réponse'),
+        'for_at'        => array("Sous le prix, à l'atelier (après le véhicule)", "à l'atelier de Visé", 'Réponse'),
+        'vat'           => array('Mention sous le prix', 'TVA comprise.', 'Réponse'),
+        'go_at'         => array("Lien vers l'autre prix : « ou 90 € … »", "à l'atelier de Visé", 'Réponse'),
+        'go_dom'        => array("Lien vers l'autre prix : « ou 105 € … »", 'chez vous, déplacement offert', 'Réponse'),
+        'quote'         => array("Quand un prix n'est pas rempli", 'Sur devis', 'Réponse'),
+        'cta'           => array('Bouton de réservation', 'Prendre RDV', 'Réponse'),
+        'see'           => array("Lien vers l'autre formule", 'Voir', 'Réponse'),
+        'back'          => array('Lien de retour vers le conseil', 'Revenir', 'Réponse'),
+        'mem'           => array('Titre du rappel', 'Dans la réservation, choisissez :', 'Rappel sous le bouton'),
+        'mem_formula'   => array('Avant le nom de la formule', 'la formule', 'Rappel sous le bouton'),
+        'mem_size'      => array('Avant la taille du véhicule', 'la taille', 'Rappel sous le bouton'),
+        'mem_option'    => array("Avant l'option", "l'option", 'Rappel sous le bouton'),
+        'mem_second'    => array('Avant la 2e formule', 'une 2e prestation :', 'Rappel sous le bouton'),
     );
 }
 
@@ -89,20 +138,32 @@ function knCaPrice($v): ?float
     $f = (float) $v;
     return $f >= 0 && $f < 100000 ? round($f, 2) : null;
 }
-function knCaList($v): array
+/**
+ * Réglages enregistrés avant la version « 2 questions » : on garde les formules, les prix,
+ * les liens et le tableau ; les textes, les durées et la case sans solution passent aux nouveaux.
+ */
+function knCaUpgrade(array $cfg): array
 {
-    if (is_array($v)) $items = $v;
-    else $items = preg_split('/;|\r\n|\r|\n/', (string) $v);
-    $out = array();
-    foreach ($items as $it) { $it = knCaStr($it, 200); if ($it !== '') $out[] = $it; }
-    return array_slice($out, 0, 20);
+    if (isset($cfg['v']) && (int) $cfg['v'] >= 2) return $cfg;
+    $def = knCaDefaultConfig();
+    $defF = array(); foreach ($def['formulas'] as $f) $defF[$f['key']] = $f;
+    foreach (isset($cfg['formulas']) && is_array($cfg['formulas']) ? $cfg['formulas'] : array() as $i => $f) {
+        $k = is_array($f) && isset($f['key']) ? $f['key'] : '';
+        if (isset($defF[$k])) { $cfg['formulas'][$i]['tagline'] = $defF[$k]['tagline']; $cfg['formulas'][$i]['duration'] = $defF[$k]['duration']; }
+    }
+    if (isset($cfg['grid']['propre']['non']['alt']) && $cfg['grid']['propre']['non']['alt'] === 'shampoing') {
+        $cfg['grid']['propre']['non']['alt'] = ''; // un shampoing ne répond pas à des sièges sans taches
+    }
+    unset($cfg['interior'], $cfg['exterior'], $cfg['extras'], $cfg['txt']);
+    $cfg['v'] = 2;
+    return $cfg;
 }
 
 /** Normalise une configuration (y compris les anciens formats). */
 function knCaNormalize($cfg): array
 {
     $def = knCaDefaultConfig();
-    if (!is_array($cfg)) $cfg = array();
+    $cfg = is_array($cfg) ? knCaUpgrade($cfg) : $def;
 
     // Formules
     $formulas = array(); $seen = array();
@@ -119,63 +180,36 @@ function knCaNormalize($cfg): array
         }
         $formulas[] = array(
             'key' => $key, 'name' => knCaStr($f['name'], 80),
-            'badge' => knCaStr(isset($f['badge']) ? $f['badge'] : '', 40),
             'tagline' => knCaStr(isset($f['tagline']) ? $f['tagline'] : '', 200),
-            'points' => knCaList(isset($f['points']) ? $f['points'] : array()),
             'duration' => knCaStr(isset($f['duration']) ? $f['duration'] : '', 40),
             'cta_url' => knCaStr(isset($f['cta_url']) ? $f['cta_url'] : '', 300),
             'prices' => $prices,
         );
     }
-    if (!$formulas) return knCaNormalize($def);
+    if (!$formulas) return $def;
     $fKeys = array_column($formulas, 'key');
 
-    // Suppléments
-    $extras = array(); $seen = array();
-    $defExtras = array(); foreach ($def['extras'] as $d) $defExtras[$d['key']] = $d;
-    foreach ((isset($cfg['extras']) && is_array($cfg['extras']) ? $cfg['extras'] : $def['extras']) as $i => $e) {
-        if (!is_array($e) || knCaStr(isset($e['label']) ? $e['label'] : '') === '') continue;
-        $key = knCaKey(isset($e['key']) && $e['key'] !== '' ? $e['key'] : $e['label']);
-        if ($key === '' || isset($seen[$key])) $key = 'supplement_' . ($i + 1);
-        $seen[$key] = true;
-        $atelier = isset($e['atelier']) ? !empty($e['atelier']) : (!empty($e['atelier_only']) && (string) $e['atelier_only'] !== '0');
-        $needsExt = isset($e['needs_exterior']) ? !empty($e['needs_exterior']) : (isset($defExtras[$key]) ? $defExtras[$key]['needs_exterior'] : $atelier);
-        $extras[] = array(
-            'key' => $key, 'label' => knCaStr($e['label'], 80),
-            'desc' => knCaStr(isset($e['desc']) ? $e['desc'] : '', 200),
-            'icon' => knCaKey(isset($e['icon']) && $e['icon'] !== '' ? $e['icon'] : 'sparkles') ?: 'sparkles',
-            'price' => knCaPrice(isset($e['price']) ? $e['price'] : null),
-            'atelier' => $atelier, 'needs_exterior' => $needsExt,
-            'url' => knCaStr(isset($e['url']) ? $e['url'] : '', 300),
-            'included_in' => isset($e['included_in']) && is_array($e['included_in']) ? array_values(array_intersect($fKeys, $e['included_in'])) : array(),
-        );
-    }
-    $eKeys = array_column($extras, 'key');
-
-    // États de l'intérieur et choix pour l'extérieur : clés fixes, textes éditables
-    $pick = function ($list, $defList, $withExtras) use ($eKeys) {
+    // Véhicules, états de l'intérieur, choix pour l'extérieur : clés fixes, textes modifiables
+    $pick = function ($list, array $defList, array $fields) {
         $byKey = array();
         if (is_array($list)) foreach ($list as $it) if (is_array($it) && isset($it['key'])) $byKey[$it['key']] = $it;
         $out = array();
         foreach ($defList as $d) {
-            $it = isset($byKey[$d['key']]) ? $byKey[$d['key']] : $d;
             $row = array('key' => $d['key']);
-            foreach (array('label' => 60, 'sub' => 80, 'why' => 200) as $f => $max) {
-                $v = isset($it[$f]) ? knCaStr($it[$f], $max) : '';
-                $row[$f] = $v !== '' ? $v : ($f === 'sub' && isset($it[$f]) ? '' : $d[$f]);
-            }
-            if ($withExtras) {
-                $src = isset($it['extras']) && is_array($it['extras']) ? $it['extras'] : (isset($byKey[$d['key']]) ? array() : $d['extras']);
-                $row['extras'] = array_values(array_intersect($eKeys, $src));
+            foreach ($fields as $f => $max) {
+                $has = isset($byKey[$d['key']][$f]);
+                $v = $has ? knCaStr($byKey[$d['key']][$f], $max) : '';
+                $row[$f] = $v !== '' || ($has && $f === 'sub') ? $v : $d[$f];
             }
             $out[] = $row;
         }
         return $out;
     };
-    $interior = $pick(isset($cfg['interior']) ? $cfg['interior'] : null, $def['interior'], true);
-    $exterior = $pick(isset($cfg['exterior']) ? $cfg['exterior'] : null, $def['exterior'], false);
+    $vehicles = $pick(isset($cfg['vehicles']) ? $cfg['vehicles'] : null, $def['vehicles'], array('label' => 40, 'sub' => 60, 'booking' => 60));
+    $interior = $pick(isset($cfg['interior']) ? $cfg['interior'] : null, $def['interior'], array('label' => 60, 'sub' => 80));
+    $exterior = $pick(isset($cfg['exterior']) ? $cfg['exterior'] : null, $def['exterior'], array('label' => 60, 'sub' => 80));
 
-    // Tableau état × extérieur → formule recommandée + alternative
+    // Tableau intérieur × extérieur → formule conseillée + autre possibilité
     $valid = function ($k, $fallback, $allowEmpty) use ($fKeys) {
         $k = (string) $k;
         if ($allowEmpty && $k === '') return '';
@@ -187,11 +221,6 @@ function knCaNormalize($cfg): array
     foreach (knCaInteriorKeys() as $in) foreach (knCaExteriorKeys() as $ex) {
         $d = $def['grid'][$in][$ex];
         $c = isset($cfg['grid'][$in][$ex]) && is_array($cfg['grid'][$in][$ex]) ? $cfg['grid'][$in][$ex] : $d;
-        // Migration : case « sièges tachés × lavage » restée sur l'ancienne valeur par défaut (sans supplément)
-        if ($in === 'taches' && $ex === 'lavage' && !array_key_exists('rec_addon', $c)
-            && (isset($c['rec']) ? $c['rec'] : '') === 'ran_full' && (isset($c['alt']) ? $c['alt'] : '') === 'shampoing') {
-            $c = $d;
-        }
         $rec = $valid(isset($c['rec']) ? $c['rec'] : '', $d['rec'], false);
         $alt = $valid(isset($c['alt']) ? $c['alt'] : $d['alt'], isset($c['alt']) ? '' : $d['alt'], true);
         $recAddon = $valid(isset($c['rec_addon']) ? $c['rec_addon'] : '', '', true);
@@ -199,26 +228,36 @@ function knCaNormalize($cfg): array
         if ($recAddon === $rec) $recAddon = '';
         if ($alt === '' || $altAddon === $alt) $altAddon = '';
         if ($alt === $rec && $altAddon === $recAddon) { $alt = ''; $altAddon = ''; }
-        $grid[$in][$ex] = array('rec' => $rec, 'rec_addon' => $recAddon, 'alt' => $alt, 'alt_addon' => $altAddon,
+        // Les textes par défaut d'une case ne valent que pour la formule qu'ils décrivent
+        $sameRec = $rec === $d['rec'] && $recAddon === $d['rec_addon'];
+        $sameAlt = $alt === $d['alt'] && $altAddon === $d['alt_addon'];
+        $grid[$in][$ex] = array(
+            'rec' => $rec, 'rec_addon' => $recAddon,
+            'why' => knCaStr(isset($c['why']) ? $c['why'] : ($sameRec ? $d['why'] : ''), 300),
+            'duration' => knCaStr(isset($c['duration']) ? $c['duration'] : ($sameRec ? $d['duration'] : ''), 40),
+            'alt' => $alt, 'alt_addon' => $altAddon,
+            'alt_label' => knCaStr(isset($c['alt_label']) ? $c['alt_label'] : ($sameAlt ? $d['alt_label'] : ''), 60),
             'url' => knCaStr(isset($c['url']) ? $c['url'] : '', 300));
     }
     $disc = isset($cfg['addon_discount']) && is_numeric(str_replace(',', '.', (string) $cfg['addon_discount'])) ? (float) str_replace(',', '.', (string) $cfg['addon_discount']) : (float) $def['addon_discount'];
     $disc = max(0.0, min(90.0, $disc));
 
-    // Textes (ancien parcours en 7 étapes : seules les clés communes sont reprises)
-    $srcTxt = isset($cfg['txt']) && is_array($cfg['txt']) ? $cfg['txt'] : array();
-    if (!isset($cfg['interior'])) {
-        $old = $srcTxt; $srcTxt = array();
-        foreach (array('bot', 'q1', 'cta', 'note') as $k) if (isset($old[$k])) $srcTxt[$k] = $old[$k];
-        if (isset($old['q5'])) $srcTxt['q4'] = $old['q5'];
+    // Option ozone
+    $o = isset($cfg['ozone']) && is_array($cfg['ozone']) ? $cfg['ozone'] : $def['ozone'];
+    $ozone = array('on' => !empty($o['on']), 'price' => knCaPrice(isset($o['price']) ? $o['price'] : null));
+    foreach (array('label' => 80, 'sub' => 160, 'name' => 60, 'booking' => 60, 'with' => 40) as $f => $max) {
+        $v = isset($o[$f]) ? knCaStr($o[$f], $max) : '';
+        $ozone[$f] = $v !== '' ? $v : $def['ozone'][$f];
     }
+    if ($ozone['price'] === null) $ozone['on'] = false; // jamais d'option sans prix
+
     $txt = array();
     foreach ($def['txt'] as $k => $d) {
-        $v = isset($srcTxt[$k]) ? knCaStr($srcTxt[$k], 300) : '';
+        $v = isset($cfg['txt'][$k]) ? knCaStr($cfg['txt'][$k], 300) : '';
         $txt[$k] = $v !== '' ? $v : $d;
     }
 
-    return array('formulas' => $formulas, 'extras' => $extras, 'interior' => $interior, 'exterior' => $exterior, 'grid' => $grid, 'addon_discount' => $disc, 'txt' => $txt);
+    return array('v' => 2, 'formulas' => $formulas, 'vehicles' => $vehicles, 'interior' => $interior, 'exterior' => $exterior, 'grid' => $grid, 'addon_discount' => $disc, 'ozone' => $ozone, 'txt' => $txt);
 }
 
 /** Lit la configuration globale ; à défaut, reprend celle d'un ancien bloc ($legacy). */
@@ -236,14 +275,7 @@ function knCaLoad(?array $legacy = null): array
     } catch (\Throwable $e) {
         // base indisponible : on continue avec le repli
     }
-    if ($legacy && (!empty($legacy['formulas']) || !empty($legacy['extras']))) {
-        $cfg = array();
-        if (!empty($legacy['formulas'])) $cfg['formulas'] = $legacy['formulas'];
-        if (!empty($legacy['extras']))   $cfg['extras']   = $legacy['extras'];
-        $map = array('q_vehicle' => 'q1', 'q_reco' => 'q4', 'cta_label' => 'cta', 'note' => 'note', 'bot_name' => 'bot');
-        foreach ($map as $old => $new) if (!empty($legacy[$old])) $cfg['txt'][$new] = $legacy[$old];
-        return knCaNormalize($cfg);
-    }
+    if ($legacy && !empty($legacy['formulas'])) return knCaNormalize(array('formulas' => $legacy['formulas']));
     return knCaNormalize(knCaDefaultConfig());
 }
 

@@ -781,6 +781,7 @@ foreach (preg_split('/\R/', isset($sticky_cta_mobile_hide) ? (string) $sticky_ct
   // Page de devis : visible dès que le bouton du haut n'est plus à l'écran, masquée tant que le formulaire l'est
   var target = bar.dataset.target ? document.getElementById(bar.dataset.target) : null;
   var topBtn = target ? document.querySelector('.kn-hero a[href="#' + bar.dataset.target + '"]') : null;
+  var covered = document.querySelectorAll('[data-kn-hide-sticky]');
   function onScroll() {
     var doc = document.documentElement;
     var scrollable = doc.scrollHeight - doc.clientHeight;
@@ -790,6 +791,11 @@ foreach (preg_split('/\R/', isset($sticky_cta_mobile_hide) ? (string) $sticky_ct
       var r = target.getBoundingClientRect();
       show = topBtn ? topBtn.getBoundingClientRect().bottom < 0 : window.scrollY > 200;
       if (r.top < window.innerHeight - 120 && r.bottom > 160) show = false;
+    }
+    // Masquée tant qu'un bouton de réservation qu'elle recouvrirait est à l'écran (simulateur auto)
+    for (var i = 0; show && i < covered.length; i++) {
+      var c = covered[i].getBoundingClientRect();
+      if (c.height && c.top < window.innerHeight && c.bottom > 0) show = false;
     }
     // Masquée quand le pied de page arrive à l'écran : elle ne recouvre plus ses liens (CGV, confidentialité…)
     var ft = document.querySelector('.kn-footer');
@@ -802,6 +808,7 @@ foreach (preg_split('/\R/', isset($sticky_cta_mobile_hide) ? (string) $sticky_ct
   }
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScroll);
+  window.addEventListener('kn:sticky', onScroll);
   onScroll();
 })();
 </script>

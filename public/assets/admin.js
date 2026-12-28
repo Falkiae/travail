@@ -1166,11 +1166,11 @@ function buildBlockForm(type, data) {
     case 'car-advisor':
       d.innerHTML =
         '<div class="form-group" style="background:rgba(0,0,0,.03);border-radius:8px;padding:.75rem 1rem">'
-        + '<strong>Formules, prix, suppléments et parcours</strong><br><span style="font-size:.85rem;opacity:.75">Ils se gèrent une seule fois pour tout le site.</span><br>'
+        + '<strong>Formules, prix, questions et conseils</strong><br><span style="font-size:.85rem;opacity:.75">Ils se gèrent une seule fois pour tout le site.</span><br>'
         + '<a href="/admin/car-advisor" target="_blank" class="btn btn-secondary btn-sm" style="margin-top:.5rem">Gérer le simulateur auto →</a></div>' +
-        fg('Eyebrow', inp('eyebrow', data.eyebrow, 'SIMULATEUR')) +
-        fg('Titre (H2)', inp('h2', data.h2, 'Trouvez le nettoyage idéal pour votre voiture')) +
-        fg('Introduction', ta('intro', data.intro, 'Répondez à quelques questions…', 2)) +
+        fg('Eyebrow', inp('eyebrow', data.eyebrow, 'Vous hésitez ?')) +
+        fg('Titre (H2)', inp('h2', data.h2, 'Trouvez la formule idéale en 2 questions')) +
+        fg('Introduction', ta('intro', data.intro, 'Répondez : la formule qui convient et son prix exact s\'affichent aussitôt.', 2)) +
         bgField(data.bg || 'cream') +
         visibilityField(data.visible);
       break;

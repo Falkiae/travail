@@ -9,7 +9,7 @@ require_once APP_PATH . '/views/blocks/_car_advisor_config.php';
 
 /**
  * Admin › Simulateur auto : configuration unique du bloc car-advisor
- * (formules, grille de prix, suppléments, parcours & recommandations, textes).
+ * (formules, prix, questions, conseils selon les réponses, textes).
  */
 class CarAdvisorController extends BaseController
 {
@@ -51,24 +51,25 @@ class CarAdvisorController extends BaseController
             $this->redirect('/' . ADMIN_PATH . '/car-advisor');
         }
 
+        $list = function ($k) { return array_values(isset($_POST[$k]) && is_array($_POST[$k]) ? $_POST[$k] : array()); };
+        $map  = function ($k) { return isset($_POST[$k]) && is_array($_POST[$k]) ? $_POST[$k] : array(); };
         $in = array(
-            'formulas' => array_values(isset($_POST['formulas']) && is_array($_POST['formulas']) ? $_POST['formulas'] : array()),
-            'extras'   => array_values(isset($_POST['extras'])   && is_array($_POST['extras'])   ? $_POST['extras']   : array()),
-            'interior' => array_values(isset($_POST['interior']) && is_array($_POST['interior']) ? $_POST['interior'] : array()),
-            'exterior' => array_values(isset($_POST['exterior']) && is_array($_POST['exterior']) ? $_POST['exterior'] : array()),
-            'grid'     => isset($_POST['grid']) && is_array($_POST['grid']) ? $_POST['grid'] : array(),
+            'v'        => 2,
+            'formulas' => $list('formulas'),
+            'vehicles' => $list('vehicles'),
+            'interior' => $list('interior'),
+            'exterior' => $list('exterior'),
+            'grid'     => $map('grid'),
             'addon_discount' => isset($_POST['addon_discount']) ? (string) $_POST['addon_discount'] : '10',
-            'txt'      => isset($_POST['txt'])    && is_array($_POST['txt'])    ? $_POST['txt']    : array(),
+            'ozone'    => $map('ozone'),
+            'txt'      => $map('txt'),
         );
-        // Cases à cocher : présence = vrai
-        foreach ($in['extras'] as $i => $e) {
-            if (is_array($e)) { $in['extras'][$i]['atelier'] = !empty($e['atelier']); $in['extras'][$i]['needs_exterior'] = !empty($e['needs_exterior']); }
-        }
         if (!$in['formulas']) {
             Auth::setFlash('error', 'Il faut au moins une formule.');
             $this->redirect('/' . ADMIN_PATH . '/car-advisor');
         }
 
+        $this->backupOldFormat();
         $config = knCaNormalize($in);
         $json   = json_encode($config, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $this->db()->prepare("INSERT INTO kn_settings (`key`,`value`) VALUES (?,?) ON DUPLICATE KEY UPDATE `value`=?")
@@ -77,6 +78,18 @@ class CarAdvisorController extends BaseController
         Auth::setFlash('success', 'Simulateur auto enregistré.');
         $tab = isset($_POST['tab']) ? preg_replace('/[^a-z]/', '', (string) $_POST['tab']) : '';
         $this->redirect('/' . ADMIN_PATH . '/car-advisor' . ($tab ? '#' . $tab : ''));
+    }
+
+    /** Garde une copie des réglages de l'ancien simulateur (3 questions, suppléments) avant leur premier remplacement. */
+    private function backupOldFormat(): void
+    {
+        $stmt = $this->db()->prepare("SELECT `value` FROM kn_settings WHERE `key` = ? LIMIT 1");
+        $stmt->execute(array(self::KEY));
+        $old = $stmt->fetchColumn();
+        $cfg = is_string($old) ? json_decode($old, true) : null;
+        if (!is_array($cfg) || (isset($cfg['v']) && (int) $cfg['v'] >= 2)) return;
+        $this->db()->prepare("INSERT INTO kn_settings (`key`,`value`) VALUES (?,?) ON DUPLICATE KEY UPDATE `value`=`value`")
+            ->execute(array(self::KEY . '_v1', $old));
     }
 
     /** Premier bloc car-advisor d'une page ou d'un article qui contient encore ses propres réglages. */

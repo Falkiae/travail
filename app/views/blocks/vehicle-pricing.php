@@ -387,8 +387,9 @@ $vpIco = function ($id, $extra = '') {
       }
     });
   }
-  function setState(key, value) {
+  function setState(key, value, quiet) {
     state[key] = value;
+    if (!quiet) document.dispatchEvent(new CustomEvent('kn:car', { detail: { size: state.size, place: state.place, from: root.dataset.vp } }));
     root.querySelectorAll('div[data-vp-' + key + '] .kn-vp__pill').forEach(function (b) {
       var on = b.dataset.value === value;
       b.classList.toggle('is-active', on);
@@ -405,6 +406,13 @@ $vpIco = function ($id, $extra = '') {
       if (btn) setState(key, btn.dataset.value);
     });
   }
+  // Véhicule et lieu partagés avec le simulateur auto de la page
+  document.addEventListener('kn:car', function (e) {
+    var d = e.detail || {};
+    if (d.from === root.dataset.vp) return;
+    if (/^(citadine|berline|suv|utilitaire)$/.test(d.size) && d.size !== state.size) setState('size', d.size, true);
+    if (/^(domicile|atelier)$/.test(d.place) && d.place !== state.place) setState('place', d.place, true);
+  });
   bindPills(root.querySelector('div[data-vp-size]'), 'size');
   bindPills(root.querySelector('div[data-vp-place]'), 'place');
   var selSize  = root.querySelector('select[data-vp-size]');
