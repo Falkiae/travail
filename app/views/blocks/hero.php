@@ -13,7 +13,7 @@ $sectionClass = blockClasses($block, 'cream', $heroExtra);
 $gridClass    = gridClasses($block, '1-1');
 
 $isRose = ($bg === 'rose');
-$eyebrowColor = $isDark ? 'var(--kn-rose-mid)' : ($isRose ? 'var(--kn-rose-600)' : 'var(--kn-blue)');
+$eyebrowColor = $isDark ? 'var(--kn-rose-mid)' : ($isRose ? 'var(--kn-rose-600)' : 'var(--kn-blue-600)');
 $h1Color      = $isDark ? 'var(--kn-white)'  : 'var(--kn-night)';
 $proofColor   = $isDark ? 'rgba(255,255,255,.7)' : 'var(--kn-muted)';
 
@@ -47,17 +47,7 @@ if ($heroChoices) $heroImgPos = 'height:100%' . ($heroImgPos !== '' ? ';' . $her
 ?>
 <section class="<?php echo $sectionClass; ?>">
   <?php if ($isVideoBg && !empty($block['video_bg_url'])): ?>
-  <video
-    class="kn-hero__bg-video"
-    autoplay muted loop playsinline aria-hidden="true"
-    preload="<?php echo !empty($block['video_bg_poster_url']) ? 'metadata' : 'auto'; ?>"
-    <?php if (!empty($block['video_bg_poster_url'])): ?>poster="<?php echo htmlspecialchars($block['video_bg_poster_url']); ?>"<?php endif; ?>
-  >
-    <?php if (!empty($block['video_bg_webm_url'])): ?>
-    <source src="<?php echo htmlspecialchars($block['video_bg_webm_url']); ?>" type="video/webm">
-    <?php endif; ?>
-    <source src="<?php echo htmlspecialchars($block['video_bg_url']); ?>" type="video/mp4">
-  </video>
+  <?php echo knVideo(array('src' => $block['video_bg_url'], 'webm' => $block['video_bg_webm_url'] ?? '', 'poster' => $block['video_bg_poster_url'] ?? '', 'class' => 'kn-hero__bg-video', 'autoplay' => true, 'muted' => true, 'loop' => true, 'hidden' => true)); ?>
   <?php endif; ?>
   <div class="container">
     <div class="<?php echo $gridClass; ?>">
@@ -114,20 +104,7 @@ if ($heroChoices) $heroImgPos = 'height:100%' . ($heroImgPos !== '' ? ';' . $her
       <?php if (!$isVideoBg): ?>
       <div class="kn-hero__visual">
         <?php if ($visualType === 'video' && !empty($block['video_url'])): ?>
-          <video
-            <?php echo !empty($block['video_autoplay']) ? 'autoplay' : ''; ?>
-            <?php echo !empty($block['video_loop'])     ? 'loop'     : ''; ?>
-            <?php echo !empty($block['video_muted'])    ? 'muted'    : ''; ?>
-            <?php echo !empty($block['video_controls']) ? 'controls' : ''; ?>
-            preload="<?php echo !empty($block['video_poster_url']) ? 'metadata' : 'auto'; ?>"
-            <?php if (!empty($block['video_poster_url'])): ?>poster="<?php echo htmlspecialchars($block['video_poster_url']); ?>"<?php endif; ?>
-            playsinline
-          >
-            <?php if (!empty($block['video_webm_url'])): ?>
-            <source src="<?php echo htmlspecialchars($block['video_webm_url']); ?>" type="video/webm">
-            <?php endif; ?>
-            <source src="<?php echo htmlspecialchars($block['video_url']); ?>" type="video/mp4">
-          </video>
+          <?php echo knVideo(array('src' => $block['video_url'], 'webm' => $block['video_webm_url'] ?? '', 'poster' => $block['video_poster_url'] ?? '', 'autoplay' => !empty($block['video_autoplay']), 'loop' => !empty($block['video_loop']), 'muted' => !empty($block['video_muted']), 'controls' => !empty($block['video_controls']), 'light' => true)); ?>
         <?php elseif (!empty($block['image_url'])): ?>
           <?php echo knImage($block['image_url'], isset($block['image_alt']) ? $block['image_alt'] : '', ['loading' => 'eager', 'imgSizes' => $heroChoices ? '(max-width: 768px) 100vw, 520px' : '50vw', 'style' => $heroImgPos]); ?>
         <?php else: ?>

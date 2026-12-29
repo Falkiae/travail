@@ -6,7 +6,7 @@ $isDark = ($bg === 'blue' || $bg === 'night');
 $isRose = ($bg === 'rose');
 
 $sectionClass = blockClasses($block, 'cream', 'kn-sofa-sim');
-$eyebrowColor = $isDark ? 'var(--kn-rose-mid)' : ($isRose ? 'var(--kn-rose-600)' : 'var(--kn-blue)');
+$eyebrowColor = $isDark ? 'var(--kn-rose-mid)' : ($isRose ? 'var(--kn-rose-600)' : 'var(--kn-blue-600)');
 $headingColor = $isDark ? 'var(--kn-white)'  : 'var(--kn-night)';
 $introColor   = $isDark ? 'rgba(255,255,255,.8)' : 'var(--kn-muted)';
 

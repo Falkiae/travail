@@ -52,7 +52,8 @@ $arrow   = '<svg class="kn-svc-tile__arrow" width="18" height="18" viewBox="0 0 
         $tags  = array();
         if (trim((string) ($svc['tag'] ?? '')) !== '')     $tags[] = array(trim($svc['tag']), '');
         if (trim((string) ($svc['tag_alt'] ?? '')) !== '') $tags[] = array(trim($svc['tag_alt']), ' kn-svc-tile__tag--rose');
-        $alt   = trim((string) ($svc['image_alt'] ?? '')) ?: $title;
+        $alt   = trim((string) ($svc['image_alt'] ?? ''));
+        if (strcasecmp($alt, $title) === 0) $alt = ''; // le titre est déjà lu dans la tuile
       ?>
       <li>
         <a class="kn-svc-tile<?php echo $img === '' ? ' kn-svc-tile--noimg' : ''; ?>" href="<?php echo $e($url); ?>">

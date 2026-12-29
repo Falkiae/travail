@@ -3,8 +3,7 @@
    2026 Rebrand : Vintage · Classique · Luxe
    ============================================================ */
 
-/* Google Fonts — Display : Playfair Display · UI/corps : Jost · Signature : Great Vibes */
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..700;1,400..700&family=Jost:ital,wght@0,300..700;1,400&family=Great+Vibes&display=swap');
+/* Polices : voir fonts.css — Display : Playfair Display · UI/corps : Jost · Signature : Great Vibes */
 
 /* 1. Custom Properties
    ------------------------------------------------------------ */
@@ -25,7 +24,7 @@
   --kn-rose-mid:    #EFC6CB;
   --kn-rose-deep:   #E4AEB7;
   --kn-rose-400:    #D08E99;
-  --kn-rose-600:    #A15D69;
+  --kn-rose-600:    #92525E;
 
   /* ── Royal (action) ── */
   --kn-blue:        #4A63E7;
@@ -46,7 +45,7 @@
   --kn-night:       var(--kn-navy);
   --kn-bg-alt:      var(--kn-cream);
   --kn-border:      #E4DECF;
-  --kn-muted:       #6E7891;
+  --kn-muted:       #5C6680;
   --kn-yellow:      var(--kn-rose-mid);   /* accents vintage (ex-jaune → rose) */
   --kn-yellow-deep: var(--kn-gold);       /* étoiles avis : reste or chaud */
 
@@ -177,7 +176,7 @@ p {
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: .22em;
-  color: var(--kn-blue);
+  color: var(--kn-blue-600);
   margin-bottom: .75rem;
 }
 

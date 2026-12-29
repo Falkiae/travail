@@ -64,8 +64,14 @@ $__secs = array(
     </div>
     <div class="form-row">
       <div class="form-group">
-        <label for="favicon">Favicon (URL)</label>
-        <input type="text" id="favicon" name="favicon" value="<?= s($settings, 'favicon') ?>" placeholder="/uploads/favicon.ico">
+        <label for="favicon">Icône du site</label>
+        <?php $__fav = trim(s($settings, 'favicon')); ?>
+        <div class="input-row">
+          <img id="favicon-preview" src="<?= $__fav !== '' ? $__fav : '/public/assets/favicon/keepnew.svg' ?>" alt="" width="40" height="40" style="width:40px;height:40px;object-fit:contain;flex:none">
+          <input type="text" id="favicon" name="favicon" value="<?= s($settings, 'favicon') ?>" placeholder="K Keepnew" style="flex:1">
+          <button type="button" class="btn btn-secondary btn-sm" id="favicon-media-btn">Médiathèque</button>
+        </div>
+        <small style="color:var(--color-muted)">Affichée dans l'onglet, sur Google et sur l'écran d'accueil d'un téléphone. Vide : le K Keepnew. Sinon une image carrée PNG d'au moins 192 px.</small>
       </div>
       <div class="form-group">
         <label for="og_image_default">Image OG par défaut (URL)</label>
@@ -633,19 +639,6 @@ $__secs = array(
     </div>
   </div>
 
-  <!-- Performance / Cache -->
-  <div class="card" data-sec="maintenance">
-    <div class="card-title">Cache du navigateur</div>
-    <div class="form-group">
-      <label style="display:flex; align-items:center; gap:.75rem; cursor:pointer;">
-        <input type="hidden" name="cache_enabled" value="0">
-        <input type="checkbox" name="cache_enabled" value="1" <?= ($settings['cache_enabled'] ?? '0') === '1' ? 'checked' : '' ?> style="width:1.25rem;height:1.25rem;">
-        Activer le cache navigateur (versionning des assets CSS/JS)
-      </label>
-      <p class="help-text">Ajoute un <code>?v=xxx</code> aux fichiers CSS et JS pour forcer le rechargement après une mise à jour.</p>
-    </div>
-  </div>
-
   <div class="st-savebar"><span class="st-dirty" hidden>Modifications non enregistrées</span><button type="submit" class="btn">Enregistrer</button></div>
 </form>
 
@@ -676,10 +669,11 @@ $__secs = array(
 </div>
 
 <form method="POST" action="/admin/settings/clear-cache" class="card" data-sec="maintenance">
-  <div class="card-title">Vider le cache</div>
+  <div class="card-title">Cache du navigateur</div>
+  <p class="help-text" style="margin-top:0">Les visiteurs gardent les photos, vidéos, polices et styles du site sur leur appareil : la page suivante s'affiche plus vite. Quand un fichier change, sa nouvelle version est chargée automatiquement.</p>
   <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token) ?>">
-  <button type="submit" class="btn btn-secondary">Vider le cache navigateur</button>
-  <span class="help-text" style="margin-left:.75rem;">Force les navigateurs à re-télécharger les fichiers CSS et JS.</span>
+  <button type="submit" class="btn btn-secondary">Vider le cache</button>
+  <span class="help-text" style="margin-left:.75rem;">Utile seulement si un visiteur voit encore un ancien affichage.</span>
 </form>
 </div>
 </div>
@@ -712,6 +706,14 @@ document.getElementById('logo-media-btn').addEventListener('click', function() {
     document.getElementById('logo_url').value = media.webp_path || media.path;
   });
 });
+(function () {
+  var f = document.getElementById('favicon'), img = document.getElementById('favicon-preview');
+  function show() { img.src = f.value.trim() || '/public/assets/favicon/keepnew.svg'; }
+  f.addEventListener('change', show);
+  document.getElementById('favicon-media-btn').addEventListener('click', function () {
+    openMediaModal(function (media) { f.value = media.path; f.dispatchEvent(new Event('input', { bubbles: true })); show(); });
+  });
+})();
 document.getElementById('logo-light-media-btn').addEventListener('click', function() {
   openMediaModal(function(media) {
     document.getElementById('logo_light_url').value = media.webp_path || media.path;

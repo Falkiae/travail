@@ -84,7 +84,6 @@ class SettingsController extends BaseController
             'booking_url', 'google_place_id', 'booking_api_url', 'booking_api_key',
             'logo_url', 'logo_light_url', 'logo_rose_url', 'logo_alt',
             'google_reviews_api_key',
-            'cache_enabled',
             'footer_tagline', 'footer_phone', 'footer_legal_text', 'footer_company', 'footer_vat', 'footer_address', 'footer_hours', 'footer_show_rating',
             'sticky_cta_enabled', 'sticky_cta_threshold',
             'sticky_cta_phone_label', 'sticky_cta_phone_number', 'sticky_cta_phone_icon',
@@ -96,7 +95,7 @@ class SettingsController extends BaseController
             'business_opening_hours', 'business_area_served',
         ];
 
-        $checkboxes = ['noindex_all', 'maintenance_mode', 'cookie_banner_enabled', 'cache_enabled', 'sticky_cta_enabled', 'topbar_enabled', 'footer_show_rating'];
+        $checkboxes = ['noindex_all', 'maintenance_mode', 'cookie_banner_enabled', 'sticky_cta_enabled', 'topbar_enabled', 'footer_show_rating'];
 
         $upsert = $pdo->prepare(
             "INSERT INTO kn_settings (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = ?"

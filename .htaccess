@@ -22,6 +22,15 @@ RewriteRule ^ index.php [L]
     Header unset X-Powered-By
     Header set X-Content-Type-Options "nosniff"
     Header set Referrer-Policy "strict-origin-when-cross-origin"
+
+    # Photos et vidéos : l'hébergement ajoute « no-store » à toutes les réponses ; on le retire,
+    # la durée de conservation (1 an) est donnée par le site (MediaController::sendFile).
+    Header unset Cache-Control "expr=%{THE_REQUEST} =~ m#^(GET|HEAD) /uploads/#"
+    Header unset Pragma "expr=%{THE_REQUEST} =~ m#^(GET|HEAD) /uploads/#"
+    <Files "favicon.ico">
+        Header set Cache-Control "public, max-age=604800"
+        Header unset Pragma
+    </Files>
 </IfModule>
 
 # ── Protection du site de TEST par mot de passe (n'affecte pas keepnew.be) ──

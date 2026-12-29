@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><?php echo isset($title) ? htmlspecialchars($title) . ' — Admin Keepnew' : 'Admin Keepnew'; ?></title>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/public/assets/favicon/keepnew-180.png">
 <link rel="stylesheet" href="/public/assets/admin.css?v=<?= @filemtime(ROOT_PATH . '/public/assets/admin.css') ?: 1 ?>">
 </head>
 <body class="admin-layout<?php if (!\App\Core\Auth::isLoggedIn()) echo ' admin-layout--login'; ?>">
@@ -105,7 +107,7 @@ if ($flash): ?>
 <?php endif; ?>
 <?php $this->content(); ?>
 </main>
-<script src="/public/assets/admin.js"></script>
+<script src="/public/assets/admin.js?v=<?= @filemtime(ROOT_PATH . '/public/assets/admin.js') ?: 1 ?>"></script>
 <?php if (\App\Core\Auth::isLoggedIn()): ?>
 <div id="media-modal" class="modal-overlay hidden">
   <div class="modal-box">

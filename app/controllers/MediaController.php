@@ -33,6 +33,7 @@ class MediaController extends BaseController
             'media'      => $media,
             'total'      => $total,
             'counts'     => $mediaModel->tabCounts(),
+            'to_shrink'  => count($mediaModel->withoutSizes()),
             'filters'    => $f,
             'has_more'   => $total > $limit,
             'csrf_token' => $csrfToken,
@@ -107,47 +108,20 @@ class MediaController extends BaseController
         $width = null; $height = null;
         $webpPath = null;
         $sizesJson = null;
-        $isImage    = !$isVideo && strncmp($mime, 'image/', 6) === 0;
-        $isSvg      = ($mime === 'image/svg+xml');
-        $canProcess = $isImage && !$isSvg && in_array($mime, ['image/jpeg', 'image/png', 'image/gif'], true);
-
-        if ($canProcess) {
-            $img = $this->loadImage($dest, $mime);
-            if ($img) {
-                if ($mime === 'image/jpeg') {
-                    $img = $this->applyExifOrientation($img, $dest);
-                }
-                $width  = imagesx($img);
-                $height = imagesy($img);
-
-                if ($width > 1920) {
-                    $newH = (int) round($height * (1920 / $width));
-                    $resized = imagecreatetruecolor(1920, $newH);
-                    $this->preserveTransparency($resized, $mime);
-                    imagecopyresampled($resized, $img, 0, 0, 0, 0, 1920, $newH, $width, $height);
-                    imagedestroy($img);
-                    $img = $resized;
-                    $width = 1920;
-                    $height = $newH;
-                }
-
-                $this->saveImage($img, $dest, $mime);
-
-                if (function_exists('imagewebp')) {
-                    $webpFilename = pathinfo($filename, PATHINFO_FILENAME) . '.webp';
-                    imagewebp($img, UPLOAD_DIR . $webpFilename, 82);
-                    $webpPath = '/uploads/' . $webpFilename;
-                }
-
-                $sizesJson = $this->generateSizes($img, $filename, $mime, $width, $height);
-
-                imagedestroy($img);
-            }
-        } elseif ($isImage && !$isSvg && $mime !== 'image/webp') {
-            $size   = getimagesize($dest);
+        $isImage = !$isVideo && strncmp($mime, 'image/', 6) === 0 && $mime !== 'image/svg+xml';
+        $photo   = $isImage ? $this->optimizePhoto($filename, $mime) : null;
+        if ($photo) {
+            $width     = $photo['width'];
+            $height    = $photo['height'];
+            $webpPath  = $photo['webp_path'];
+            $sizesJson = $photo['sizes'];
+        } elseif ($isImage) {
+            $size   = @getimagesize($dest);
             $width  = $size ? $size[0] : null;
             $height = $size ? $size[1] : null;
         }
+        if ($isImage && !$sizesJson) $sizesJson = '[]'; // vue, rien à réduire
+        clearstatcache(true, $dest);
 
         (new Media())->create([
             'filename'      => $filename,
@@ -161,7 +135,11 @@ class MediaController extends BaseController
             'width'         => $width,
             'height'        => $height,
         ]);
-        Auth::setFlash('success', 'Fichier uploadé.');
+        if ($isVideo && filesize($dest) > 1500 * 1024) {
+            Auth::setFlash('success', 'Vidéo ajoutée. Elle pèse ' . number_format(filesize($dest) / 1048576, 1, ',', ' ') . ' Mo et le site ne compresse pas les vidéos : visez moins de 1,5 Mo pour une page rapide sur téléphone.');
+        } else {
+            Auth::setFlash('success', 'Fichier ajouté.');
+        }
         $this->redirect('/' . ADMIN_PATH . '/media');
     }
 
@@ -245,65 +223,80 @@ class MediaController extends BaseController
         }
 
         set_time_limit(300);
-
-        $pdo = $this->db();
-        $stmt = $pdo->prepare(
-            "SELECT * FROM kn_media WHERE mime_type IN ('image/jpeg','image/png','image/gif') AND (sizes IS NULL OR sizes = '')"
-        );
-        $stmt->execute();
-        $images = $stmt->fetchAll(\PDO::FETCH_ASSOC);
-
-        $count = 0;
         $mediaModel = new Media();
-
-        foreach ($images as $row) {
+        $start = microtime(true);
+        $done = 0; $left = 0;
+        foreach ($mediaModel->withoutSizes() as $row) {
+            // Par lots d'une vingtaine de secondes : l'hébergement coupe les pages trop longues
+            if (microtime(true) - $start > 20) { $left++; continue; }
             $dest = UPLOAD_DIR . $row['filename'];
-            if (!file_exists($dest)) continue;
-
-            $mime = $row['mime_type'];
-            $img = $this->loadImage($dest, $mime);
-            if (!$img) continue;
-
-            $width  = imagesx($img);
-            $height = imagesy($img);
-
-            if ($width > 1920) {
-                $newH = (int) round($height * (1920 / $width));
-                $resized = imagecreatetruecolor(1920, $newH);
-                $this->preserveTransparency($resized, $mime);
-                imagecopyresampled($resized, $img, 0, 0, 0, 0, 1920, $newH, $width, $height);
-                imagedestroy($img);
-                $img = $resized;
-                $width = 1920;
-                $height = $newH;
-            }
-
-            $this->saveImage($img, $dest, $mime);
-
-            $webpPath = $row['webp_path'];
-            if (function_exists('imagewebp')) {
-                $webpFilename = pathinfo($row['filename'], PATHINFO_FILENAME) . '.webp';
-                imagewebp($img, UPLOAD_DIR . $webpFilename, 82);
-                $webpPath = '/uploads/' . $webpFilename;
-            }
-
-            $sizesJson = $this->generateSizes($img, $row['filename'], $mime, $width, $height);
-
-            imagedestroy($img);
-
-            $mediaModel->update((int) $row['id'], [
-                'webp_path' => $webpPath,
-                'sizes'     => $sizesJson,
-                'width'     => $width,
-                'height'    => $height,
+            if (!is_file($dest)) continue;
+            $photo = $this->optimizePhoto($row['filename'], (string) $row['mime_type']);
+            clearstatcache(true, $dest);
+            // « [] » : déjà vue, rien à réduire (petite image, image animée)
+            $mediaModel->update((int) $row['id'], $photo ? [
+                'webp_path' => $photo['webp_path'],
+                'sizes'     => $photo['sizes'] ?: '[]',
+                'width'     => $photo['width'],
+                'height'    => $photo['height'],
                 'size'      => filesize($dest),
-            ]);
-
-            $count++;
+            ] : ['sizes' => '[]']);
+            $done++;
         }
 
-        Auth::setFlash('success', $count . ' image(s) retraitée(s) avec succès.');
+        Auth::setFlash('success', ($done > 1 ? $done . ' photos traitées.' : $done . ' photo traitée.')
+            . ($left ? ' Il en reste ' . $left . ' : relancez pour continuer.' : ''));
         $this->redirect('/' . ADMIN_PATH . '/media');
+    }
+
+    /**
+     * Allège une photo JPG, PNG, GIF ou WebP : 1920 px de large au plus, une copie WebP
+     * et des versions de 400, 800 et 1400 px servies selon l'écran.
+     * Rend null si l'image n'est pas lisible ou si elle est animée : elle est alors gardée telle quelle.
+     */
+    private function optimizePhoto(string $filename, string $mime): ?array
+    {
+        $dest = UPLOAD_DIR . $filename;
+        if (!in_array($mime, ['image/jpeg', 'image/png', 'image/gif', 'image/webp'], true) || $this->isAnimated($dest, $mime)) return null;
+        $img = $this->loadImage($dest, $mime);
+        if (!$img) return null;
+        if ($mime === 'image/jpeg') $img = $this->applyExifOrientation($img, $dest);
+        $width  = imagesx($img);
+        $height = imagesy($img);
+        $isWebp = $mime === 'image/webp';
+        $shrunk = $width > 1920;
+
+        if ($shrunk) {
+            $newH = (int) round($height * (1920 / $width));
+            $resized = imagecreatetruecolor(1920, $newH);
+            $this->preserveTransparency($resized, $mime);
+            imagecopyresampled($resized, $img, 0, 0, 0, 0, 1920, $newH, $width, $height);
+            imagedestroy($img);
+            $img = $resized;
+            $width = 1920;
+            $height = $newH;
+        }
+        // Un WebP déjà à la bonne taille n'est pas réenregistré : il perdrait en qualité pour rien
+        if (!$isWebp || $shrunk) $this->saveImage($img, $dest, $mime);
+
+        $webpPath = $isWebp ? '/uploads/' . $filename : null;
+        if (!$isWebp && function_exists('imagewebp')) {
+            $webpFilename = pathinfo($filename, PATHINFO_FILENAME) . '.webp';
+            imagewebp($img, UPLOAD_DIR . $webpFilename, 82);
+            $webpPath = '/uploads/' . $webpFilename;
+        }
+        $sizes = $this->generateSizes($img, $filename, $mime, $width, $height);
+        imagedestroy($img);
+
+        return ['width' => $width, 'height' => $height, 'webp_path' => $webpPath, 'sizes' => $sizes];
+    }
+
+    /** Image animée (GIF à plusieurs images, WebP animé) : la réduire la figerait. */
+    private function isAnimated(string $path, string $mime): bool
+    {
+        if ($mime === 'image/webp') return strpos((string) file_get_contents($path, false, null, 0, 64), 'ANIM') !== false;
+        if ($mime === 'image/gif')  return preg_match_all('#\x00\x21\xF9\x04.{4}\x00[\x2C\x21]#s', (string) file_get_contents($path)) > 1;
+        return false;
     }
 
     private function loadImage(string $path, string $mime)
@@ -312,6 +305,7 @@ class MediaController extends BaseController
             case 'image/jpeg': return imagecreatefromjpeg($path);
             case 'image/png':  return imagecreatefrompng($path);
             case 'image/gif':  return imagecreatefromgif($path);
+            case 'image/webp': return function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($path) : null;
             default: return null;
         }
     }
@@ -340,12 +334,13 @@ class MediaController extends BaseController
             case 'image/jpeg': imagejpeg($img, $path, 82); break;
             case 'image/png':  imagepng($img, $path, 6); break;
             case 'image/gif':  imagegif($img, $path); break;
+            case 'image/webp': imagewebp($img, $path, 82); break;
         }
     }
 
     private function preserveTransparency($img, string $mime): void
     {
-        if ($mime === 'image/png' || $mime === 'image/gif') {
+        if ($mime === 'image/png' || $mime === 'image/gif' || $mime === 'image/webp') {
             imagealphablending($img, false);
             imagesavealpha($img, true);
             $transparent = imagecolorallocatealpha($img, 0, 0, 0, 127);
@@ -373,9 +368,11 @@ class MediaController extends BaseController
             $this->saveImage($resized, UPLOAD_DIR . $sizedFilename, $mime);
             $sizes[$label] = '/uploads/' . $sizedFilename;
 
-            if (function_exists('imagewebp')) {
+            if ($mime === 'image/webp') {
+                $sizes[$label . '_webp'] = $sizes[$label];
+            } elseif (function_exists('imagewebp')) {
                 $webpFilename = $baseName . '-' . $label . '.webp';
-                imagewebp($resized, UPLOAD_DIR . $webpFilename, 82);
+                imagewebp($resized, UPLOAD_DIR . $webpFilename, 78);
                 $sizes[$label . '_webp'] = '/uploads/' . $webpFilename;
             }
 
@@ -387,26 +384,85 @@ class MediaController extends BaseController
 
     public function serveFile(string $file): void
     {
-        // Sanitize: no path traversal
-        $file = basename($file);
+        $file = basename($file); // pas de remontée de dossier
         $path = UPLOAD_DIR . $file;
-        if (!$file || !file_exists($path) || !is_file($path)) {
+        if ($file === '' || $file[0] === '.' || !is_file($path)) {
             http_response_code(404);
             exit;
         }
-        $finfo = new \finfo(FILEINFO_MIME_TYPE);
-        $mime  = $finfo->file($path);
-        header('Content-Type: ' . $mime);
-        header('Content-Length: ' . filesize($path));
+        self::sendFile($path);
+        exit;
+    }
+
+    /**
+     * Envoie une photo ou une vidéo, gardée un an par le navigateur (le nom d'un fichier envoyé ne sert qu'une fois).
+     * Gère « pas modifié » (304) et la lecture par morceaux (206), nécessaire aux vidéos sur iPhone.
+     * Appelée par Router avant l'ouverture de la session.
+     */
+    public static function sendFile(string $path): void
+    {
+        $size  = (int) filesize($path);
+        $mtime = (int) filemtime($path);
+        $etag  = '"' . dechex($mtime) . '-' . dechex($size) . '"';
+        $mime  = (string) (new \finfo(FILEINFO_MIME_TYPE))->file($path);
+
+        header_remove('Pragma');
+        header_remove('Expires');
+        header('Cache-Control: public, max-age=31536000, immutable');
+        header('ETag: ' . $etag);
+        header('Last-Modified: ' . gmdate('D, d M Y H:i:s', $mtime) . ' GMT');
         header('X-Content-Type-Options: nosniff');
         // Aucun script ne peut s'exécuter dans un fichier envoyé (SVG, PDF ouverts directement)
         header("Content-Security-Policy: default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; font-src 'self' data:; sandbox");
-        if (!preg_match('#^(image/(jpeg|png|gif|webp|svg\+xml)|video/|application/pdf)#', $mime)) {
-            header('Content-Disposition: attachment; filename="' . $file . '"');
+
+        $match = isset($_SERVER['HTTP_IF_NONE_MATCH']) ? trim((string) $_SERVER['HTTP_IF_NONE_MATCH']) : '';
+        $since = isset($_SERVER['HTTP_IF_MODIFIED_SINCE']) ? strtotime((string) $_SERVER['HTTP_IF_MODIFIED_SINCE']) : false;
+        if ($match !== '' ? ($match === '*' || strpos($match, $etag) !== false) : ($since !== false && $since >= $mtime)) {
+            http_response_code(304);
+            return;
         }
-        header('Cache-Control: public, max-age=31536000');
-        readfile($path);
-        exit;
+
+        header('Content-Type: ' . $mime);
+        header('Accept-Ranges: bytes');
+        if (!preg_match('#^(image/(jpeg|png|gif|webp|svg\+xml)|video/|application/pdf)#', $mime)) {
+            header('Content-Disposition: attachment; filename="' . basename($path) . '"');
+        }
+
+        $from = 0; $to = $size - 1;
+        $range   = isset($_SERVER['HTTP_RANGE']) ? trim((string) $_SERVER['HTTP_RANGE']) : '';
+        $ifRange = isset($_SERVER['HTTP_IF_RANGE']) ? trim((string) $_SERVER['HTTP_IF_RANGE']) : '';
+        if ($range !== '' && $size > 0 && ($ifRange === '' || $ifRange === $etag || strtotime($ifRange) === $mtime)
+            && preg_match('/^bytes=(\d*)-(\d*)$/', $range, $m) && ($m[1] !== '' || $m[2] !== '')) {
+            if ($m[1] === '') {
+                $from = max(0, $size - (int) $m[2]);
+            } else {
+                $from = (int) $m[1];
+                if ($m[2] !== '') $to = min($to, (int) $m[2]);
+            }
+            if ($from > $to || ($m[1] === '' && (int) $m[2] === 0)) {
+                http_response_code(416);
+                header('Content-Range: bytes */' . $size);
+                return;
+            }
+            http_response_code(206);
+            header('Content-Range: bytes ' . $from . '-' . $to . '/' . $size);
+        }
+        header('Content-Length: ' . ($to - $from + 1));
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'HEAD') return;
+
+        while (ob_get_level() > 0) ob_end_clean();
+        $f = fopen($path, 'rb');
+        if (!$f) return;
+        fseek($f, $from);
+        $left = $to - $from + 1;
+        while ($left > 0 && !feof($f) && !connection_aborted()) {
+            $buf = (string) fread($f, min(65536, $left));
+            if ($buf === '') break;
+            $left -= strlen($buf);
+            echo $buf;
+            flush();
+        }
+        fclose($f);
     }
 
     /**

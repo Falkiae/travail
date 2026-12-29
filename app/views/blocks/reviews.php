@@ -56,7 +56,7 @@ $blockId     = 'reviews-' . (isset($__block_index) ? (int) $__block_index : 0);
             <?php endif; ?>
             <div class="kn-review-card__identity">
               <strong class="kn-review-card__name"><?php echo htmlspecialchars($authorName); ?></strong>
-              <div class="kn-stars" aria-label="<?php echo (int)(isset($r['rating']) ? $r['rating'] : 5); ?>/5">
+              <div class="kn-stars" role="img" aria-label="<?php echo (int)(isset($r['rating']) ? $r['rating'] : 5); ?> étoiles sur 5">
                 <?php for ($i = 0; $i < 5; $i++): ?>
                 <span class="kn-stars__star<?php echo $i < (int)(isset($r['rating']) ? $r['rating'] : 5) ? ' is-on' : ''; ?>"><?php echo knIcon('star', array('size' => 14, 'fill' => true)); ?></span>
                 <?php endfor; ?>
@@ -73,7 +73,7 @@ $blockId     = 'reviews-' . (isset($__block_index) ? (int) $__block_index : 0);
       <?php if (count($items) > 1): ?>
       <div class="kn-reviews__nav">
         <button type="button" class="kn-reviews__arrow kn-reviews__arrow--prev" aria-label="Avis précédents">&#8592;</button>
-        <div class="kn-reviews__dots" role="tablist" aria-label="Aller à un avis"></div>
+        <div class="kn-reviews__dots" role="group" aria-label="Aller à un avis"></div>
         <button type="button" class="kn-reviews__arrow kn-reviews__arrow--next" aria-label="Avis suivants">&#8594;</button>
       </div>
       <?php endif; ?>
@@ -135,6 +135,7 @@ $blockId     = 'reviews-' . (isset($__block_index) ? (int) $__block_index : 0);
         var page = Math.floor(currentIndex() / per);
         Array.prototype.forEach.call(dotsWrap.children, function (d, i) {
           d.classList.toggle('is-active', i === page);
+          if (i === page) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current');
         });
         if (prevBtn) prevBtn.disabled = track.scrollLeft <= 4;
         if (nextBtn) nextBtn.disabled = track.scrollLeft >= track.scrollWidth - track.offsetWidth - 4;

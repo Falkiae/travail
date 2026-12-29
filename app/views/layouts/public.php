@@ -142,10 +142,14 @@ $__quote = knQuotePage(isset($blocks) ? $blocks : null);
     <?php endforeach; ?>
     <?php endif; ?>
 
-    <!-- Google Fonts: Poppins -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,700;0,800;0,900;1,900&display=swap" rel="stylesheet">
+    <?php $__ico = knSiteIcon(); ?>
+    <?php if ($__ico['fallback'] !== ''): ?><link rel="icon" href="<?php echo $__ico['fallback']; ?>" sizes="48x48">
+    <?php endif; ?><link rel="icon" href="<?php echo htmlspecialchars($__ico['icon']); ?>"<?php echo $__ico['type'] !== '' ? ' type="' . $__ico['type'] . '" sizes="any"' : ''; ?>>
+    <link rel="apple-touch-icon" href="<?php echo htmlspecialchars($__ico['touch']); ?>">
+
+    <!-- Polices du site : les deux principales sont demandées d'emblée -->
+    <link rel="preload" href="/public/assets/fonts/playfair.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/public/assets/fonts/jost.woff2" as="font" type="font/woff2" crossorigin>
 
     <?php
     $__cssMtimeT = @filemtime(ROOT_PATH . '/public/assets/css/tokens.css');
@@ -156,6 +160,7 @@ $__quote = knQuotePage(isset($blocks) ? $blocks : null);
     $__cvP = '?v=' . htmlspecialchars((string)($__cvBase . ($__cssMtimeP ?: '')));
     $__cv  = $__cvP;
     ?>
+    <link rel="stylesheet" href="/public/assets/css/fonts.css?v=<?php echo @filemtime(ROOT_PATH . '/public/assets/css/fonts.css') ?: 1; ?>">
     <link rel="stylesheet" href="/public/assets/css/tokens.css<?php echo $__cvT; ?>">
     <link rel="stylesheet" href="/public/assets/css/public.css<?php echo $__cvP; ?>">
     <?php if (isset($block_styles) && $block_styles): ?>
@@ -180,7 +185,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 // Trois variantes de logo possibles ; la version rose n'entre en jeu
 // que si elle est réellement configurée, sinon on garde le comportement
 // existant (logo sombre) sur un hero rose.
-$__logoAlt   = htmlspecialchars(isset($logo_alt) ? $logo_alt : (isset($site_name) ? $site_name : 'Keepnew'));
+$__logoAlt   = htmlspecialchars(!empty($logo_alt) ? $logo_alt : (!empty($site_name) ? $site_name : 'Keepnew')); // jamais vide : c'est le nom du lien vers l'accueil
 $__logoDark  = !empty($logo_url)       ? htmlspecialchars($logo_url)       : '';
 $__logoLight = !empty($logo_light_url) ? htmlspecialchars($logo_light_url) : $__logoDark;
 $__logoRose  = !empty($logo_rose_url)  ? htmlspecialchars($logo_rose_url)  : $__logoDark;

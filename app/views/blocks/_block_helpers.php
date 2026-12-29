@@ -96,6 +96,45 @@ function knImage(string $src, string $alt = '', array $opts = []): string
 }
 
 /**
+ * Icône du site (onglet, Google, écran d'accueil) : celle de Réglages › Identité, sinon le K Keepnew.
+ * Un fichier de la médiathèque qui n'existe plus est ignoré.
+ */
+function knSiteIcon(): array
+{
+    $custom = trim((string) (knSettings()['favicon'] ?? ''));
+    if (strpos($custom, '/uploads/') === 0 && !is_file(UPLOAD_DIR . basename($custom))) $custom = '';
+    if ($custom !== '' && preg_match('#^(/|https://)#', $custom)) {
+        return array('icon' => $custom, 'type' => '', 'fallback' => '', 'touch' => $custom);
+    }
+    return array('icon' => '/public/assets/favicon/keepnew.svg', 'type' => 'image/svg+xml', 'fallback' => '/favicon.ico', 'touch' => '/public/assets/favicon/keepnew-180.png');
+}
+
+/**
+ * Vidéo d'un bloc. Elle ne se charge qu'une fois visible (public.js) ; l'image d'attente s'affiche tout de suite.
+ * Quand le site fournit une version légère de la vidéo choisie (/public/assets/video/<même nom>.mp4 et .webp,
+ * cadrée en 3/4), c'est elle qui est servie : passer 'light' => true dans un cadre 3/4.
+ * Clés : src, webm, poster, class, autoplay, loop, muted, controls, hidden, light.
+ */
+function knVideo(array $o): string
+{
+    $src = (string) ($o['src'] ?? ''); $webm = (string) ($o['webm'] ?? ''); $poster = (string) ($o['poster'] ?? '');
+    if ($src === '') return '';
+    if (!empty($o['light']) && preg_match('#^/uploads/([A-Za-z0-9_-]+)\.mp4$#', $src, $m)) {
+        $base = '/public/assets/video/' . $m[1];
+        if (is_file(ROOT_PATH . $base . '.mp4')) $src = $base . '.mp4';
+        if ($poster === '' && is_file(ROOT_PATH . $base . '.webp')) $poster = $base . '.webp';
+    }
+    $auto = !empty($o['autoplay']);
+    $h = '<video' . (!empty($o['class']) ? ' class="' . htmlspecialchars($o['class']) . '"' : '')
+        . ($auto ? ' data-kn-autoplay' : '') . (!empty($o['loop']) ? ' loop' : '') . (!empty($o['muted']) ? ' muted' : '')
+        . (!empty($o['controls']) ? ' controls' : '') . (!empty($o['hidden']) ? ' aria-hidden="true"' : '')
+        . ' playsinline preload="' . ($auto || $poster !== '' ? 'none' : 'metadata') . '"'
+        . ($poster !== '' ? ' poster="' . htmlspecialchars($poster) . '"' : '') . '>';
+    if ($webm !== '') $h .= '<source src="' . htmlspecialchars($webm) . '" type="video/webm">';
+    return $h . '<source src="' . htmlspecialchars($src) . '" type="video/mp4"></video>';
+}
+
+/**
  * Jeu d'icônes Lucide (stroke 1.5) — seule icônothèque autorisée par la charte.
  * Tracés en 24x24, sans remplissage : « pas d'icônes pleines colorées ».
  */

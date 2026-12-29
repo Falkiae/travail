@@ -67,6 +67,17 @@ $tile = function (array $m): array {
   </form>
 </div>
 
+<?php $toShrink = (int) ($to_shrink ?? 0); if ($toShrink): ?>
+<div class="card" id="md-alleger" style="margin-bottom:1.25rem">
+  <div class="card-title">Alléger les photos</div>
+  <p class="text-muted" style="margin-top:0"><?= $toShrink > 1 ? $toShrink . " photos n'ont" : "1 photo n'a" ?> pas encore de versions réduites : les téléphones <?= $toShrink > 1 ? 'les chargent' : 'la chargent' ?> en grand.</p>
+  <form method="POST" action="/admin/media/reprocess">
+    <input type="hidden" name="csrf_token" value="<?= $h($csrf_token) ?>">
+    <button type="submit" class="btn btn-secondary btn-sm">Alléger <?= $toShrink > 1 ? 'les ' . $toShrink . ' photos' : 'la photo' ?></button>
+  </form>
+</div>
+<?php endif; ?>
+
 <form id="upload-form" method="POST" action="/admin/media/upload" enctype="multipart/form-data">
   <input type="hidden" name="csrf_token" value="<?= $h($csrf_token) ?>">
   <div id="upload-zone" class="drop-zone md-drop">
@@ -164,16 +175,6 @@ $tile = function (array $m): array {
 </div>
 <div class="md-scrim" id="md-scrim" hidden></div>
 
-<details class="kn-more">
-  <summary>Outils</summary>
-  <div class="kn-more__body">
-    <p class="text-muted">Recrée les tailles réduites des images anciennes qui n'en ont pas (utile après une migration). Cela peut prendre quelques minutes.</p>
-    <form method="POST" action="/admin/media/reprocess">
-      <input type="hidden" name="csrf_token" value="<?= $h($csrf_token) ?>">
-      <button type="submit" class="btn btn-secondary btn-sm" onclick="return confirm('Retraiter toutes les images sans variantes ?');">Retraiter les images</button>
-    </form>
-  </div>
-</details>
 
 <script>
 (function () {

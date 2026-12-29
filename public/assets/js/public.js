@@ -132,6 +132,34 @@
     window.KN_navHidden = function () { return hidden; };
   }
 
+  /* ── Vidéos : chargées et lues seulement quand elles sont à l'écran ── */
+  function initVideos() {
+    var vids = document.querySelectorAll('video[data-kn-autoplay]');
+    if (!vids.length) return;
+    var net = navigator.connection || {};
+    // Animations réduites ou économie de données : l'image d'attente et un bouton de lecture.
+    if ((window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || net.saveData) {
+      vids.forEach(function (v) { v.controls = true; v.removeAttribute('aria-hidden'); });
+      return;
+    }
+    function play(v) {
+      if (v.hasAttribute('muted')) v.muted = true;
+      var p = v.play();
+      // Lecture refusée par le téléphone (mode économie d'énergie) : on laisse la main au visiteur.
+      if (p && p.catch) p.catch(function (e) { if (e && e.name === 'NotAllowedError') { v.controls = true; v.knDone = true; } });
+    }
+    if (!('IntersectionObserver' in window)) { vids.forEach(play); return; }
+    var io = new IntersectionObserver(function (list) {
+      list.forEach(function (x) {
+        var v = x.target;
+        if (v.knDone) return;
+        if (x.intersectionRatio >= 0.2) { if (!v.knSeen || v.knAway) { v.knSeen = true; v.knAway = false; play(v); } }
+        else if (!x.isIntersecting && v.knSeen && !v.paused) { v.knAway = true; v.pause(); } // mise en pause par le visiteur respectée
+      });
+    }, { threshold: [0, 0.2] });
+    vids.forEach(function (v) { io.observe(v); });
+  }
+
   /* ── Init ──────────────────────────────────────────────────── */
   document.addEventListener('DOMContentLoaded', function () {
     initFaq();
@@ -140,6 +168,9 @@
     initNavScroll();
     initNavAutoHide();
   });
+  // Après le reste de la page : la vidéo ne retarde ni le texte ni les images.
+  if (document.readyState === 'complete') initVideos();
+  else window.addEventListener('load', initVideos);
 }());
 
 // Dropdown & mega menu toggle

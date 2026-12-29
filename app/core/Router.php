@@ -14,6 +14,14 @@ class Router
 
     public function dispatch(string $method, string $uri): void
     {
+        // Photos et vidéos : envoyées sans session ni base de données, pour rester en mémoire chez le visiteur
+        if (($method === 'GET' || $method === 'HEAD')
+            && preg_match('#^/uploads/([A-Za-z0-9_-][A-Za-z0-9._-]*)$#', (string) parse_url($uri, PHP_URL_PATH), $m)
+            && is_file(UPLOAD_DIR . $m[1])) {
+            \App\Controllers\MediaController::sendFile(UPLOAD_DIR . $m[1]);
+            return;
+        }
+
         Auth::start();
 
         header('X-Content-Type-Options: nosniff');

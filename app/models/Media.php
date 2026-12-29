@@ -54,6 +54,12 @@ class Media extends BaseModel
         return (int)$stmt->fetchColumn();
     }
 
+    /** Photos qui n'ont pas encore de versions réduites (« [] » = rien à réduire). */
+    public function withoutSizes(): array
+    {
+        return $this->pdo->query("SELECT * FROM kn_media WHERE mime_type IN ('image/jpeg','image/png','image/gif','image/webp') AND (sizes IS NULL OR sizes = '') ORDER BY id")->fetchAll();
+    }
+
     /** Nombre de fichiers par onglet. */
     public function tabCounts(): array
     {

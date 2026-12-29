@@ -6,7 +6,7 @@ $isDark = ($bg === 'blue' || $bg === 'night');
 $isRose = ($bg === 'rose');
 
 $sectionClass = blockClasses($block, 'alt', 'kn-before-after');
-$eyebrowColor = $isDark ? 'var(--kn-rose-mid)' : ($isRose ? 'var(--kn-rose-600)' : 'var(--kn-blue)');
+$eyebrowColor = $isDark ? 'var(--kn-rose-mid)' : ($isRose ? 'var(--kn-rose-600)' : 'var(--kn-blue-600)');
 $headingColor = $isDark ? 'var(--kn-white)'  : 'var(--kn-night)';
 
 $defaultItems = [
@@ -29,7 +29,7 @@ $items = isset($block['items']) && is_array($block['items']) && count($block['it
         $cap    = isset($item['caption'])           ? $item['caption']           : '';
       ?>
       <div class="kn-ba-item">
-        <div class="kn-ba-slider" data-ba-slider tabindex="0" role="slider" aria-label="Comparer avant et après" aria-valuemin="0" aria-valuemax="100">
+        <div class="kn-ba-slider" data-ba-slider tabindex="0" role="slider" aria-label="Comparer avant et après" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
           <?php if ($after): ?>
           <?php echo knImage($after, 'Après', ['class' => 'kn-ba-slider__after', 'imgSizes' => '(max-width:768px) 100vw, 50vw']); ?>
           <?php else: ?>
@@ -42,7 +42,7 @@ $items = isset($block['items']) && is_array($block['items']) && count($block['it
             <div class="kn-ba-slider__before kn-placeholder">Avant</div>
             <?php endif; ?>
           </div>
-          <div class="kn-ba-slider__handle" aria-label="Glisser pour comparer">
+          <div class="kn-ba-slider__handle" aria-hidden="true">
             <div class="kn-ba-slider__line"></div>
             <div class="kn-ba-slider__btn">
               <span>&#8249;</span><span>&#8250;</span>
@@ -66,10 +66,14 @@ $items = isset($block['items']) && is_array($block['items']) && count($block['it
     if (slider.dataset.baInit) return;
     slider.dataset.baInit = '1';
 
+    function put(pct) {
+      pct = Math.min(100, Math.max(0, pct));
+      slider.style.setProperty('--ba-pos', pct + '%');
+      slider.setAttribute('aria-valuenow', Math.round(pct));
+    }
     function setPos(clientX) {
       var rect = slider.getBoundingClientRect();
-      var pct = Math.min(100, Math.max(0, ((clientX - rect.left) / rect.width) * 100));
-      slider.style.setProperty('--ba-pos', pct + '%');
+      put(((clientX - rect.left) / rect.width) * 100);
     }
 
     // Toute la zone est saisissable (pas seulement la poignée) ; le geste
@@ -91,9 +95,10 @@ $items = isset($block['items']) && is_array($block['items']) && count($block['it
     slider.addEventListener('pointercancel', end);
 
     slider.addEventListener('keydown', function(e) {
-      var cur = parseFloat(getComputedStyle(slider).getPropertyValue('--ba-pos')) || 50;
-      if (e.key === 'ArrowLeft')  { slider.style.setProperty('--ba-pos', Math.max(0, cur - 5) + '%'); e.preventDefault(); }
-      if (e.key === 'ArrowRight') { slider.style.setProperty('--ba-pos', Math.min(100, cur + 5) + '%'); e.preventDefault(); }
+      var cur = parseFloat(getComputedStyle(slider).getPropertyValue('--ba-pos'));
+      if (isNaN(cur)) cur = 50;
+      if (e.key === 'ArrowLeft')  { put(cur - 5); e.preventDefault(); }
+      if (e.key === 'ArrowRight') { put(cur + 5); e.preventDefault(); }
     });
   });
 })();
