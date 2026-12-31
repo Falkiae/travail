@@ -67,6 +67,8 @@ $__quote = knQuotePage(isset($blocks) ? $blocks : null);
     })();
     </script>
 
+    <?php include __DIR__ . '/_visite.php'; ?>
+
     <?php if (isset($gtm_id) && $gtm_id): ?>
     <!-- Google Tag Manager -->
     <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
