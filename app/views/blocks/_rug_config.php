@@ -49,14 +49,20 @@ function knRugDefaultConfig(): array
             'degressive' => 'Plus votre tapis est grand, moins le m² est cher : de 27 €/m² à moins de 19 €/m² pour les grands formats.',
             'engagement' => "Je m'engage à être présent lors de l'enlèvement et de la remise de mon tapis. En cas d'absence, des frais de déplacement seront facturés, conformément aux conditions générales.",
             'cgv_url'    => '/conditions-generales',
-            'return'     => 'Vos tapis vous sont rendus sous 10 jours après la collecte.',
+            'return'     => "Vos tapis vous sont rendus sous 10 jours après l'enlèvement.",
+            'return_atelier' => 'Ils sont prêts sous 10 jours. Vous choisissez quand les reprendre.',
             'zone'       => 'Service disponible pour le moment uniquement dans la province de Liège. Bientôt disponible dans les autres zones.',
-            'zone_out'   => "Nous ne passons pas encore à cette adresse : l'enlèvement à domicile est pour le moment réservé à la province de Liège. Vous pouvez déposer votre tapis à notre atelier.",
-            'dropoff_label' => "Je dépose et je reprends mon tapis à l'atelier",
+            'zone_out'   => "Nous ne passons pas encore à cette adresse : l'enlèvement est réservé à la province de Liège.",
+            'home_label' => 'On vient le chercher',
+            'home_info'  => 'Enlèvement et retour chez vous, en province de Liège',
+            'dropoff_label' => "Je le dépose à l'atelier",
+            'dropoff_place' => 'Dépôt et retrait à Visé',
             'dropoff_info'  => "Atelier Keepnew, Rue des Cyclistes Frontières 24, 4600 Visé",
             'dropoff_maps'  => 'https://maps.app.goo.gl/cbx4Z6Kn8rx6vNkr7',
-            'cta'        => "Demander l'enlèvement de mon tapis",
-            'success'    => "Merci ! Votre demande d'enlèvement est bien reçue. Nous vous contactons rapidement pour confirmer le passage.",
+            'cta'        => "Demander l'enlèvement",
+            'cta_atelier' => 'Demander le dépôt',
+            'success'    => 'Merci ! Nous vous contactons rapidement pour confirmer le passage.',
+            'success_atelier' => 'Merci ! Nous vous contactons rapidement pour confirmer le dépôt.',
             // E-mail de confirmation envoyé au client
             'mail_enabled' => '1',
             'mail_subject' => "Votre demande d'enlèvement de tapis est bien reçue",
@@ -94,7 +100,11 @@ function knRugDaysList($v): array
 function knRugOldDefaults(): array
 {
     return array(
-        'return'    => array("La date de retour est convenue avec vous lors de l'enlèvement."),
+        'return'    => array("La date de retour est convenue avec vous lors de l'enlèvement.", 'Vos tapis vous sont rendus sous 10 jours après la collecte.'),
+        'zone_out'  => array("Nous ne passons pas encore à cette adresse : l'enlèvement à domicile est pour le moment réservé à la province de Liège. Vous pouvez déposer votre tapis à notre atelier."),
+        'dropoff_label' => array("Je dépose et je reprends mon tapis à l'atelier"),
+        'cta'       => array("Demander l'enlèvement de mon tapis"),
+        'success'   => array("Merci ! Votre demande d'enlèvement est bien reçue. Nous vous contactons rapidement pour confirmer le passage."),
         'dropoff_info' => array("Atelier Keepnew, Rue des Cyclistes Frontières 24, 4600 Visé. Les horaires de dépôt et de retrait vous sont communiqués lors de la confirmation."),
         'mail_body' => array("Bonjour {prenom},\n\nMerci pour votre confiance ! Nous avons bien reçu votre demande de nettoyage de tapis.\n\n{recapitulatif}\n\nNous vous contactons rapidement pour **confirmer ce passage**.\n\n**Rappel :** votre présence est requise lors de l'enlèvement et de la remise du tapis. En cas d'absence, des frais de déplacement seront facturés, conformément à nos conditions générales.\n\n**Bon à savoir**\n- Le plastique d'emballage n'est pas adapté à la conservation de votre tapis : déballez-le au maximum 3 semaines après le traitement.\n- Pas de garantie de résultat pour les taches d'urine, de café ou de vin.\n\nUne question ? Répondez simplement à cet e-mail ou appelez-nous.\n\nÀ bientôt,\nL'équipe Keepnew"),
     );
@@ -382,6 +392,7 @@ function knRugMail(array $cfg, array $v, array $id): array
     }
     $atelier = isset($v['mode']) && $v['mode'] === 'atelier';
     $maps = (string) $cfg['txt']['dropoff_maps'];
+    $delay = (string) $cfg['txt'][$atelier ? 'return_atelier' : 'return'];
     $passLab = $atelier ? "Dépôt à l'atelier" : 'Enlèvement souhaité';
     $infoTxt = $atelier ? "Adresse de l'atelier : " . $cfg['txt']['dropoff_info'] . "\nItinéraire : " . $maps
         : "Rappel : votre présence est requise lors de l'enlèvement et de la remise du tapis. En cas d'absence, des frais de déplacement peuvent être facturés, conformément à nos conditions générales.";
@@ -391,19 +402,19 @@ function knRugMail(array $cfg, array $v, array $id): array
     $plain = array(
         '{prenom}' => $v['prenom'], '{nom}' => $v['nom'], '{tapis}' => implode("\n", $rugsTxt), '{total}' => $v['total'],
         '{passage}' => $v['passage'], '{adresse}' => $v['adresse'], '{telephone}' => $v['telephone'], '{remarques}' => $v['remarques'],
-        '{delai}' => $cfg['txt']['return'], '{infos_pratiques}' => $infoTxt, '{itineraire}' => $maps,
-        '{recapitulatif}' => "Récapitulatif\n" . implode("\n", $rugsTxt) . "\nTotal TVAC : " . $v['total'] . "\n\n" . $passLab . ' : ' . $v['passage'] . ($atelier ? '' : "\nAdresse : " . $v['adresse']) . ($cfg['txt']['return'] !== '' ? "\n" . $cfg['txt']['return'] : ''),
+        '{delai}' => $delay, '{infos_pratiques}' => $infoTxt, '{itineraire}' => $maps,
+        '{recapitulatif}' => "Récapitulatif\n" . implode("\n", $rugsTxt) . "\nTotal TVAC : " . $v['total'] . "\n\n" . $passLab . ' : ' . $v['passage'] . ($atelier ? '' : "\nAdresse : " . $v['adresse']) . ($delay !== '' ? "\n" . $delay : ''),
     );
     $recap = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:' . $cream . ';border-radius:12px;margin:6px 0 18px"><tr><td style="padding:18px 20px">'
         . '<p style="margin:0 0 8px;font-size:11px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:' . $rose6 . '">Votre demande</p>'
         . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' . $rugsHtml
         . '<tr><td style="padding:10px 0 0;border-top:1px solid ' . $border . ';font-weight:bold;color:' . $navy . ';font-size:15px">Total TVAC</td><td align="right" style="padding:10px 0 0;border-top:1px solid ' . $border . ';font-family:Georgia,serif;font-size:22px;font-weight:bold;color:' . $navy . '">' . $esc($v['total']) . '</td></tr></table>'
-        . '<p style="margin:14px 0 0;font-size:14px;line-height:1.6;color:' . $navy . '"><strong>' . $passLab . ' :</strong> ' . $esc($v['passage']) . ($atelier ? '' : '<br><strong>Adresse :</strong> ' . $esc($v['adresse'])) . ($cfg['txt']['return'] !== '' ? '<br>' . $esc($cfg['txt']['return']) : '') . '</p>'
+        . '<p style="margin:14px 0 0;font-size:14px;line-height:1.6;color:' . $navy . '"><strong>' . $passLab . ' :</strong> ' . $esc($v['passage']) . ($atelier ? '' : '<br><strong>Adresse :</strong> ' . $esc($v['adresse'])) . ($delay !== '' ? '<br>' . $esc($delay) : '') . '</p>'
         . '</td></tr></table>';
     $html = array(
         '{prenom}' => $esc($v['prenom']), '{nom}' => $esc($v['nom']), '{total}' => $esc($v['total']), '{passage}' => $esc($v['passage']),
         '{adresse}' => $esc($v['adresse']), '{telephone}' => $esc($v['telephone']), '{remarques}' => nl2br($esc($v['remarques'])),
-        '{delai}' => $esc($cfg['txt']['return']), '{infos_pratiques}' => $infoHtml,
+        '{delai}' => $esc($delay), '{infos_pratiques}' => $infoHtml,
         '{itineraire}' => '<a href="' . $esc($maps) . '" style="color:' . $rose6 . '">Itinéraire Google Maps</a>',
         '{tapis}' => '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' . $rugsHtml . '</table>',
         '{recapitulatif}' => $recap,

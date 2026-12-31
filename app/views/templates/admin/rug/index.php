@@ -44,17 +44,23 @@ $slotRow = function ($i, $s) use ($h, $dayNames) {
 $txtLabels = array(
     'included'   => array('Ce qui est compris (un point par ligne)', 6),
     'reserves'   => array('Réserves « Bon à savoir » (une par ligne)', 3),
-    'degressive' => array('Phrase sur le dégressif (affichée sous les tailles)', 2),
+    'degressive' => array('Phrase sur le dégressif (affichée dans le bloc « Tapis : prix des tailles courantes »)', 2),
     'engagement' => array("Case d'engagement de présence (obligatoire dans le formulaire)", 3),
     'cgv_url'    => array('Lien vers les conditions générales', 0),
-    'return'     => array('Délai de retour (affiché dans le simulateur, le formulaire et l\'e-mail)', 0),
-    'zone'       => array('Zone desservie (affichée sous les prix et dans le simulateur ; vide = masqué)', 2),
+    'return'     => array('Délai de retour, enlèvement à domicile (formulaire et e-mail ; accordé tout seul au singulier ou au pluriel dans le formulaire)', 0),
+    'return_atelier' => array("Délai et retrait, dépôt à l'atelier (formulaire et e-mail)", 0),
+    'zone'       => array('Zone desservie (affichée dans « Bon à savoir » ; vide = masqué)', 2),
     'zone_out'   => array('Message si l\'adresse est hors zone', 2),
+    'home_label' => array('Option domicile : libellé du choix', 0),
+    'home_info'  => array('Option domicile : précision sous le libellé', 0),
     'dropoff_label' => array('Option atelier : libellé du choix', 0),
+    'dropoff_place' => array('Option atelier : précision sous le libellé', 0),
     'dropoff_info'  => array("Option atelier : adresse de l'atelier (formulaire et e-mail)", 2),
     'dropoff_maps'  => array("Option atelier : lien Google Maps vers l'atelier (bouton « Itinéraire »)", 0),
-    'cta'        => array("Texte du bouton d'envoi", 0),
-    'success'    => array("Message affiché après l'envoi", 2),
+    'cta'        => array("Bouton d'envoi : enlèvement à domicile", 0),
+    'cta_atelier' => array("Bouton d'envoi : dépôt à l'atelier", 0),
+    'success'    => array("Message affiché après l'envoi : enlèvement à domicile", 2),
+    'success_atelier' => array("Message affiché après l'envoi : dépôt à l'atelier", 2),
 );
 ?>
 <div class="page-header">

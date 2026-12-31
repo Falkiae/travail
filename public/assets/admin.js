@@ -1177,19 +1177,20 @@ function buildBlockForm(type, data) {
 
     case 'rug-simulator':
       d.innerHTML =
-        '<div class="form-group"><p style="margin:0;color:var(--color-muted);font-size:.875rem">Prix, tailles affichées, jours et créneaux de passage, textes : tout se règle dans l\'écran dédié.</p>'
+        '<div class="form-group"><p style="margin:0;color:var(--color-muted);font-size:.875rem">Formulaire en 4 étapes : taille, lieu, jour, coordonnées. Tailles proposées, jours, créneaux et textes : tout se règle dans l\'écran dédié.</p>'
         + '<a href="/admin/rug" target="_blank" class="btn btn-secondary btn-sm" style="margin-top:.5rem">Gérer le simulateur tapis →</a></div>' +
-        fg('Tailles courantes <small style="font-weight:400;opacity:.6">(pour les placer ailleurs, ajoutez le bloc « Tapis : prix des tailles courantes » : celles-ci disparaissent alors d\'ici automatiquement)</small>', sel('show_sizes', [['1','Afficher au-dessus du simulateur'],['0','Ne pas afficher']], data.show_sizes || '1')) +
-        fg('Simulateur : eyebrow', inp('sim_eyebrow', data.sim_eyebrow, 'SIMULATEUR · DEMANDE D\'ENLÈVEMENT')) +
-        fg('Simulateur : titre (H2)', inp('sim_h2', data.sim_h2, 'Votre prix exact, puis on passe le chercher')) +
-        fg('Simulateur : introduction', ta('sim_intro', data.sim_intro, 'Entrez les dimensions de vos tapis…', 2)) +
-        bgField(data.bg || 'white') +
+        fg('Eyebrow', inp('sim_eyebrow', data.sim_eyebrow, 'VOTRE PRIX, VOTRE RENDEZ-VOUS')) +
+        fg('Titre (H2)', inp('sim_h2', data.sim_h2, 'Votre prix exact, puis on passe le chercher')) +
+        fg('Introduction', ta('sim_intro', data.sim_intro, 'Quatre petites étapes, sans paiement en ligne.', 2)) +
+        fg('Titre du formulaire', inp('form_title', data.form_title, 'Mon tapis')) +
+        fg('Phrase sous le bouton d\'envoi', inp('form_note', data.form_note, 'Sans paiement en ligne. Prix fixe, sans surprise.')) +
+        bgField(data.bg || 'alt') +
         visibilityField(data.visible);
       break;
 
     case 'rug-sizes':
       d.innerHTML =
-        '<p style="margin:0 0 .75rem;color:var(--color-muted);font-size:.8rem">Tailles, prix, badge (« Le plus courant ») et phrase dégressive : <a href="/admin/rug" target="_blank">Admin › Simulateur tapis</a>. Un clic sur une taille remplit le simulateur de la page, placé avant ou après ce bloc. Laissez un champ vide pour garder le texte par défaut ; <code>**texte**</code> = gras.</p>' +
+        '<p style="margin:0 0 .75rem;color:var(--color-muted);font-size:.8rem">Tailles, prix, badge (« Le plus courant ») et phrase dégressive : <a href="/admin/rug" target="_blank">Admin › Simulateur tapis</a>. Un clic sur une taille remplit le formulaire de la page, qui propose déjà ces tailles à sa première étape. Laissez un champ vide pour garder le texte par défaut ; <code>**texte**</code> = gras.</p>' +
         fg('Eyebrow', inp('sizes_eyebrow', data.sizes_eyebrow, 'PRIX FIXES · ENLÈVEMENT ET RETOUR INCLUS')) +
         fg('Titre (H2)', inp('sizes_h2', data.sizes_h2, 'Le prix de votre tapis, en un coup d\'œil')) +
         fg('Introduction', ta('sizes_intro', data.sizes_intro, 'Repérez la taille de votre tapis…', 2)) +
