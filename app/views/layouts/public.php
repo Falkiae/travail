@@ -92,10 +92,12 @@ $__quote = knQuotePage(isset($blocks) ? $blocks : null);
     <meta name="description" content="Keepnew — Service de nettoyage professionnel à domicile : canapés, matelas, voitures, terrasses. Zone Liège, Namur, Bruxelles, Luxembourg. Atelier à Visé.">
     <?php endif; ?>
 
-    <?php if (isset($noindex_all) && $noindex_all): ?>
+    <?php if ((isset($noindex_all) && $noindex_all) || \App\Core\SiteAddress::isTestSite($_SERVER)): ?>
     <meta name="robots" content="noindex,nofollow">
     <?php elseif (isset($robots_global) && $robots_global && $robots_global !== 'index,follow'): ?>
     <meta name="robots" content="<?php echo htmlspecialchars($robots_global); ?>">
+    <?php elseif (isset($robots) && is_string($robots) && $robots !== '' && $robots !== 'index,follow'): /* case « visible sur Google » de la page */ ?>
+    <meta name="robots" content="<?php echo htmlspecialchars($robots); ?>">
     <?php endif; ?>
 
     <?php
@@ -106,7 +108,7 @@ $__quote = knQuotePage(isset($blocks) ? $blocks : null);
     if ($__canonical === '' && isset($_SERVER['REQUEST_URI'])) {
         $__https  = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
         $__host   = isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'keepnew.be';
-        $__canonical = ($__https ? 'https' : 'http') . '://' . $__host . strtok($_SERVER['REQUEST_URI'], '?');
+        $__canonical = ($__https ? 'https' : 'http') . '://' . $__host . '/' . trim((string) strtok($_SERVER['REQUEST_URI'], '?'), '/');
     }
     ?>
     <?php if ($__canonical !== ''): ?>

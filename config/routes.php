@@ -1,6 +1,10 @@
 <?php
 return [
     'GET /'                           => ['FrontController', 'home'],
+    'GET /robots.txt'                 => ['SeoController', 'robots'],
+    'GET /sitemap.xml'                => ['SeoController', 'sitemap'],
+    'GET /wp-sitemap.xml'             => ['SeoController', 'oldSitemap'],
+    'GET /sitemap_index.xml'          => ['SeoController', 'oldSitemap'],
     'GET /blog'                       => ['FrontController', 'blogList'],
     'GET /blog/{slug}'                => ['FrontController', 'blogPost'],
     'GET /portfolio'                  => ['FrontController', 'portfolioList'],

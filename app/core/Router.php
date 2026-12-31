@@ -59,6 +59,20 @@ class Router
             $this->checkRedirections($uri);
         }
 
+        // Une seule adresse par page : https, sans « www », sans « / » final (l'API de l'application n'est pas concernée)
+        if (($method === 'GET' || $method === 'HEAD') && strncmp($uri, '/api/', 5) !== 0) {
+            $target = SiteAddress::redirectTarget($_SERVER);
+            if ($target !== null) {
+                header('Location: ' . $target, true, 301);
+                return;
+            }
+        }
+
+        // « HEAD » (contrôle de liens, surveillance) : même réponse que la page, le serveur n'envoie que l'en-tête
+        if ($method === 'HEAD') {
+            $method = 'GET';
+        }
+
         foreach ($this->routes as $route => $handler) {
             $parts       = explode(' ', $route, 2);
             $routeMethod = $parts[0];
