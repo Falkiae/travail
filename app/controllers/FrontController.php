@@ -822,14 +822,35 @@ class FrontController extends BaseController
         $this->view->render('blog-post', $data);
     }
 
+    /** Page « Réalisations » : en ligne seulement une fois remplie (une page vide n'a rien à montrer). */
     public function portfolioList(): void
     {
-        $this->view->render('portfolio', ['title' => 'Portfolio']);
+        $st = $this->db()->prepare("SELECT content FROM kn_pages WHERE slug = 'portfolio' AND status = 'published' LIMIT 1");
+        $st->execute();
+        if (!json_decode((string) $st->fetchColumn(), true)) {
+            \App\Core\NotFoundLog::log('/portfolio');
+            $this->notFound();
+            return;
+        }
+        $this->page('portfolio');
     }
 
     public function portfolioItem(string $slug): void
     {
-        $this->view->render('portfolio', ['title' => $slug, 'slug' => $slug]);
+        $pdo = $this->db();
+        $st  = $pdo->prepare("SELECT title, content FROM kn_projects WHERE slug = ? AND status = 'published' LIMIT 1");
+        $st->execute(array($slug));
+        $row = $st->fetch(\PDO::FETCH_ASSOC);
+        $blocks = $row ? json_decode((string) $row['content'], true) : null;
+        if (!is_array($blocks) || $blocks === array()) {
+            \App\Core\NotFoundLog::log('/portfolio/' . $slug);
+            $this->notFound();
+            return;
+        }
+        $settings = $this->fetchSettings($pdo);
+        $this->view->render('portfolio', array_merge($this->commonPublicData($pdo, $settings, $settings['lang'] ?? 'fr'), array(
+            'title' => $row['title'], 'slug' => 'portfolio/' . $slug, 'blocks' => $blocks,
+        )), 'public');
     }
 
     public function page(string $slug, ?array $previewRow = null): void

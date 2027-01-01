@@ -3,8 +3,8 @@ $h = function ($v) { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8'); 
 $help = array(
     'todo'  => 'Adresses demandées ces 30 derniers jours qui n\'existent pas. Choisissez la page où envoyer le visiteur puis « Rediriger ». Les liens cassés de votre propre site sont en premier.',
     'done'  => 'Une redirection existe déjà pour ces adresses : plus rien à faire. Vous pouvez les effacer.',
-    'old'   => 'Plus vues depuis plus de 30 jours : probablement réglées ou sans importance.',
-    'noise' => 'Robots qui cherchent des failles (wp-login.php, .env, xmlrpc.php…). Rien à voir avec vos visiteurs ni votre référencement : ne pas les rediriger.',
+    'old'   => 'Page de nouveau en ligne, ou adresse plus demandée depuis plus de 30 jours : plus rien à faire.',
+    'noise' => 'Robots qui cherchent des failles (wp-login.php, config.json…), souvent en faisant semblant de venir de votre site, et images de l\'ancien site. Aucun lien de votre site n\'y mène : rien à faire.',
 );
 $fmtDate = function ($d) {
     $t = strtotime((string) $d); if (!$t) return '—';
@@ -14,8 +14,9 @@ $fmtDate = function ($d) {
     $m = array('', 'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.');
     return (int) date('j', $t) . ' ' . $m[(int) date('n', $t)] . (date('Y', $t) !== date('Y') ? ' ' . date('Y', $t) : '');
 };
-$source = function ($ref, $internal) use ($h) {
-    if ($internal) return '<span class="lk-src lk-src--int">lien cassé sur votre site</span>';
+$source = function ($ref, $internal, $place, $noise) use ($h) {
+    if ($internal) return '<span class="lk-src lk-src--int">' . ($place !== '' ? 'lien cassé dans ' . $h($place) : 'fichier manquant sur votre site') . '</span>';
+    if ($noise) return '';
     if (!$ref) return '<span class="lk-src">accès direct</span>';
     $host = strtolower((string) parse_url($ref, PHP_URL_HOST));
     foreach (array('google' => 'depuis Google', 'bing' => 'depuis Bing', 'facebook' => 'depuis Facebook', 'instagram' => 'depuis Instagram') as $k => $l) {
@@ -56,7 +57,7 @@ $__on = 'todo';
     <div class="lk-head"><span>Adresse demandée</span><span>Visites</span><span>Dernière fois</span><span><?= ($k === 'todo' || $k === 'old') ? 'Rediriger vers' : '' ?></span></div>
     <?php foreach ($list as $r): $sug = isset($r['suggest']) ? $r['suggest'] : ''; ?>
     <div class="lk-row">
-      <div class="lk-url"><code><?= $h($r['url']) ?></code><?= $source($r['referer'], $r['internal']) ?></div>
+      <div class="lk-url"><code><?= $h($r['url']) ?></code><?= $source($r['referer'], $r['internal'], $r['place'], $k === 'noise') ?></div>
       <div class="lk-n"><span class="lk-lab">Visites</span><?= (int) $r['count'] ?></div>
       <div class="lk-d"><span class="lk-lab">Dernière fois</span><?= $h($fmtDate($r['last_seen'])) ?></div>
       <div class="lk-act">

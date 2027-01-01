@@ -48,7 +48,8 @@ class SeoController extends BaseController
         $pdo   = $this->db();
         $moved = array_flip($pdo->query('SELECT from_url FROM kn_redirections')->fetchAll(\PDO::FETCH_COLUMN));
         $out   = array('/' => null);
-        $rows  = $pdo->query("SELECT slug, robots, canonical_url, updated_at FROM kn_pages WHERE status = 'published' AND lang = 'fr' ORDER BY sort_order, id");
+        $rows  = $pdo->query("SELECT slug, robots, canonical_url, updated_at FROM kn_pages WHERE status = 'published' AND lang = 'fr'
+            AND NOT (slug = 'portfolio' AND (content IS NULL OR JSON_LENGTH(content) = 0)) ORDER BY sort_order, id");
         foreach ($rows->fetchAll(\PDO::FETCH_ASSOC) as $p) {
             $path = $p['slug'] === 'home' ? '/' : '/' . $p['slug'];
             if (stripos((string) $p['robots'], 'noindex') !== false) {

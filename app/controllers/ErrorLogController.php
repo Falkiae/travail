@@ -13,18 +13,7 @@ class ErrorLogController extends BaseController
         $this->requireLogin();
         $pdo  = $this->db();
         $rows = $pdo->query("SELECT * FROM kn_error_logs ORDER BY last_seen DESC")->fetchAll(\PDO::FETCH_ASSOC);
-        $redir = array();
-        try { foreach ($pdo->query("SELECT from_url FROM kn_redirections")->fetchAll(\PDO::FETCH_COLUMN) as $f) $redir[rtrim((string) $f, '/')] = true; } catch (\Throwable $e) {}
-
-        $groups = array('todo' => array(), 'old' => array(), 'done' => array(), 'noise' => array());
-        $since  = time() - 30 * 86400;
-        foreach ($rows as $r) {
-            $r['internal'] = NotFoundLog::isInternal($r['referer']);
-            if (NotFoundLog::isNoise($r['url']))                  $groups['noise'][] = $r;
-            elseif (isset($redir[rtrim($r['url'], '/')]))         $groups['done'][] = $r;
-            elseif (strtotime((string) $r['last_seen']) < $since) $groups['old'][] = $r;
-            else                                                   $groups['todo'][] = $r;
-        }
+        $groups = NotFoundLog::sort($pdo, $rows);
         // À traiter : liens internes cassés d'abord, puis les plus fréquents
         usort($groups['todo'], function ($a, $b) { return array($b['internal'], (int) $b['count']) <=> array($a['internal'], (int) $a['count']); });
 
@@ -103,18 +92,11 @@ class ErrorLogController extends BaseController
         } elseif ($what === 'all') {
             $n = (int) $pdo->exec("DELETE FROM kn_error_logs");
         } elseif (in_array($what, array('noise', 'done', 'old'), true)) {
-            $redir = array();
-            try { foreach ($pdo->query("SELECT from_url FROM kn_redirections")->fetchAll(\PDO::FETCH_COLUMN) as $f) $redir[rtrim((string) $f, '/')] = true; } catch (\Throwable $e) {}
-            $since = time() - 30 * 86400;
-            $del = $pdo->prepare("DELETE FROM kn_error_logs WHERE id = ?");
-            foreach ($pdo->query("SELECT id, url, last_seen FROM kn_error_logs")->fetchAll(\PDO::FETCH_ASSOC) as $r) {
-                $noise = NotFoundLog::isNoise($r['url']);
-                $hit = ($what === 'noise' && $noise)
-                    || ($what === 'done' && !$noise && isset($redir[rtrim($r['url'], '/')]))
-                    || ($what === 'old' && !$noise && strtotime((string) $r['last_seen']) < $since);
-                if ($hit) { $del->execute(array((int) $r['id'])); $n++; }
-            }
+            $rows = $pdo->query("SELECT id, url, referer, last_seen FROM kn_error_logs")->fetchAll(\PDO::FETCH_ASSOC);
+            $del  = $pdo->prepare("DELETE FROM kn_error_logs WHERE id = ?");
+            foreach (NotFoundLog::sort($pdo, $rows)[$what] as $r) { $del->execute(array((int) $r['id'])); $n++; }
         }
+        unset($_SESSION['kn_nav_404']); // pastille du menu à jour tout de suite
         Auth::setFlash('success', $n . ' entrée' . ($n > 1 ? 's' : '') . ' supprimée' . ($n > 1 ? 's' : '') . '.');
         $tab = isset($_POST['tab']) ? preg_replace('/[^a-z]/', '', (string) $_POST['tab']) : '';
         $this->redirect('/' . ADMIN_PATH . '/error-logs' . ($tab ? '#' . $tab : ''));

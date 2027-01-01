@@ -362,9 +362,6 @@ $__tbText = function ($t) { return preg_replace('/\*\*(.+?)\*\*/u', '<b>$1</b>',
             <?php endif; ?>
           <?php endforeach; ?>
         <?php else: ?>
-          <li><a href="/services">Services</a></li>
-          <li><a href="/zones">Zones</a></li>
-          <li><a href="/atelier">Atelier</a></li>
           <li><a href="/blog">Blog</a></li>
           <li><a href="/contact">Contact</a></li>
         <?php endif; ?>
@@ -424,9 +421,6 @@ $__tbText = function ($t) { return preg_replace('/\*\*(.+?)\*\*/u', '<b>$1</b>',
       <?php endif; ?>
     <?php endforeach; ?>
   <?php else: ?>
-    <a href="/services">Services</a>
-    <a href="/zones">Zones</a>
-    <a href="/atelier">Atelier</a>
     <a href="/blog">Blog</a>
     <a href="/contact">Contact</a>
   <?php endif; ?>
